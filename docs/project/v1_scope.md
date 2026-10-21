@@ -9,6 +9,7 @@
 | **Sessions and shared devices** | Keep login within the active browser session, with no "Remember me" feature. Provide visible logout; after logout the ended session cannot access private history or tutoring. Browser-close behavior must be validated for the supported environment; closing the browser is not a substitute for logout. |
 | **Tutor Model** | Open-source LLM. |
 | **Exercises**	| A small, reviewed exercise bank with clearly defined supported input. |
+| **Skills** | Solving linear equation |
 | **Practice workspace** | Enter, check, and revise solution steps while viewing previous work. |
 | **Mathematical checking** | Accept supported valid routes, identify invalid steps, and distinguish unsupported input. |
 | **AI tutoring** | Discuss a selected step, answer follow-up questions, simplify explanations, and provide examples. |
