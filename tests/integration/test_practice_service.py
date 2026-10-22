@@ -1,7 +1,10 @@
 from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
 import os
 import shutil
 import subprocess
+from threading import Barrier, Event
+import time
 import unittest
 from unittest.mock import patch
 
@@ -10,6 +13,7 @@ import psycopg
 from server.src.modules.mathematics import CheckResult
 from server.src.modules.practice import (
     PracticeConflict,
+    PracticeNotFound,
     PracticeService,
     PracticeValidationError,
 )
@@ -114,22 +118,113 @@ class PracticeServiceTests(unittest.TestCase):
         self.assertEqual(created.state_version, 0)
         self.assertFalse(created.completed)
 
+        with psycopg.connect(self.database_url, connect_timeout=5) as connection:
+            other_exercise_id = connection.execute(
+                """
+                insert into exercises (exercise_key, equation_text, reviewed_at)
+                values ('linear-two', 'x=3', now())
+                returning id
+                """
+            ).fetchone()[0]
+        with self.assertRaises(PracticeConflict):
+            self.service.create_attempt(self.owner_id, other_exercise_id, key)
+
+    def test_idempotent_create_reads_one_consistent_attempt_state(self):
+        attempt = self._create_attempt()
+        read_paused = Event()
+        release_read = Event()
+        mutation_started = Event()
+        separator = "&" if "?" in self.database_url else "?"
+        writer_url = f"{self.database_url}{separator}application_name=task011_writer"
+
+        class PausingReadService(PracticeService):
+            def _state(self, cursor, selected_attempt):
+                read_paused.set()
+                if not release_read.wait(timeout=5):
+                    raise TimeoutError("test did not release attempt read")
+                return super()._state(cursor, selected_attempt)
+
+        class SignalingMutationService(PracticeService):
+            def _lock_attempt(self, cursor, owner_id, attempt_id):
+                mutation_started.set()
+                return super()._lock_attempt(cursor, owner_id, attempt_id)
+
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            read_future = executor.submit(
+                PausingReadService(self.database_url).create_attempt,
+                self.owner_id,
+                self.exercise_id,
+                "00000000-0000-4000-8000-000000000001",
+            )
+            self.assertTrue(read_paused.wait(timeout=5))
+            mutation_future = executor.submit(
+                SignalingMutationService(writer_url).submit_step,
+                self.owner_id,
+                attempt.id,
+                1,
+                "x=2",
+                "10000000-0000-4000-8000-000000000002",
+                0,
+            )
+            self.assertTrue(mutation_started.wait(timeout=5))
+            try:
+                deadline = time.monotonic() + 5
+                writer_is_blocked = False
+                with psycopg.connect(
+                    self.database_url, connect_timeout=5
+                ) as observer:
+                    while time.monotonic() < deadline:
+                        wait = observer.execute(
+                            """
+                            select wait_event_type
+                            from pg_stat_activity
+                            where application_name = 'task011_writer'
+                            """
+                        ).fetchone()
+                        if wait and wait[0] == "Lock":
+                            writer_is_blocked = True
+                            break
+                        if mutation_future.done():
+                            break
+                        time.sleep(0.02)
+                self.assertTrue(writer_is_blocked)
+            finally:
+                release_read.set()
+            read_state = read_future.result(timeout=10)
+            mutated_state = mutation_future.result(timeout=10)
+
+        self.assertEqual(read_state.state_version, 0)
+        self.assertEqual(read_state.steps, ())
+        self.assertEqual(read_state.checks, ())
+        self.assertEqual(mutated_state.state_version, 1)
+
     def test_enter_and_earlier_correction_recheck_the_current_path(self):
         attempt = self._create_attempt()
         state = self.service.submit_step(
             self.owner_id,
             attempt.id,
             1,
-            "2x + 6 = 10",
+            "2x + 3 = 10",
             "20000000-0000-4000-8000-000000000001",
             0,
+        )
+        self.assertFalse(state.completed)
+        self.assertEqual(state.current_path.checks[0].outcome, "invalid")
+
+        state = self.service.submit_step(
+            self.owner_id,
+            attempt.id,
+            1,
+            "2x + 6 = 10",
+            "20000000-0000-4000-8000-000000000002",
+            state.state_version,
         )
         state = self.service.submit_step(
             self.owner_id,
             attempt.id,
             2,
             "2x = 4",
-            "20000000-0000-4000-8000-000000000002",
+            "20000000-0000-4000-8000-000000000003",
             state.state_version,
         )
         state = self.service.submit_step(
@@ -137,7 +232,7 @@ class PracticeServiceTests(unittest.TestCase):
             attempt.id,
             3,
             "x = 2",
-            "20000000-0000-4000-8000-000000000003",
+            "20000000-0000-4000-8000-000000000004",
             state.state_version,
         )
         self.assertTrue(state.completed)
@@ -147,16 +242,22 @@ class PracticeServiceTests(unittest.TestCase):
             attempt.id,
             1,
             "2x + 3 = 10",
-            "20000000-0000-4000-8000-000000000004",
+            "20000000-0000-4000-8000-000000000005",
             state.state_version,
         )
 
         self.assertFalse(revised.completed)
-        self.assertEqual(revised.state_version, 4)
-        self.assertEqual([step.id for step in revised.current_path.steps], [4, 2, 3])
+        self.assertEqual(revised.state_version, 5)
+        self.assertEqual(len(revised.steps), 5)
+        self.assertEqual(len(revised.checks), 7)
+        self.assertEqual([step.id for step in revised.current_path.steps], [5, 3, 4])
         self.assertEqual(
             [check.outcome for check in revised.current_path.checks],
             ["invalid", "invalid", "valid"],
+        )
+        self.assertEqual(
+            revised,
+            PracticeService(self.database_url).resume_attempt(self.owner_id, attempt.id),
         )
 
     def test_submission_retry_is_safe_and_stale_new_work_is_rejected(self):
@@ -173,6 +274,10 @@ class PracticeServiceTests(unittest.TestCase):
         self.assertEqual(len(replayed.steps), 1)
         with self.assertRaises(PracticeConflict):
             self.service.submit_step(
+                self.owner_id, attempt.id, 1, "2x = 4", key, 1
+            )
+        with self.assertRaises(PracticeConflict):
+            self.service.submit_step(
                 self.owner_id,
                 attempt.id,
                 2,
@@ -181,6 +286,30 @@ class PracticeServiceTests(unittest.TestCase):
                 0,
             )
         self.assertEqual(saved, self.service.resume_attempt(self.owner_id, attempt.id))
+
+    def test_old_submission_retry_returns_latest_state_without_duplicate(self):
+        attempt = self._create_attempt()
+        first_key = "31000000-0000-4000-8000-000000000001"
+        first = self.service.submit_step(
+            self.owner_id, attempt.id, 1, "2x = 4", first_key, 0
+        )
+        latest = self.service.submit_step(
+            self.owner_id,
+            attempt.id,
+            2,
+            "x = 2",
+            "31000000-0000-4000-8000-000000000002",
+            first.state_version,
+        )
+
+        replayed = self.service.submit_step(
+            self.owner_id, attempt.id, 1, "2x = 4", first_key, 0
+        )
+
+        self.assertEqual(replayed, latest)
+        self.assertEqual(replayed.state_version, 2)
+        self.assertEqual(len(replayed.steps), 2)
+        self.assertEqual(len(replayed.checks), 2)
 
     def test_failed_current_check_can_be_retried_without_another_step(self):
         attempt = self._create_attempt()
@@ -203,6 +332,13 @@ class PracticeServiceTests(unittest.TestCase):
                 0,
             )
 
+        with self.assertRaises(PracticeConflict):
+            self.service.retry_check(
+                self.owner_id,
+                attempt.id,
+                failed.current_path.checks[0].id,
+                0,
+            )
         retried = self.service.retry_check(
             self.owner_id,
             attempt.id,
@@ -214,6 +350,13 @@ class PracticeServiceTests(unittest.TestCase):
         self.assertEqual(retried.state_version, 2)
         self.assertEqual(len(retried.steps), 1)
         self.assertEqual(len(retried.checks), 2)
+        with self.assertRaises(PracticeConflict):
+            self.service.retry_check(
+                self.owner_id,
+                attempt.id,
+                failed.current_path.checks[0].id,
+                retried.state_version,
+            )
 
     def test_noncontiguous_new_position_is_rejected(self):
         attempt = self._create_attempt()
@@ -226,6 +369,124 @@ class PracticeServiceTests(unittest.TestCase):
                 "50000000-0000-4000-8000-000000000001",
                 0,
             )
+
+    def test_storage_rejection_rolls_back_the_entire_enter(self):
+        attempt = self._create_attempt()
+        rejected = CheckResult(
+            status="database_reject",
+            feedback="Rejected by storage.",
+            previous_text="2(x+3)=10",
+            current_text="x=2",
+        )
+
+        with patch(
+            "server.src.modules.practice.service.check_step", return_value=rejected
+        ):
+            with self.assertRaises(psycopg.errors.CheckViolation):
+                self.service.submit_step(
+                    self.owner_id,
+                    attempt.id,
+                    1,
+                    "x=2",
+                    "60000000-0000-4000-8000-000000000001",
+                    0,
+                )
+
+        resumed = self.service.resume_attempt(self.owner_id, attempt.id)
+        self.assertEqual(resumed.state_version, 0)
+        self.assertFalse(resumed.completed)
+        self.assertEqual(resumed.steps, ())
+        self.assertEqual(resumed.checks, ())
+
+    def test_concurrent_edits_allow_only_one_state_version_winner(self):
+        attempt = self._create_attempt()
+        barrier = Barrier(2)
+
+        def submit(equation, key):
+            barrier.wait(timeout=5)
+            return self.service.submit_step(
+                self.owner_id, attempt.id, 1, equation, key, 0
+            )
+
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            futures = [
+                executor.submit(
+                    submit,
+                    "2x + 6 = 10",
+                    "70000000-0000-4000-8000-000000000001",
+                ),
+                executor.submit(
+                    submit,
+                    "x = 2",
+                    "70000000-0000-4000-8000-000000000002",
+                ),
+            ]
+            results = []
+            conflicts = []
+            for future in futures:
+                try:
+                    results.append(future.result(timeout=10))
+                except PracticeConflict as error:
+                    conflicts.append(error)
+
+        self.assertEqual(len(results), 1)
+        self.assertEqual(len(conflicts), 1)
+        resumed = self.service.resume_attempt(self.owner_id, attempt.id)
+        self.assertEqual(resumed.state_version, 1)
+        self.assertEqual(len(resumed.steps), 1)
+        self.assertEqual(len(resumed.checks), 1)
+
+    def test_concurrent_duplicate_enter_creates_one_revision(self):
+        attempt = self._create_attempt()
+        barrier = Barrier(2)
+        key = "80000000-0000-4000-8000-000000000001"
+
+        def submit():
+            barrier.wait(timeout=5)
+            return self.service.submit_step(
+                self.owner_id, attempt.id, 1, "x=2", key, 0
+            )
+
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            first = executor.submit(submit)
+            second = executor.submit(submit)
+            states = [first.result(timeout=10), second.result(timeout=10)]
+
+        self.assertEqual([state.state_version for state in states], [1, 1])
+        resumed = self.service.resume_attempt(self.owner_id, attempt.id)
+        self.assertEqual(len(resumed.steps), 1)
+        self.assertEqual(len(resumed.checks), 1)
+
+    def test_attempt_operations_are_isolated_by_owner(self):
+        attempt = self._create_attempt()
+        with psycopg.connect(self.database_url, connect_timeout=5) as connection:
+            other_owner_id = connection.execute(
+                "insert into accounts default values returning id"
+            ).fetchone()[0]
+
+        with self.assertRaises(PracticeNotFound):
+            self.service.resume_attempt(other_owner_id, attempt.id)
+        with self.assertRaises(PracticeNotFound):
+            self.service.submit_step(
+                other_owner_id,
+                attempt.id,
+                1,
+                "x=2",
+                "90000000-0000-4000-8000-000000000001",
+                0,
+            )
+        with self.assertRaises(PracticeNotFound):
+            self.service.retry_check(other_owner_id, attempt.id, 1, 0)
+
+        other_attempt = self.service.create_attempt(
+            other_owner_id,
+            self.exercise_id,
+            "00000000-0000-4000-8000-000000000001",
+        )
+        self.assertNotEqual(attempt.id, other_attempt.id)
+        self.assertEqual(
+            self.service.resume_attempt(self.owner_id, attempt.id).steps, ()
+        )
 
     def _create_attempt(self):
         return self.service.create_attempt(
