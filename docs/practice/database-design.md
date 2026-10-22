@@ -60,19 +60,20 @@ form.
 
 Creating an attempt and submitting a step are separate transactions. On Enter,
 lock the owned attempt and first resolve any existing `client_submission_key`:
-an identical retry returns its committed response, even if the attempt version
-has advanced. Otherwise compare `expected_state_version`. A stale version
-returns 409 rather than silently overwriting another device's work. Save the
-step, its check, any rechecks of affected later steps, completion, and the new
-version in one transaction. Return results only after commit.
+an identical retry confirms the saved submission and returns the latest
+committed attempt state without inserting another revision, even if the attempt
+version has advanced. Otherwise compare `expected_state_version`. A stale
+version returns 409 rather than silently overwriting another device's work.
+Save the step, its check, any rechecks of affected later steps, completion, and
+the new version in one transaction. Return results only after commit.
 
 If the transaction fails, no part of that Enter submission is saved. Keep the
 text in the browser and retry with the same `client_submission_key`. If the
-response was lost after commit, that key returns the committed revision and
-results without inserting another. If the checker fails, save the step with a
-`check_failed` result and leave completion false. Retrying the check can append
-a newer result for the same equation pair without adding a new step; it also
-advances the attempt version.
+response was lost after commit, that key returns the latest committed attempt
+state without inserting another revision. If the checker fails, save the step
+with a `check_failed` result and leave completion false. Retrying the check can
+append a newer result for the same equation pair without adding a new step; it
+also advances the attempt version.
 
 The attempt's copied original equation does not change if catalog content
 changes later.

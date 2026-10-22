@@ -46,10 +46,12 @@ position 1; revision 1 remains. Unsupported input is saved with `unsupported`
 feedback. A checker failure saves `check_failed`, blocks completion, and may
 be retried for the same step/check pair without a duplicate step revision.
 
-A repeated submission key with the same body returns the committed result
-after a lost response. The same key with changed content returns 409. A failed
-database transaction gets no saved acknowledgement; the browser keeps the
-draft and retries.
+A repeated submission key with the same position and equation confirms that
+submission and returns the latest committed attempt state without inserting a
+new revision. Its returned version may be newer if other work was committed in
+the meantime. The same key with changed content returns 409. A failed database
+transaction gets no saved acknowledgement; the browser keeps the draft and
+retries.
 
 ## Retry a failed check and resume
 
