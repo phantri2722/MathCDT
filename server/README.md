@@ -53,3 +53,26 @@ docker compose up -d postgres-test
 
 To delete development data as well, use `docker compose down -v`. This is a
 destructive reset and should only be used when the local database can be lost.
+
+## Database migrations
+
+Migrations are ordered SQL files in `server/migrations`. Apply the initial
+schema to an empty test database from the repository root:
+
+```powershell
+Get-Content server/migrations/001_create_practice_schema.sql -Raw |
+    docker compose exec -T postgres-test psql -U mathcdt_test -d mathcdt_test -v ON_ERROR_STOP=1
+```
+
+Use the corresponding `postgres-dev`, `mathcdt`, and `mathcdt_dev` values only
+when intentionally migrating the development database. A migration is applied
+once; running this initial file again correctly fails because the tables exist.
+
+Run the schema integration tests while `postgres-test` is healthy:
+
+```powershell
+python -m unittest discover -s tests/integration -v
+```
+
+The suite refuses to reset any database not named `mathcdt_test`, then rebuilds
+that database's `public` schema from the migration before testing it.
