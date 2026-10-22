@@ -1,5 +1,11 @@
 # MathCDT server
 
+Install the server dependency in the project virtual environment:
+
+```powershell
+python -m pip install -r server/requirements.txt
+```
+
 ## Local PostgreSQL
 
 The project runs separate development and test databases with Docker Compose.
@@ -30,8 +36,8 @@ docker compose up -d
 docker compose ps
 ```
 
-The development database listens on `localhost:5432`; the test database uses
-`localhost:5433`. Check them directly without installing `psql` on Windows:
+The development database listens on `127.0.0.1:5432`; the test database uses
+`127.0.0.1:5433`. Check them directly without installing `psql` on Windows:
 
 ```powershell
 docker compose exec postgres-dev pg_isready -U mathcdt -d mathcdt_dev
