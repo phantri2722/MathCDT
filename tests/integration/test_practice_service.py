@@ -1,0 +1,239 @@
+from pathlib import Path
+import os
+import shutil
+import subprocess
+import unittest
+from unittest.mock import patch
+
+import psycopg
+
+from server.src.modules.mathematics import CheckResult
+from server.src.modules.practice import (
+    PracticeConflict,
+    PracticeService,
+    PracticeValidationError,
+)
+
+
+ROOT = Path(__file__).resolve().parents[2]
+MIGRATION = ROOT / "server" / "migrations" / "001_create_practice_schema.sql"
+
+
+def _local_env(name: str) -> str | None:
+    path = ROOT / ".env"
+    if not path.exists():
+        return None
+    for line in path.read_text(encoding="utf-8").splitlines():
+        key, separator, value = line.partition("=")
+        if separator and key == name:
+            return value
+    return None
+
+
+class PracticeServiceTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.docker = os.environ.get("DOCKER_BIN") or shutil.which("docker")
+        if not cls.docker:
+            raise RuntimeError("Docker is required for practice service integration tests")
+        cls.database_url = os.environ.get("TEST_DATABASE_URL") or _local_env(
+            "TEST_DATABASE_URL"
+        )
+        if not cls.database_url:
+            raise RuntimeError("TEST_DATABASE_URL is required")
+
+        database = cls._psql("select current_database();").stdout.strip()
+        if database != "mathcdt_test":
+            raise RuntimeError(f"refusing to reset unexpected database: {database!r}")
+        cls._psql("drop schema public cascade; create schema public;")
+        cls._psql(MIGRATION.read_text(encoding="utf-8"))
+
+        with psycopg.connect(cls.database_url, connect_timeout=5) as connection:
+            database = connection.execute("select current_database()").fetchone()[0]
+            if database != "mathcdt_test":
+                raise RuntimeError(f"refusing to use unexpected database: {database!r}")
+
+    @classmethod
+    def _psql(cls, sql: str) -> subprocess.CompletedProcess[str]:
+        result = subprocess.run(
+            [
+                cls.docker,
+                "compose",
+                "exec",
+                "-T",
+                "postgres-test",
+                "psql",
+                "-X",
+                "-U",
+                "mathcdt_test",
+                "-d",
+                "mathcdt_test",
+                "-v",
+                "ON_ERROR_STOP=1",
+                "-tA",
+            ],
+            cwd=ROOT,
+            input=sql,
+            text=True,
+            capture_output=True,
+            timeout=30,
+        )
+        if result.returncode:
+            raise AssertionError(result.stderr or result.stdout)
+        return result
+
+    def setUp(self) -> None:
+        with psycopg.connect(self.database_url, connect_timeout=5) as connection:
+            connection.execute(
+                "truncate practice_checks, practice_steps, practice_attempts, "
+                "exercises, accounts restart identity cascade"
+            )
+            self.owner_id = connection.execute(
+                "insert into accounts default values returning id"
+            ).fetchone()[0]
+            self.exercise_id = connection.execute(
+                """
+                insert into exercises (exercise_key, equation_text, reviewed_at)
+                values ('linear-one', '2(x+3)=10', now())
+                returning id
+                """
+            ).fetchone()[0]
+        self.service = PracticeService(self.database_url)
+
+    def test_create_is_idempotent_and_a_fresh_service_can_resume(self):
+        key = "10000000-0000-4000-8000-000000000001"
+
+        created = self.service.create_attempt(self.owner_id, self.exercise_id, key)
+        repeated = self.service.create_attempt(self.owner_id, self.exercise_id, key)
+        resumed = PracticeService(self.database_url).resume_attempt(
+            self.owner_id, created.id
+        )
+
+        self.assertEqual(created.id, repeated.id)
+        self.assertEqual(created, resumed)
+        self.assertEqual(created.state_version, 0)
+        self.assertFalse(created.completed)
+
+    def test_enter_and_earlier_correction_recheck_the_current_path(self):
+        attempt = self._create_attempt()
+        state = self.service.submit_step(
+            self.owner_id,
+            attempt.id,
+            1,
+            "2x + 6 = 10",
+            "20000000-0000-4000-8000-000000000001",
+            0,
+        )
+        state = self.service.submit_step(
+            self.owner_id,
+            attempt.id,
+            2,
+            "2x = 4",
+            "20000000-0000-4000-8000-000000000002",
+            state.state_version,
+        )
+        state = self.service.submit_step(
+            self.owner_id,
+            attempt.id,
+            3,
+            "x = 2",
+            "20000000-0000-4000-8000-000000000003",
+            state.state_version,
+        )
+        self.assertTrue(state.completed)
+
+        revised = self.service.submit_step(
+            self.owner_id,
+            attempt.id,
+            1,
+            "2x + 3 = 10",
+            "20000000-0000-4000-8000-000000000004",
+            state.state_version,
+        )
+
+        self.assertFalse(revised.completed)
+        self.assertEqual(revised.state_version, 4)
+        self.assertEqual([step.id for step in revised.current_path.steps], [4, 2, 3])
+        self.assertEqual(
+            [check.outcome for check in revised.current_path.checks],
+            ["invalid", "invalid", "valid"],
+        )
+
+    def test_submission_retry_is_safe_and_stale_new_work_is_rejected(self):
+        attempt = self._create_attempt()
+        key = "30000000-0000-4000-8000-000000000001"
+        saved = self.service.submit_step(
+            self.owner_id, attempt.id, 1, "x = 2", key, 0
+        )
+        replayed = self.service.submit_step(
+            self.owner_id, attempt.id, 1, "x = 2", key, 0
+        )
+
+        self.assertEqual(replayed.state_version, 1)
+        self.assertEqual(len(replayed.steps), 1)
+        with self.assertRaises(PracticeConflict):
+            self.service.submit_step(
+                self.owner_id,
+                attempt.id,
+                2,
+                "2 = x",
+                "30000000-0000-4000-8000-000000000002",
+                0,
+            )
+        self.assertEqual(saved, self.service.resume_attempt(self.owner_id, attempt.id))
+
+    def test_failed_current_check_can_be_retried_without_another_step(self):
+        attempt = self._create_attempt()
+        failure = CheckResult(
+            status="check_failed",
+            feedback="Checker unavailable.",
+            previous_text="2(x+3)=10",
+            current_text="x=2",
+            reason="internal_error",
+        )
+        with patch(
+            "server.src.modules.practice.service.check_step", return_value=failure
+        ):
+            failed = self.service.submit_step(
+                self.owner_id,
+                attempt.id,
+                1,
+                "x=2",
+                "40000000-0000-4000-8000-000000000001",
+                0,
+            )
+
+        retried = self.service.retry_check(
+            self.owner_id,
+            attempt.id,
+            failed.current_path.checks[0].id,
+            failed.state_version,
+        )
+
+        self.assertTrue(retried.completed)
+        self.assertEqual(retried.state_version, 2)
+        self.assertEqual(len(retried.steps), 1)
+        self.assertEqual(len(retried.checks), 2)
+
+    def test_noncontiguous_new_position_is_rejected(self):
+        attempt = self._create_attempt()
+        with self.assertRaises(PracticeValidationError):
+            self.service.submit_step(
+                self.owner_id,
+                attempt.id,
+                2,
+                "x=2",
+                "50000000-0000-4000-8000-000000000001",
+                0,
+            )
+
+    def _create_attempt(self):
+        return self.service.create_attempt(
+            self.owner_id,
+            self.exercise_id,
+            "00000000-0000-4000-8000-000000000001",
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()
