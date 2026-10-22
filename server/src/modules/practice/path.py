@@ -1,33 +1,10 @@
 """Derive the current saved practice path and its completion state."""
 
-from dataclasses import dataclass
 from typing import Iterable
 
-from server.src.modules.mathematics import CheckStatus, is_terminal_answer
+from server.src.modules.mathematics import is_terminal_answer
 
-
-@dataclass(frozen=True)
-class StepRevision:
-    id: int
-    position: int
-    revision_number: int
-    equation_text: str
-
-
-@dataclass(frozen=True)
-class PathCheck:
-    id: int
-    step_id: int
-    predecessor_step_id: int | None
-    outcome: CheckStatus
-    feedback: str = ""
-
-
-@dataclass(frozen=True)
-class PathEvaluation:
-    steps: tuple[StepRevision, ...]
-    checks: tuple[PathCheck | None, ...]
-    completed: bool
+from .model import PathCheck, PathEvaluation, StepRevision
 
 
 def evaluate_path(

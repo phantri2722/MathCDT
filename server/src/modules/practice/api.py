@@ -1,0 +1,213 @@
+"""Authenticated HTTP routes for saved practice work."""
+
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import APIRouter, Cookie, Depends, Header, HTTPException
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
+
+from server.src.modules.accounts import SessionEvidence, VerifiedSessionResolver
+
+from .model import AttemptState, PathCheck, StepRevision
+from .service import PracticeService
+
+
+MAX_BIGINT = 9_223_372_036_854_775_807
+
+
+def _valid_bigint(value: str) -> str:
+    if int(value) > MAX_BIGINT:
+        raise ValueError("value exceeds PostgreSQL BIGINT")
+    return value
+
+
+PositiveId = Annotated[
+    str,
+    StringConstraints(pattern=r"^[1-9][0-9]*$", max_length=19),
+    AfterValidator(_valid_bigint),
+]
+StateVersion = Annotated[
+    str,
+    StringConstraints(pattern=r"^(0|[1-9][0-9]*)$", max_length=19),
+    AfterValidator(_valid_bigint),
+]
+StepPosition = Annotated[int, Field(ge=1, le=2_147_483_647)]
+
+
+class RequestModel(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class CreateAttemptRequest(RequestModel):
+    exercise_id: PositiveId
+    client_attempt_key: UUID
+
+
+class SubmitStepRequest(RequestModel):
+    position: StepPosition
+    equation_text: str
+    client_submission_key: UUID
+    expected_state_version: StateVersion
+
+
+class RetryCheckRequest(RequestModel):
+    expected_state_version: StateVersion
+
+
+class StepResponse(BaseModel):
+    id: str
+    position: int
+    revision_number: int
+    equation_text: str
+
+
+class CheckResponse(BaseModel):
+    id: str
+    step_id: str
+    predecessor_step_id: str | None
+    outcome: str
+    feedback: str
+
+
+class CurrentPathResponse(BaseModel):
+    step_ids: list[str]
+    check_ids: list[str | None]
+
+
+class AttemptResponse(BaseModel):
+    attempt_id: str
+    original_equation: str
+    state_version: str
+    completed: bool
+    steps: list[StepResponse]
+    checks: list[CheckResponse]
+    current_path: CurrentPathResponse
+
+
+def build_practice_router(
+    service: PracticeService, session_resolver: VerifiedSessionResolver
+) -> APIRouter:
+    router = APIRouter(prefix="/practice", tags=["practice"])
+
+    def require_account(
+        method: str,
+        session_token: str | None,
+        csrf_token: str | None,
+    ) -> int:
+        if session_token is None:
+            raise HTTPException(status_code=401, detail="Authentication required")
+        account = session_resolver.resolve(
+            SessionEvidence(session_token, csrf_token, method)
+        )
+        if account is None or account.id < 1:
+            raise HTTPException(status_code=403, detail="Verified session required")
+        return account.id
+
+    def read_account(
+        session_token: Annotated[
+            str | None, Cookie(alias="mathcdt_session")
+        ] = None,
+    ) -> int:
+        return require_account("GET", session_token, None)
+
+    def write_account(
+        session_token: Annotated[
+            str | None, Cookie(alias="mathcdt_session")
+        ] = None,
+        csrf_token: Annotated[str | None, Header(alias="X-CSRF-Token")] = None,
+    ) -> int:
+        return require_account("POST", session_token, csrf_token)
+
+    @router.post("/attempts", response_model=AttemptResponse, status_code=201)
+    def create_attempt(
+        request: CreateAttemptRequest,
+        owner_id: Annotated[int, Depends(write_account)],
+    ) -> AttemptResponse:
+        return _attempt_response(
+            service.create_attempt(owner_id, int(request.exercise_id), request.client_attempt_key)
+        )
+
+    @router.post(
+        "/attempts/{attempt_id}/steps", response_model=AttemptResponse
+    )
+    def submit_step(
+        attempt_id: PositiveId,
+        request: SubmitStepRequest,
+        owner_id: Annotated[int, Depends(write_account)],
+    ) -> AttemptResponse:
+        return _attempt_response(
+            service.submit_step(
+                owner_id,
+                int(attempt_id),
+                request.position,
+                request.equation_text,
+                request.client_submission_key,
+                int(request.expected_state_version),
+            )
+        )
+
+    @router.post(
+        "/attempts/{attempt_id}/checks/{check_id}/retry",
+        response_model=AttemptResponse,
+    )
+    def retry_check(
+        attempt_id: PositiveId,
+        check_id: PositiveId,
+        request: RetryCheckRequest,
+        owner_id: Annotated[int, Depends(write_account)],
+    ) -> AttemptResponse:
+        return _attempt_response(
+            service.retry_check(
+                owner_id,
+                int(attempt_id),
+                int(check_id),
+                int(request.expected_state_version),
+            )
+        )
+
+    @router.get("/attempts/{attempt_id}", response_model=AttemptResponse)
+    def resume_attempt(
+        attempt_id: PositiveId,
+        owner_id: Annotated[int, Depends(read_account)],
+    ) -> AttemptResponse:
+        return _attempt_response(service.resume_attempt(owner_id, int(attempt_id)))
+
+    return router
+
+
+def _step_response(step: StepRevision) -> StepResponse:
+    return StepResponse(
+        id=str(step.id),
+        position=step.position,
+        revision_number=step.revision_number,
+        equation_text=step.equation_text,
+    )
+
+
+def _check_response(check: PathCheck) -> CheckResponse:
+    return CheckResponse(
+        id=str(check.id),
+        step_id=str(check.step_id),
+        predecessor_step_id=(
+            str(check.predecessor_step_id)
+            if check.predecessor_step_id is not None
+            else None
+        ),
+        outcome=check.outcome,
+        feedback=check.feedback,
+    )
+
+
+def _attempt_response(state: AttemptState) -> AttemptResponse:
+    return AttemptResponse(
+        attempt_id=str(state.id),
+        original_equation=state.original_equation,
+        state_version=str(state.state_version),
+        completed=state.completed,
+        steps=[_step_response(step) for step in state.steps],
+        checks=[_check_response(check) for check in state.checks],
+        current_path=CurrentPathResponse(
+            step_ids=[str(step.id) for step in state.current_path.steps],
+            check_ids=[str(check.id) if check else None for check in state.current_path.checks],
+        ),
+    )

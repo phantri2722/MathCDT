@@ -1,0 +1,201 @@
+"""PostgreSQL persistence for practice attempts."""
+
+from contextlib import contextmanager
+from typing import Iterator
+from uuid import UUID
+
+import psycopg
+from psycopg.rows import dict_row
+
+from .model import PathCheck, PracticeAttempt, StepRevision
+
+
+class PracticeRepository:
+    def __init__(self, database_url: str):
+        self.database_url = database_url
+
+    @contextmanager
+    def transaction(self) -> Iterator["PracticeTransaction"]:
+        with psycopg.connect(
+            self.database_url, connect_timeout=5, row_factory=dict_row
+        ) as connection:
+            with connection.cursor() as cursor:
+                yield PracticeTransaction(cursor)
+
+
+class PracticeTransaction:
+    """Database operations sharing one atomic PostgreSQL transaction."""
+
+    def __init__(self, cursor):
+        self.cursor = cursor
+
+    def find_attempt_by_key(
+        self, owner_id: int, client_attempt_key: UUID
+    ) -> PracticeAttempt | None:
+        self.cursor.execute(
+            """
+            select id, exercise_id, original_equation, state_version, completed
+            from practice_attempts
+            where owner_id = %s and client_attempt_key = %s
+            for share
+            """,
+            (owner_id, client_attempt_key),
+        )
+        return _attempt(self.cursor.fetchone())
+
+    def create_attempt(
+        self, owner_id: int, exercise_id: int, client_attempt_key: UUID
+    ) -> PracticeAttempt | None:
+        self.cursor.execute(
+            """
+            insert into practice_attempts (
+                owner_id, exercise_id, original_equation, client_attempt_key
+            )
+            select %s, id, equation_text, %s
+            from exercises
+            where id = %s and reviewed_at is not null and retired_at is null
+            on conflict (owner_id, client_attempt_key) do nothing
+            returning id, exercise_id, original_equation, state_version, completed
+            """,
+            (owner_id, client_attempt_key, exercise_id),
+        )
+        return _attempt(self.cursor.fetchone())
+
+    def get_attempt(
+        self, owner_id: int, attempt_id: int, *, for_update: bool = False
+    ) -> PracticeAttempt | None:
+        lock = "for update" if for_update else "for share"
+        self.cursor.execute(
+            f"""
+            select id, exercise_id, original_equation, state_version, completed
+            from practice_attempts
+            where id = %s and owner_id = %s
+            {lock}
+            """,
+            (attempt_id, owner_id),
+        )
+        return _attempt(self.cursor.fetchone())
+
+    def find_submission(
+        self, attempt_id: int, client_submission_key: UUID
+    ) -> tuple[int, str] | None:
+        self.cursor.execute(
+            """
+            select position, equation_text
+            from practice_steps
+            where attempt_id = %s and client_submission_key = %s
+            """,
+            (attempt_id, client_submission_key),
+        )
+        row = self.cursor.fetchone()
+        return None if row is None else (row["position"], row["equation_text"])
+
+    def add_step(
+        self,
+        attempt_id: int,
+        position: int,
+        revision_number: int,
+        client_submission_key: UUID,
+        equation_text: str,
+    ) -> int:
+        self.cursor.execute(
+            """
+            insert into practice_steps (
+                attempt_id, position, revision_number,
+                client_submission_key, equation_text
+            )
+            values (%s, %s, %s, %s, %s)
+            returning id
+            """,
+            (
+                attempt_id,
+                position,
+                revision_number,
+                client_submission_key,
+                equation_text,
+            ),
+        )
+        return self.cursor.fetchone()["id"]
+
+    def add_check(
+        self,
+        attempt_id: int,
+        step_id: int,
+        predecessor_step_id: int | None,
+        outcome: str,
+        feedback: str,
+    ) -> None:
+        self.cursor.execute(
+            """
+            insert into practice_checks (
+                attempt_id, step_id, predecessor_step_id, outcome, feedback
+            ) values (%s, %s, %s, %s, %s)
+            """,
+            (attempt_id, step_id, predecessor_step_id, outcome, feedback),
+        )
+
+    def update_attempt(self, attempt_id: int, completed: bool) -> tuple[int, bool]:
+        self.cursor.execute(
+            """
+            update practice_attempts
+            set completed = %s, state_version = state_version + 1, updated_at = now()
+            where id = %s
+            returning state_version, completed
+            """,
+            (completed, attempt_id),
+        )
+        row = self.cursor.fetchone()
+        return row["state_version"], row["completed"]
+
+    def load_steps(self, attempt_id: int) -> tuple[StepRevision, ...]:
+        self.cursor.execute(
+            """
+            select id, position, revision_number, equation_text
+            from practice_steps
+            where attempt_id = %s
+            order by position, revision_number, id
+            """,
+            (attempt_id,),
+        )
+        return tuple(
+            StepRevision(
+                row["id"],
+                row["position"],
+                row["revision_number"],
+                row["equation_text"],
+            )
+            for row in self.cursor.fetchall()
+        )
+
+    def load_checks(self, attempt_id: int) -> tuple[PathCheck, ...]:
+        self.cursor.execute(
+            """
+            select id, step_id, predecessor_step_id, outcome, feedback
+            from practice_checks
+            where attempt_id = %s
+            order by id
+            """,
+            (attempt_id,),
+        )
+        return tuple(
+            PathCheck(
+                row["id"],
+                row["step_id"],
+                row["predecessor_step_id"],
+                row["outcome"],
+                row["feedback"],
+            )
+            for row in self.cursor.fetchall()
+        )
+
+
+def _attempt(row) -> PracticeAttempt | None:
+    if row is None:
+        return None
+    return PracticeAttempt(
+        row["id"],
+        row["exercise_id"],
+        row["original_equation"],
+        row["state_version"],
+        row["completed"],
+    )
