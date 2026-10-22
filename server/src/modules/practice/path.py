@@ -20,6 +20,7 @@ class PathCheck:
     step_id: int
     predecessor_step_id: int | None
     outcome: CheckStatus
+    feedback: str = ""
 
 
 @dataclass(frozen=True)
