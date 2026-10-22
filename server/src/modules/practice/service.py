@@ -51,6 +51,7 @@ class PracticeService:
                     select id, exercise_id, original_equation, state_version, completed
                     from practice_attempts
                     where owner_id = %s and client_attempt_key = %s
+                    for share
                     """,
                     (owner_id, key),
                 )
@@ -80,6 +81,7 @@ class PracticeService:
                         select id, exercise_id, original_equation, state_version, completed
                         from practice_attempts
                         where owner_id = %s and client_attempt_key = %s
+                        for share
                         """,
                         (owner_id, key),
                     )
