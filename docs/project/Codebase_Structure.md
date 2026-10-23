@@ -40,4 +40,14 @@ MathCDT/
     └── profiles/                 # Versioned acceptance settings and assessed configuration
 ```
 
+## Module Structure
 
+A module should have the structure like the following example of `practice` module:
+```text
+practice/
+    ├── api.py                    
+    ├── service.py
+    ├── path.py
+    ├── model.py             
+    └── repository.py
+```
