@@ -47,3 +47,11 @@ class AttemptState:
     steps: tuple[StepRevision, ...]
     checks: tuple[PathCheck, ...]
     current_path: PathEvaluation
+
+@dataclass(frozen=True)
+class Exercise:
+    id: int
+    exercise_key: str
+    equation_text: str
+    has_attempt: bool
+    completed: bool
