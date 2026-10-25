@@ -135,7 +135,7 @@ class PracticeServiceTests(unittest.TestCase):
         self.service = PracticeService(PracticeRepository(self.database_url))
         self.session_resolver = TestSessionResolver()
         self.session_resolver.add("owner-session", self.owner_id, "owner-csrf")
-        self.client = TestClient(create_app(self.database_url, self.session_resolver))
+        self.client = TestClient(create_app(self.database_url, b"test-secret-key-" * 2, self.session_resolver))
         self.addCleanup(self.client.close)
 
     def test_create_is_idempotent_and_a_fresh_service_can_resume(self):

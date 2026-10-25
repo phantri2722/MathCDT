@@ -4,7 +4,16 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 import psycopg
 
-from server.src.modules.accounts import VerifiedSessionResolver
+from server.src.modules.accounts import (
+    AccountService,
+    AccountValidationError,
+    InvalidCredentials,
+    InvalidLink,
+    SignedSessionResolver,
+    UnverifiedAccount,
+    VerifiedSessionResolver,
+)
+from server.src.modules.accounts.api import build_accounts_router
 from server.src.modules.practice import (
     PracticeConflict,
     PracticeNotFound,
@@ -16,18 +25,53 @@ from server.src.modules.practice.api import build_practice_router
 
 
 def create_app(
-    database_url: str, session_resolver: VerifiedSessionResolver
+    database_url: str,
+    secret_key: bytes,
+    session_resolver: VerifiedSessionResolver | None = None,
+    base_url: str = "http://127.0.0.1:8000",
 ) -> FastAPI:
     app = FastAPI(title="MathCDT API")
+    accounts = AccountService(database_url, secret_key, base_url)
+    resolver = session_resolver or SignedSessionResolver(accounts)
     service = PracticeService(PracticeRepository(database_url))
-    app.include_router(build_practice_router(service, session_resolver))
+    app.include_router(build_accounts_router(accounts, resolver))
+    app.include_router(build_practice_router(service, resolver))
 
     @app.middleware("http")
     async def prevent_private_caching(request: Request, call_next):
         response = await call_next(request)
-        if request.url.path.startswith("/practice"):
+        if request.url.path.startswith("/practice") or request.url.path.startswith("/auth"):
             response.headers["Cache-Control"] = "no-store"
         return response
+
+    @app.exception_handler(AccountValidationError)
+    async def account_validation(_request: Request, error: AccountValidationError):
+        return JSONResponse(status_code=422, content={"detail": str(error)})
+
+    @app.exception_handler(InvalidCredentials)
+    async def invalid_credentials(_request: Request, _error: InvalidCredentials):
+        return JSONResponse(
+            status_code=401,
+            content={"detail": "Email hoặc mật khẩu không đúng."},
+        )
+
+    @app.exception_handler(UnverifiedAccount)
+    async def unverified_account(_request: Request, _error: UnverifiedAccount):
+        return JSONResponse(
+            status_code=403,
+            content={
+                "detail": "Email chưa được xác thực. Liên kết xác thực mới đã được gửi."
+            },
+        )
+
+    @app.exception_handler(InvalidLink)
+    async def invalid_link(_request: Request, _error: InvalidLink):
+        return JSONResponse(
+            status_code=400,
+            content={
+                "detail": "Liên kết không hợp lệ hoặc đã hết hạn. Hãy yêu cầu liên kết mới."
+            },
+        )
 
     @app.exception_handler(PracticeNotFound)
     async def practice_not_found(_request: Request, _error: PracticeNotFound):
