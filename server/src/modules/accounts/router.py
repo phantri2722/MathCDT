@@ -1,93 +1,36 @@
+from typing import Annotated
 
-from fastapi import APIRouter, status
+from fastapi import APIRouter, Depends
+from sqlalchemy.orm import Session
 
-from modules.accounts.schemas import (
-    AuthResponse,
+from schemas import (
     ForgotPasswordRequest,
     LoginRequest,
-    LogoutRequest,
+    LoginResponse,
     MessageResponse,
-    RefreshRequest,
     RegisterRequest,
+    RegisterResponse,
     ResetPasswordRequest,
-    UserResponse,
-    VerifyEmailRequest,
 )
 
-router = APIRouter(prefix="/accounts", tags=["Accounts"])
+router = APIRouter(prefix="/api/auth", tags=["Auth"])
 
 
-@router.post(
-    "/register",
-    response_model=MessageResponse,
-    status_code=status.HTTP_201_CREATED,
-)
-def register(payload: RegisterRequest):
+@router.post("/register", response_model=RegisterResponse)
+def register(request: RegisterRequest) -> RegisterResponse:
     return {"detail": "Registration endpoint - not implemented"}
 
 
-@router.post("/login", response_model=AuthResponse)
-def login(payload: LoginRequest):
-    return {
-        "access_token": "placeholder",
-        "token_type": "bearer",
-        "user": {
-            "id": "00000000-0000-0000-0000-000000000001",
-            "email": payload.email,
-            "display_name": "Placeholder User",
-            "is_email_verified": False,
-        },
-    }
+@router.post("/login", response_model=LoginResponse)
+def login(request: LoginRequest) -> LoginResponse:
+    return {"detail": "Login endpoint - not implemented"}
 
 
-@router.post("/refresh", response_model=AuthResponse)
-def refresh(payload: RefreshRequest):
-    return {
-        "access_token": "placeholder",
-        "token_type": "bearer",
-        "user": {
-            "id": "00000000-0000-0000-0000-000000000001",
-            "email": "placeholder@example.com",
-            "display_name": "Placeholder User",
-            "is_email_verified": False,
-        },
-    }
-
-
-@router.post("/logout", response_model=MessageResponse)
-def logout(payload: LogoutRequest):
-    return {"detail": "Logout endpoint - not implemented"}
-
-
-@router.get("/me", response_model=UserResponse)
-def get_me():
-    return {
-        "id": "00000000-0000-0000-0000-000000000001",
-        "email": "placeholder@example.com",
-        "display_name": "Placeholder User",
-        "is_email_verified": False,
-    }
-
-
-@router.post(
-    "/forgot-password",
-    response_model=MessageResponse,
-)
-def forgot_password(payload: ForgotPasswordRequest):
+@router.post("/forgot-password", response_model=MessageResponse)
+def forgot_password(request: ForgotPasswordRequest) -> MessageResponse:
     return {"detail": "Password recovery endpoint - not implemented"}
 
 
-@router.post(
-    "/reset-password",
-    response_model=MessageResponse,
-)
-def reset_password(payload: ResetPasswordRequest):
-    return {"detail": "Password reset endpoint - not implemented"}
-
-
-@router.post(
-    "/verify-email",
-    response_model=MessageResponse,
-)
-def verify_email(payload: VerifyEmailRequest):
-    return {"detail": "Email verification endpoint - not implemented"}
+@router.post("/reset-password", response_model=MessageResponse)
+def reset_password(request: ResetPasswordRequest) -> MessageResponse:
+    return {"detail": "Resetpassword endpoint - not implemented"}
