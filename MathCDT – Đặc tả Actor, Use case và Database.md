@@ -314,7 +314,7 @@ Actor: không có (được include) · Truy vết: BR12 · Kích hoạt: sau m�
 
 ## 5. Database: mô hình dữ liệu
 
-CSDL quan hệ (PostgreSQL 15+) gồm 15 bảng chia năm nhóm và 4 view suy ra; bài làm là trung tâm, mọi dữ liệu cá nhân đều truy về `learner` qua `attempt` hoặc `recommendation`.
+CSDL quan hệ (PostgreSQL 18+) gồm 15 bảng chia năm nhóm và 4 view suy ra; bài làm là trung tâm, mọi dữ liệu cá nhân đều truy về `learner` qua `attempt` hoặc `recommendation`.
 
 | Nhóm | Bảng hoặc view | Phục vụ |
 | --- | --- | --- |
@@ -362,7 +362,7 @@ ERD chỉ gồm bảng; bốn view ở mục 6.6 được dựng từ các bản
 
 ## 6. Định nghĩa bảng
 
-Lược đồ gồm 15 bảng và 4 view trên PostgreSQL 15 trở lên; DDL dưới đây là định nghĩa chuẩn, có thể chạy theo đúng thứ tự xuất hiện.
+Lược đồ gồm 15 bảng và 4 view trên PostgreSQL 18 trở lên; DDL dưới đây là định nghĩa chuẩn, có thể chạy theo đúng thứ tự xuất hiện.
 
 ### 6.1 Quy ước thiết kế
 
