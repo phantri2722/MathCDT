@@ -797,6 +797,126 @@ class PracticeServiceTests(unittest.TestCase):
         self.assertEqual(overlong_path.status_code, 422)
         self.assertEqual(oversized_version.status_code, 422)
 
+    def test_api_lists_only_available_exercises(self):
+        with psycopg.connect(self.database_url, connect_timeout=5) as connection:
+            connection.execute(
+                """
+                insert into exercises (
+                    exercise_key, equation_text, reviewed_at, retired_at
+                )
+                values
+                    ('unreviewed', 'x=4', null, null),
+                    ('retired', 'x=5', now(), now())
+                """
+            )
+
+        response = self.client.get(
+            "/practice/exercises",
+            headers=self._api_headers(write=False),
+        )
+
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(
+            response.json(),
+            [{
+                "id": str(self.exercise_id),
+                "exercise_key": "linear-one",
+                "equation_text": "2(x+3)=10",
+                "has_attempt": False,
+                "completed": False,
+            }],
+        )
+
+    def test_api_exercise_progress_belongs_to_current_account(self):
+        attempt = self._create_attempt()
+        self.service.submit_step(
+            self.owner_id,
+            attempt.id,
+            1,
+            "x=2",
+            "b1000000-0000-4000-8000-000000000001",
+            0,
+        )
+
+        response = self.client.get(
+            "/practice/exercises",
+            headers=self._api_headers(write=False),
+        )
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertTrue(response.json()[0]["has_attempt"])
+        self.assertTrue(response.json()[0]["completed"])
+
+        with psycopg.connect(self.database_url, connect_timeout=5) as connection:
+            other_owner_id = connection.execute(
+                "insert into accounts default values returning id"
+            ).fetchone()[0]
+
+        self.session_resolver.add("other-session", other_owner_id, "other-csrf")
+        response = self.client.get(
+            "/practice/exercises",
+            headers={"Cookie": "mathcdt_session=other-session"},
+        )
+
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertFalse(response.json()[0]["has_attempt"])
+        self.assertFalse(response.json()[0]["completed"])
+
+    def test_api_lists_only_current_account_attempts(self):
+        attempt = self._create_attempt()
+
+        with psycopg.connect(self.database_url, connect_timeout=5) as connection:
+            other_owner_id = connection.execute(
+                "insert into accounts default values returning id"
+            ).fetchone()[0]
+
+        self.service.create_attempt(
+            other_owner_id,
+            self.exercise_id,
+            "b2000000-0000-4000-8000-000000000001",
+        )
+
+        response = self.client.get(
+            "/practice/attempts",
+            headers=self._api_headers(write=False),
+        )
+
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(
+            response.json(),
+            [{
+                "attempt_id": str(attempt.id),
+                "exercise_id": str(self.exercise_id),
+                "original_equation": "2(x+3)=10",
+                "state_version": "0",
+                "completed": False,
+            }],
+        )
+
+    def test_api_new_lists_return_empty_when_no_data(self):
+        with psycopg.connect(self.database_url, connect_timeout=5) as connection:
+            connection.execute("delete from exercises")
+
+        for url in ("/practice/exercises", "/practice/attempts"):
+            with self.subTest(url=url):
+                response = self.client.get(
+                    url,
+                    headers=self._api_headers(write=False),
+                )
+                self.assertEqual(response.status_code, 200, response.text)
+                self.assertEqual(response.json(), [])
+
+    def test_api_new_lists_require_verified_session(self):
+        for url in ("/practice/exercises", "/practice/attempts"):
+            with self.subTest(url=url):
+                missing = self.client.get(url)
+                self.assertEqual(missing.status_code, 401, missing.text)
+
+                invalid = self.client.get(
+                    url,
+                    headers={"Cookie": "mathcdt_session=invalid-session"},
+                )
+                self.assertEqual(invalid.status_code, 403, invalid.text)
+
     def _api_headers(self, *, write: bool = True):
         headers = {"Cookie": "mathcdt_session=owner-session"}
         if write:
