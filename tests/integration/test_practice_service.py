@@ -25,7 +25,7 @@ from server.src.modules.practice import (
 
 
 ROOT = Path(__file__).resolve().parents[2]
-MIGRATION = ROOT / "server" / "migrations" / "001_create_practice_schema.sql"
+MIGRATIONS = sorted((ROOT / "server" / "migrations").glob("*.sql"))
 
 
 def _local_env(name: str) -> str | None:
@@ -79,7 +79,8 @@ class PracticeServiceTests(unittest.TestCase):
         if database != "mathcdt_test":
             raise RuntimeError(f"refusing to reset unexpected database: {database!r}")
         cls._psql("drop schema public cascade; create schema public;")
-        cls._psql(MIGRATION.read_text(encoding="utf-8"))
+        for migration in MIGRATIONS:
+            cls._psql(migration.read_text(encoding="utf-8"))
 
         with psycopg.connect(cls.database_url, connect_timeout=5) as connection:
             database = connection.execute("select current_database()").fetchone()[0]
@@ -122,7 +123,7 @@ class PracticeServiceTests(unittest.TestCase):
                 "exercises, accounts restart identity cascade"
             )
             self.owner_id = connection.execute(
-                "insert into accounts default values returning id"
+                "insert into accounts (email, password_hash) values (gen_random_uuid()::text || '@example.test', 'test-hash') returning id"
             ).fetchone()[0]
             self.exercise_id = connection.execute(
                 """
@@ -540,7 +541,7 @@ class PracticeServiceTests(unittest.TestCase):
         attempt = self._create_attempt()
         with psycopg.connect(self.database_url, connect_timeout=5) as connection:
             other_owner_id = connection.execute(
-                "insert into accounts default values returning id"
+                "insert into accounts (email, password_hash) values (gen_random_uuid()::text || '@example.test', 'test-hash') returning id"
             ).fetchone()[0]
 
         with self.assertRaises(PracticeNotFound):
@@ -727,7 +728,7 @@ class PracticeServiceTests(unittest.TestCase):
         check_id = entered.json()["checks"][0]["id"]
         with psycopg.connect(self.database_url, connect_timeout=5) as connection:
             other_owner_id = connection.execute(
-                "insert into accounts default values returning id"
+                "insert into accounts (email, password_hash) values (gen_random_uuid()::text || '@example.test', 'test-hash') returning id"
             ).fetchone()[0]
         self.session_resolver.add("other-session", other_owner_id, "other-csrf")
         other_headers = {
