@@ -2,10 +2,6 @@
 
 begin;
 
-insert into accounts (created_at)
-select now()
-where not exists (select from accounts);
-
 insert into exercises (exercise_key, equation_text, reviewed_at)
 values
     ('linear-distribute', '2(x+3)=10', now()),

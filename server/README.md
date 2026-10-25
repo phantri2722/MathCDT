@@ -85,99 +85,128 @@ that database's `public` schema from the migration before testing it.
 
 ## Run the development server
 
-Apply the schema migration followed by the sample exercise seeds to `postgres-dev`
-(user `mathcdt`, database `mathcdt_dev`) from the repository root:
+1. Reset note: a dev database created before migration 002 must be reset (`docker compose exec -T postgres-dev psql -U mathcdt -d mathcdt_dev -c "drop schema public cascade; create schema public;"`), which deletes dev data.
+2. Apply every `server/migrations/*.sql` in filename order, then `server/seeds/dev_exercises.sql`, to `postgres-dev`.
 
+In PowerShell:
 ```powershell
-Get-Content server/migrations/001_create_practice_schema.sql -Raw |
-    docker compose exec -T postgres-dev psql -U mathcdt -d mathcdt_dev -v ON_ERROR_STOP=1
-
+Get-ChildItem server/migrations/*.sql | Sort-Object Name | ForEach-Object {
+    Get-Content $_.FullName -Raw | docker compose exec -T postgres-dev psql -U mathcdt -d mathcdt_dev -v ON_ERROR_STOP=1
+}
 Get-Content server/seeds/dev_exercises.sql -Raw |
     docker compose exec -T postgres-dev psql -U mathcdt -d mathcdt_dev -v ON_ERROR_STOP=1
 ```
 
 In bash:
-
 ```bash
-cat server/migrations/001_create_practice_schema.sql |
-    docker compose exec -T postgres-dev psql -U mathcdt -d mathcdt_dev -v ON_ERROR_STOP=1
-
-cat server/seeds/dev_exercises.sql |
-    docker compose exec -T postgres-dev psql -U mathcdt -d mathcdt_dev -v ON_ERROR_STOP=1
+for f in server/migrations/*.sql server/seeds/dev_exercises.sql; do docker compose exec -T postgres-dev psql -U mathcdt -d mathcdt_dev -v ON_ERROR_STOP=1 < "$f"; done
 ```
 
-Start the development server with `MATHCDT_DEV_AUTH=1` from the repository root
-(Python >= 3.10 required):
+3. `.env` needs `SECRET_KEY` (>= 32 bytes): `python -c "import secrets; print(secrets.token_hex(32))"`. Never commit it; rotating it logs everyone out and voids all links.
+4. Start from the repo root (Python >= 3.10): `python -m uvicorn server.src.app.dev:app --host 127.0.0.1 --port 8000`. There is no dev login bypass.
+5. Email is log-only: verification links and reset tokens appear in the server console on `email to=... subject=...` lines.
 
-```powershell
-$env:MATHCDT_DEV_AUTH="1"
-python -m uvicorn server.src.app.dev:app --host 127.0.0.1 --port 8000
+### Auth walkthrough (bash)
+
+1. Register:
+```bash
+curl -i -X POST http://127.0.0.1:8000/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{"email":"student@example.test","password":"password123"}'
+```
+Returns `202 Accepted`.
+
+2. Open the verify link from the console:
+```bash
+curl -i "http://127.0.0.1:8000/auth/verify?token=<token-from-console>"
+```
+Returns `200 OK`.
+
+3. Log in:
+```bash
+curl -i -X POST http://127.0.0.1:8000/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"student@example.test","password":"password123"}'
+```
+Take `mathcdt_session` from `Set-Cookie` and `csrf_token` from the response body. The cookie is `Secure` and `HttpOnly`, so pass it manually with `-b "mathcdt_session=<value>"` and pass `-H "X-CSRF-Token: <csrf>"` on `POST` requests.
+
+4. Inspect current session:
+```bash
+curl -i http://127.0.0.1:8000/auth/me \
+  -b "mathcdt_session=<value>"
 ```
 
-In bash:
-
+5. Practice flow:
 ```bash
-MATHCDT_DEV_AUTH=1 python -m uvicorn server.src.app.dev:app --host 127.0.0.1 --port 8000
-```
-
-### Dev session authentication
-
-The development entrypoint uses a stand-in session resolver:
-- Cookie: `mathcdt_session=dev`
-- Header: `X-CSRF-Token: dev` (required for unsafe HTTP methods such as `POST`)
-
-Requests are resolved to dev account ID `1` (or the integer value of
-`MATHCDT_DEV_ACCOUNT_ID` if set). Never enable this dev authentication outside
-localhost.
-
-### Verification walkthrough with curl
-
-1. Create a practice attempt:
-
-```bash
+# Create attempt
 curl -X POST http://127.0.0.1:8000/practice/attempts \
   -H "Content-Type: application/json" \
-  -H "X-CSRF-Token: dev" \
-  -b "mathcdt_session=dev" \
+  -H "X-CSRF-Token: <csrf>" \
+  -b "mathcdt_session=<value>" \
   -d '{"exercise_id":"1","client_attempt_key":"c0a80101-0000-0000-0000-000000000001"}'
-```
 
-2. Submit step 1 (`2x+6=10`, expected state version `"0"`):
-
-```bash
+# Submit step 1 (2x+6=10)
 curl -X POST http://127.0.0.1:8000/practice/attempts/1/steps \
   -H "Content-Type: application/json" \
-  -H "X-CSRF-Token: dev" \
-  -b "mathcdt_session=dev" \
+  -H "X-CSRF-Token: <csrf>" \
+  -b "mathcdt_session=<value>" \
   -d '{"position":1,"equation_text":"2x+6=10","client_submission_key":"c0a80101-0000-0000-0000-000000000002","expected_state_version":"0"}'
-```
 
-3. Submit step 2 (`2x=4`, expected state version `"1"`):
-
-```bash
+# Submit step 2 (2x=4)
 curl -X POST http://127.0.0.1:8000/practice/attempts/1/steps \
   -H "Content-Type: application/json" \
-  -H "X-CSRF-Token: dev" \
-  -b "mathcdt_session=dev" \
+  -H "X-CSRF-Token: <csrf>" \
+  -b "mathcdt_session=<value>" \
   -d '{"position":2,"equation_text":"2x=4","client_submission_key":"c0a80101-0000-0000-0000-000000000003","expected_state_version":"1"}'
-```
 
-4. Submit step 3 (`x=2`, expected state version `"2"`):
-
-```bash
+# Submit step 3 (x=2)
 curl -X POST http://127.0.0.1:8000/practice/attempts/1/steps \
   -H "Content-Type: application/json" \
-  -H "X-CSRF-Token: dev" \
-  -b "mathcdt_session=dev" \
+  -H "X-CSRF-Token: <csrf>" \
+  -b "mathcdt_session=<value>" \
   -d '{"position":3,"equation_text":"x=2","client_submission_key":"c0a80101-0000-0000-0000-000000000004","expected_state_version":"2"}'
-```
 
-5. Fetch the attempt to verify completion:
-
-```bash
+# Fetch attempt: shows "completed": true
 curl http://127.0.0.1:8000/practice/attempts/1 \
-  -b "mathcdt_session=dev"
+  -b "mathcdt_session=<value>"
+```
+Each step requires a fresh `client_submission_key` UUID and the latest `state_version` from the previous response.
+
+6. Log out:
+```bash
+curl -i -X POST http://127.0.0.1:8000/auth/logout \
+  -H "X-CSRF-Token: <csrf>" \
+  -b "mathcdt_session=<value>"
+```
+Returns `204 No Content`. The old cookie now gets `403 Forbidden`:
+```bash
+curl -i http://127.0.0.1:8000/auth/me \
+  -b "mathcdt_session=<value>"
 ```
 
-The response shows `"completed": true`. Note that every step needs a fresh UUID
-and the latest state_version from the previous response.
+7. Forgot password and reset:
+```bash
+# Request reset (returns 202 Accepted)
+curl -i -X POST http://127.0.0.1:8000/auth/forgot \
+  -H "Content-Type: application/json" \
+  -d '{"email":"student@example.test"}'
+
+# Reset password with token from console (returns 204 No Content)
+curl -i -X POST http://127.0.0.1:8000/auth/reset \
+  -H "Content-Type: application/json" \
+  -d '{"token":"<token-from-console>","new_password":"newpassword1"}'
+```
+
+### Auth routes
+
+| Route | Purpose |
+| --- | --- |
+| `POST /auth/register` | Register an unverified account and send a verification link to email |
+| `GET /auth/verify` | Verify email address using token from verification link (idempotent; does not log in) |
+| `POST /auth/login` | Authenticate with email and password; issues `mathcdt_session` cookie and CSRF token |
+| `GET /auth/me` | Return current account ID, email, and CSRF token for the authenticated session |
+| `POST /auth/logout` | End session across all devices (increments `session_epoch`) and clear session cookie |
+| `POST /auth/forgot` | Request password reset instructions and token sent to email |
+| `POST /auth/reset` | Set new password with token; increments `session_epoch` and voids pending reset links |
+
+Policy: `docs/project/Specifications.md`, section "DEC09 — v1 account-security profile".
