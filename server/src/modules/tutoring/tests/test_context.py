@@ -316,6 +316,111 @@ class ContextTests(unittest.TestCase):
             with self.subTest(response=response), self.assertRaises(TutoringConflict):
                 build(state, ancestors=(exchange(301, published_response=response),), parent_exchange_id=301)
 
+    def test_retry_uses_latest_check_for_the_exact_selected_pair(self):
+        state = saved_state(("2x+6=10", "2x=4"), ("valid", "check_failed"))
+        retry = replace(state.checks[1], id=203, outcome="valid", feedback="retry succeeded")
+        checks = (retry,) + state.checks  # Input order must not choose the old check.
+        state = replace(state, checks=checks, current_path=evaluate_path(state.steps, checks))
+        result = build(state, 102)
+        self.assertEqual(result.context_manifest["check_id"], "203")
+        self.assertEqual(result.context.selected_check.feedback, "retry succeeded")
+        self.assertEqual(result.context.worked_step_root, "2x=4")
+
+    def test_corrected_predecessor_requires_rebound_check_and_keeps_old_history(self):
+        state = saved_state()
+        parent = exchange(301, version=2, selected_step_id=101, check_id=201)
+        corrected = StepRevision(103, 1, 2, "x+3=5")
+        steps = state.steps + (corrected,)
+        first_check = PathCheck(203, 103, None, "valid")
+        checks = state.checks + (first_check,)
+        updated = replace(state, state_version=3, steps=steps, checks=checks,
+                          current_path=evaluate_path(steps, checks))
+        with self.assertRaises(TutoringConflict):
+            build(updated, 102)
+        rebound = PathCheck(204, 102, 103, "invalid", "new predecessor checked")
+        checks += (rebound,)
+        updated = replace(updated, checks=checks, current_path=evaluate_path(steps, checks))
+        result = build(updated, 102, ancestors=(parent,), parent_exchange_id=301)
+        self.assertEqual(result.context.previous_equation, "x+3=5")
+        self.assertEqual(result.context_manifest["predecessor_step_id"], "103")
+        self.assertEqual(result.context_manifest["check_id"], "204")
+        self.assertEqual(result.context.worked_step_root, "x+3=5")
+        historical = result.provider_context["discussion"][0]
+        self.assertTrue(historical["historical"])
+        self.assertEqual(historical["selected_work"]["equation"], "2x+6=10")
+        self.assertEqual(historical["selected_work"]["revision_number"], 1)
+
+    def test_missing_earlier_check_is_explicit_and_blocks_worked_root(self):
+        state = saved_state(("2x+6=10", "2x=4"), ("valid", "valid"))
+        checks = state.checks[1:]
+        state = replace(state, checks=checks, current_path=evaluate_path(state.steps, checks))
+        result = build(state, 102)
+        self.assertEqual(result.provider_context["work"]["earlier_steps"][0]["check"], None)
+        self.assertEqual(result.context_manifest["earlier_steps"], [{"step_id": "101", "check_id": None}])
+        self.assertFalse(result.context.path_to_predecessor_valid)
+        self.assertFalse(result.context.path_to_selected_valid)
+        self.assertIsNone(result.context.worked_step_root)
+
+    def test_ancestor_scope_and_publication_are_checked_even_before_history_cap(self):
+        state = saved_state()
+        chain = tuple(exchange(301 + i, parent=300 + i if i else None) for i in range(8))
+        for status in ("pending", "failed", "rejected", "stale"):
+            bad = replace(chain[0], status=status)
+            with self.subTest(status=status), self.assertRaises(TutoringConflict):
+                build(state, ancestors=(bad,) + chain[1:], parent_exchange_id=308)
+        with self.assertRaises(TutoringNotFound):
+            build(state, ancestors=(replace(chain[0], attempt_id=35),) + chain[1:], parent_exchange_id=308)
+        with self.assertRaises(TutoringConflict):
+            build(state, ancestors=chain + (chain[0],), parent_exchange_id=308)
+
+    def test_provider_projection_excludes_bigint_bindings_and_manifest_metadata(self):
+        state = saved_state()
+        step_id, check_id, attempt_id, exchange_id = (9_223_372_036_854_775_000 + i for i in range(4))
+        step = replace(state.steps[0], id=step_id)
+        check = replace(state.checks[0], id=check_id, step_id=step_id)
+        state = replace(state, id=attempt_id, steps=(step,), checks=(check,),
+                        current_path=evaluate_path((step,), (check,)))
+        parent = exchange(exchange_id, attempt_id=attempt_id,
+                          context_manifest={"account_email": "private@example.test"})
+        result = build(state, step_id, ancestors=(parent,), parent_exchange_id=exchange_id)
+        self.assertEqual(result.context_manifest["selected_step_id"], str(step_id))
+        self.assertEqual(result.context_manifest["check_id"], str(check_id))
+        self.assertEqual(result.context_manifest["ancestor_exchange_ids"], [str(exchange_id)])
+        payload = result.provider_context
+        self.assertEqual(set(payload), {"request", "work", "discussion", "evidence"})
+        self.assertEqual(set(payload["request"]), {"question", "reasoning", "help_level", "presentation"})
+        self.assertEqual(payload["work"]["earlier_steps"], [])
+        for private in (str(step_id), str(check_id), str(attempt_id), str(exchange_id),
+                        str(REQUEST_KEY), "private@example.test", "account_email"):
+            self.assertNotIn(private, result.serialized_context)
+
+    def test_selected_check_outcomes_and_feedback_are_preserved_without_diagnosis(self):
+        for outcome in ("valid", "invalid", "unsupported", "check_failed"):
+            with self.subTest(outcome=outcome):
+                state = saved_state(("2x=4",), (outcome,))
+                result = build(state, 101)
+                self.assertEqual(result.provider_context["work"]["selected_check"], {
+                    "outcome": outcome, "feedback": "feedback 0",
+                })
+                self.assertNotIn("misconception", result.serialized_context)
+
+    def test_budget_can_omit_all_history_then_steps_without_losing_mandatory_work(self):
+        state = saved_state(("x=2" + " " * 500,) * 5, ("valid",) * 5)
+        without_history = build(state, 105, instruction="")
+        instruction = "s" * (MAX_CONTEXT_CHARS - len(without_history.serialized_context) + 100)
+        chain = (exchange(301), exchange(302, parent=301))
+        result = build(state, 105, ancestors=chain, parent_exchange_id=302, instruction=instruction)
+        self.assertEqual(result.context.omitted_exchange_count, 2)
+        self.assertEqual(result.context.omitted_earlier_step_count, 1)
+        self.assertEqual(result.context_manifest["ancestor_exchange_ids"], [])
+        self.assertEqual([step.position for step in result.context.earlier_steps], [2, 3, 4])
+        self.assertEqual(result.context.previous_equation, state.steps[3].equation_text)
+        self.assertEqual(result.context.selected_equation, state.steps[4].equation_text)
+        self.assertEqual(result.context.selected_check, state.checks[4])
+        self.assertEqual(result.context.request.question, without_history.context.request.question)
+        self.assertEqual(result.context.request.reasoning, without_history.context.request.reasoning)
+        self.assertLessEqual(len(instruction) + len(result.serialized_context), MAX_CONTEXT_CHARS)
+
 
 if __name__ == "__main__":
     unittest.main()

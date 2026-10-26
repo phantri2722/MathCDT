@@ -1,4 +1,4 @@
-"""Baseline publication-policy checks; no provider, database, or API key."""
+"""Publication-policy checks; no provider, database, or API key."""
 
 from dataclasses import replace
 import unittest
@@ -10,7 +10,7 @@ from server.src.modules.mathematics import CheckResult
 from server.src.modules.tutoring import (
     CandidateResponse, TutoringCandidateRejected, validate_candidate,
 )
-from server.src.modules.tutoring.tests.test_context import build, saved_state
+from server.src.modules.tutoring.tests.test_context import build, exchange, saved_state
 
 
 def reply(level="hint", *, root=None, equations=(), target="current", **changes):
@@ -195,6 +195,77 @@ class PolicyTests(unittest.TestCase):
             validate_candidate(candidate, context())
         self.assertNotIn("private candidate", str(caught.exception))
         self.assertIsNone(caught.exception.__cause__)
+
+    def test_every_later_solution_transition_is_checked_and_rejection_keeps_input_intact(self):
+        selected_context = context("full_solution")
+        for last in ("x=3", "x*x=4", "x=4/0"):
+            candidate = reply("full_solution", root="2(x+3)=10", equations=("x+3=5", last))
+            with self.subTest(last=last):
+                self.reject(candidate, selected_context)
+                self.assertEqual(candidate["worked_sequences"][0]["equations"], ["x+3=5", last])
+        valid = CheckResult("valid", "", "", "")
+        failed = CheckResult("check_failed", "", "", "")
+        with patch("server.src.modules.tutoring.policy.check_step", side_effect=(valid, valid, failed)) as checker:
+            self.reject(reply("full_solution", root="2(x+3)=10", equations=("x+3=5", "x=2")), selected_context)
+        self.assertEqual(checker.call_args_list[-1].args, ("x+3=5", "x=2"))
+
+    def test_full_solution_remains_available_when_selected_check_is_unverified(self):
+        candidate = reply("full_solution", root="2(x+3)=10", equations=("x+3=5", "x=2"))
+        for outcome in ("unsupported", "check_failed"):
+            selected_context = build(saved_state(outcomes=("valid", outcome)), 102, help_level="full_solution").context
+            with self.subTest(outcome=outcome):
+                validate_candidate(candidate, selected_context)
+        state = replace(saved_state(), original_equation="x*x=4")
+        for level, presentation, root, target in (
+            ("worked_step", "standard", "x*x=4", "current"),
+            ("full_solution", "standard", "x*x=4", "current"),
+            ("hint", "example", "x=4", "example"),
+        ):
+            selected_context = build(state, help_level=level, presentation=presentation).context
+            self.reject(reply(level, root=root, equations=("x=4",), target=target), selected_context)
+
+    def test_historical_full_solution_and_presentation_do_not_raise_current_permission(self):
+        solution = reply("full_solution", root="2(x+3)=10", equations=("x+3=5", "x=2"))
+        parent = exchange(301, help_level="full_solution", published_response=solution,
+                          published_assistance="full_solution")
+        for presentation in ("standard", "simpler", "different_explanation"):
+            selected_context = build(saved_state(), 102, ancestors=(parent,), parent_exchange_id=301,
+                                     help_level="hint", presentation=presentation).context
+            self.assertEqual(selected_context.ancestor_exchanges[0].help_level, "full_solution")
+            self.reject(solution, selected_context)
+            self.reject(reply(root="2x+6=10", equations=("2x=4",)), selected_context)
+            validate_candidate(reply(), selected_context)
+
+    def test_example_distinction_compares_solution_sets_including_degenerate_equations(self):
+        for original, example_root, next_equation, allowed in (
+            ("0x=0", "1=1", "2=2", False),
+            ("0x=1", "1=2", "3=4", False),
+            ("0x=0", "x=4", "4=x", True),
+            ("x=2", "0=1", "1=0", True),
+        ):
+            selected_context = build(replace(saved_state(), original_equation=original),
+                                     presentation="example").context
+            candidate = reply(root=example_root, equations=(next_equation,), target="example")
+            with self.subTest(original=original, example_root=example_root):
+                if allowed:
+                    validate_candidate(candidate, selected_context)
+                else:
+                    self.reject(candidate, selected_context)
+
+    def test_schema_requires_nested_fields_and_revalidates_mutated_typed_equations(self):
+        sequence = {"target": "current", "root": "2x+6=10", "equations": ["2x=4"]}
+        for missing in sequence:
+            incomplete = {key: value for key, value in sequence.items() if key != missing}
+            with self.subTest(missing=missing), self.assertRaises(ValidationError):
+                CandidateResponse.model_validate(reply("worked_step", worked_sequences=[incomplete]))
+        typed = CandidateResponse.model_validate(reply("worked_step", worked_sequences=[sequence]))
+        typed.worked_sequences[0].equations.append(False)
+        self.reject(typed, context("worked_step"))
+        for message, allowed in (("\U0001f642" * 4000, True), ("\U0001f642" * 4001, False)):
+            if allowed:
+                validate_candidate(reply(message=message), context())
+            else:
+                self.reject(reply(message=message), context())
 
 
 if __name__ == "__main__":
