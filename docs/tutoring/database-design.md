@@ -1,6 +1,8 @@
 # Tutoring database design — v1
 
-Status: Phase 1 design only. No migration has been created or applied.
+Status: migration `002_create_tutoring_exchanges.sql` is implemented and verified
+in the dedicated `mathcdt_test` database. The repository/service rules below
+remain planned; no development database migration was applied for Task 004.
 Read with the [workflow](v1.md), [operation contract](implementation-contract.md),
 and [assistance policy](assistance-policy.md).
 
@@ -74,7 +76,7 @@ rejected model text in `published_response` or include it in later model history
 
 ## Relationships and indexes
 
-The later additive migration 002 must leave migration 001 unchanged. It adds
+The additive migration 002 leaves migration 001 unchanged. It adds
 the new table and the unique referenced check tuple below; it does not rewrite
 practice rows or change their meaning.
 
@@ -252,4 +254,8 @@ cross-attempt step/check/parent rejection, self/cyclic parent rejection,
 duplicate keys, concurrent pending claims, state/null checks, FK access indexes,
 and transaction rollback. Test service-only rules separately with a fake
 provider, especially old-row immutability, replay, expiry, stale contexts, and
-publication after a lost HTTP response. Phase 1 adds no migration or runtime code.
+publication after a lost HTTP response. The reusable schema integration suite
+is Task 006. Task 004 verification applied migrations 001/002 to `mathcdt_test`,
+checked valid row shapes, 46 invalid-row rejections, rollback, required indexes,
+and competing pending inserts. Verification fixtures were removed; six tables
+remain in that test database. No development data was changed.
