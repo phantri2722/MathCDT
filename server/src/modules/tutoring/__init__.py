@@ -8,8 +8,12 @@ from .model import (
     TutoringRequest,
 )
 from .repository import TutoringRepository
+from .context import BuiltTutoringContext, TutoringContextTooLarge, build_context
 
 __all__ = [
+    "BuiltTutoringContext",
+    "TutoringContextTooLarge",
+    "build_context",
     "TutoringConflict",
     "TutoringContext",
     "TutoringExchange",
