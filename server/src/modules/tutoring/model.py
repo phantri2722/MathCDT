@@ -2,9 +2,12 @@
 
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any, Literal, get_args
+from typing import Annotated, Any, Literal, get_args
 from uuid import UUID
 
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field
+
+from server.src.modules.mathematics import checker
 from server.src.modules.practice.model import PathCheck, StepRevision
 
 
@@ -17,6 +20,41 @@ ExchangeStatus = Literal["pending", "published", "failed", "rejected", "stale"]
 AssistanceType = HelpLevel | Literal["clarification"]
 RootSource = Literal["original", "selected", "predecessor"]
 JsonObject = dict[str, Any]
+
+MAX_RESPONSE_TEXT = 4000
+MAX_TRANSFORMATIONS = 12
+
+
+def _nonblank(value: str) -> str:
+    if not value.strip():
+        raise ValueError("text must not be blank")
+    return value
+
+
+EquationText = Annotated[
+    str, Field(min_length=1, max_length=checker.MAX_INPUT_LENGTH), AfterValidator(_nonblank),
+]
+
+
+class WorkedSequence(BaseModel):
+    """Declared equations; mathematical validity is checked by the policy."""
+
+    model_config = ConfigDict(extra="forbid", strict=True, frozen=True, revalidate_instances="always")
+
+    target: Literal["current", "example"]
+    root: EquationText
+    equations: Annotated[list[EquationText], Field(max_length=MAX_TRANSFORMATIONS)]
+
+
+class CandidateResponse(BaseModel):
+    """Strict text-only provider schema; parsing alone never authorizes publication."""
+
+    model_config = ConfigDict(extra="forbid", strict=True, frozen=True, revalidate_instances="always")
+
+    kind: Literal["answer", "clarification"]
+    assistance_type: AssistanceType
+    message: Annotated[str, Field(min_length=1, max_length=MAX_RESPONSE_TEXT), AfterValidator(_nonblank)]
+    worked_sequences: Annotated[list[WorkedSequence], Field(max_length=1)]
 
 
 class TutoringNotFound(LookupError):
