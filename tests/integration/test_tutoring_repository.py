@@ -20,6 +20,7 @@ from server.src.modules.tutoring.model import (
     TutoringRequest,
 )
 from server.src.modules.tutoring.repository import TutoringRepository
+from server.src.modules.tutoring.context import build_context
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -159,6 +160,29 @@ class TutoringRepositoryTests(unittest.TestCase):
         self.assertEqual(state, self.practice.resume_attempt(self.owner, self.attempt))
         self.assertEqual(state.state_version, 0)
         self.assertFalse(state.completed)
+
+    def test_owned_saved_path_builds_and_reserves_exact_context(self):
+        self._submit()
+        self._submit("2x=16", position=2, version=1)
+        with self.repository.transaction() as transaction:
+            state = transaction.load_attempt_state(self.owner, self.attempt, for_update=True)
+            selected = state.current_path.steps[1]
+            request = self._request(
+                selected_step_id=selected.id, expected_state_version=state.state_version,
+            )
+            context = build_context(state, request, system_instruction="Explain saved work.")
+            saved = transaction.reserve_exchange(
+                self.owner, self.attempt, request,
+                check_id=state.current_path.checks[1].id,
+                context_manifest=context.context_manifest,
+                model_id="gemini-2.5-flash", prompt_version="a" * 64,
+                policy_version="tutoring-v1",
+            )
+        self.assertEqual(saved.context_manifest, context.context_manifest)
+        self.assertEqual(context.provider_context["work"]["selected_equation"], "2x=16")
+        self.assertEqual(context.context.previous_equation, "2x+6=10")
+        self.assertEqual(context.context.worked_step_root_source, "predecessor")
+        self.assertFalse(context.context.path_to_selected_valid)
 
     def test_transaction_failure_rolls_back_reservation(self):
         with self.assertRaisesRegex(RuntimeError, "abort fixture"):
