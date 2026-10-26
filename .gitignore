@@ -223,3 +223,11 @@ plan/
 
 # macOS
 .DS_Store
+
+# pixi environments
+.pixi/*
+!.pixi/config.toml
+/pixi.toml
+/pixi.lock
+/.pixi/
+/.gitattributes

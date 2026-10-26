@@ -7,7 +7,7 @@ from uuid import UUID
 import psycopg
 from psycopg.rows import dict_row
 
-from .model import PathCheck, PracticeAttempt, StepRevision
+from .model import PathCheck, PracticeAttempt, StepRevision, Exercise
 
 
 class PracticeRepository:
@@ -187,6 +187,43 @@ class PracticeTransaction:
             )
             for row in self.cursor.fetchall()
         )
+    
+    def list_exercises(self, owner_id: int) -> tuple[Exercise, ...]:
+        self.cursor.execute(
+            """
+            select e.id, e.exercise_key, e.equation_text,
+                exists (
+                    select 1
+                    from practice_attempts a
+                    where a.exercise_id = e.id and a.owner_id = %s
+                ) as has_attempt,
+                exists (
+                    select 1
+                    from practice_attempts a
+                    where a.exercise_id = e.id
+                      and a.owner_id = %s
+                      and a.completed
+                ) as completed
+            from exercises e
+            where e.reviewed_at is not null
+              and e.retired_at is null
+            order by e.id
+            """,
+            (owner_id, owner_id),
+        )
+        return tuple(Exercise(**row) for row in self.cursor.fetchall())
+
+    def list_attempts(self, owner_id: int) -> tuple[PracticeAttempt, ...]:
+        self.cursor.execute(
+            """
+            select id, exercise_id, original_equation, state_version, completed
+            from practice_attempts
+            where owner_id = %s
+            order by updated_at desc, id desc
+            """,
+            (owner_id,),
+        )
+        return tuple(_attempt(row) for row in self.cursor.fetchall())
 
 
 def _attempt(row) -> PracticeAttempt | None:
