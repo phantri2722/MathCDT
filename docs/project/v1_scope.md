@@ -7,7 +7,7 @@
 | **Student accounts and access** | Register with email and password, verify the email, and log in before exercise selection, practice, checking, tutoring, recommendations, or personal-history access. Registration, verification, login, and recovery are accessible before login. |
 | **Account recovery** | Reset a forgotten password using a recovery link sent to the registered, verified email address. |
 | **Sessions and shared devices** | Keep login within the active browser session, with no "Remember me" feature. Provide visible logout; after logout the ended session cannot access private history or tutoring. Browser-close behavior must be validated for the supported environment; closing the browser is not a substitute for logout. |
-| **Tutor Model** | Open-source LLM. |
+| **Tutor Model** | Google's hosted Gemini API, using `gemini-2.5-flash` for the first tutor version. Text-only interaction; no local model, training, or fine-tuning. The free tier is used for current experiments, subject to project access and quota. |
 | **Exercises**	| A small, reviewed exercise bank with clearly defined supported input. |
 | **Skills** | Solving linear equation |
 | **Practice workspace** | Enter, check, and revise solution steps while viewing previous work. |
