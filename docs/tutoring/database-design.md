@@ -1,8 +1,9 @@
 # Tutoring database design — v1
 
-Status: migration `002_create_tutoring_exchanges.sql` is implemented and verified
-in the dedicated `mathcdt_test` database. The repository/service rules below
-remain planned; no development database migration was applied for Task 004.
+Status: migration `002_create_tutoring_exchanges.sql`, domain models, and the
+owned repository are implemented and verified in `mathcdt_test`. Context
+assembly, publication policy, provider, service, and API integration remain
+planned. No development database migration was applied for these tasks.
 Read with the [workflow](v1.md), [operation contract](implementation-contract.md),
 and [assistance policy](assistance-policy.md).
 
@@ -246,16 +247,59 @@ of such help; neither flag establishes mastery, reading, or fully unaided work.
 Publishing tutoring never increments practice `state_version`, changes checker
 results, or sets mathematical completion.
 
+## Implemented repository interface — Task 005
+
+`TutoringRepository.transaction()` opens one short PostgreSQL transaction and
+composes the existing public `PracticeTransaction` on the same cursor.
+Its operations are:
+
+| Operation | Behavior |
+| --- | --- |
+| `load_attempt_state(owner_id, attempt_id, for_update=False)` | Read one consistent owned practice snapshot using the existing path evaluator. |
+| `reserve_exchange(...)` | Lock the owned attempt, expire abandoned pending work, resolve canonical request replay before version checks, validate selection/parent, and reserve one pending row. |
+| `get_exchange(...)` / `list_exchanges(...)` | Read only the owner's attempt history; list in exchange-ID order. |
+| `load_ancestor_exchanges(...)` | Load the selected same-attempt published ancestor chain, oldest first. The later context builder applies the six-exchange/context budget. |
+| `expire_pending(...)` | Finish expired requests as `failed`/`request_expired` using current wall-clock time. |
+| `finish_exchange(...)` | Conditionally finalize pending, unexpired work; suppress stale bindings and never rewrite terminal rows. |
+
+All operations resolve ownership before accessing exchanges. Mutation paths lock
+the attempt before the exchange. A workflow that reads before reserving should
+use `load_attempt_state(..., for_update=True)` immediately to avoid shared-lock
+upgrades between concurrent mutating transactions. Provider generation must
+occur after the reservation transaction exits and before a new finalization
+transaction starts.
+
+`TutoringRequest` normalizes question/reasoning and UUID identity, checks numeric
+and text bounds, and includes the expected version in equality. Frozen exchange
+records reconstruct that request for replay comparison. The context model is
+an internal DTO; it is not a provider payload or context-assembly implementation.
+The future service must still reauthorize sessions and validate candidate
+content before calling `finish_exchange`; repository checks alone do not
+establish permission or mathematical prose correctness.
+
+Task 005 added eight model unit tests and fourteen repository integration tests.
+They cover replay, ownership, expiry (including a deadline crossing during
+finalization), parent history, exact revision/check bindings, rollback, stale
+responses, terminal immutability, and concurrent reservations. Task 006's raw
+schema-constraint tests verify the database guarantees separately.
+
 ## Phase 2 verification
 
-When implementing migration 002, test it after migration 001 only in the
-dedicated `mathcdt_test` database. Verify six tables, original-selection nulls,
-cross-attempt step/check/parent rejection, self/cyclic parent rejection,
-duplicate keys, concurrent pending claims, state/null checks, FK access indexes,
-and transaction rollback. Test service-only rules separately with a fake
-provider, especially old-row immutability, replay, expiry, stale contexts, and
-publication after a lost HTTP response. The reusable schema integration suite
-is Task 006. Task 004 verification applied migrations 001/002 to `mathcdt_test`,
+Task 006 added `tests/integration/test_tutoring_schema.py` with fourteen tests.
+They apply actual migrations 001 then 002 in unique temporary schemas inside
+`mathcdt_test`, and drop only those verification schemas afterward. They verify
+six tables, exact step/check/parent references, nullable original selection,
+unique client keys and pending claims, parent acyclicity, field/lifecycle/JSON
+checks, foreign-key index keys, restricted deletes, and row rollback. A forced
+failure partway through migration 002 also verifies rollback of its earlier
+`ALTER TABLE`. The schema tests do not reset the public tables.
+
+Phase 2 is complete. All 43 unit tests and 51 integration tests passed, including
+the existing five-table migration-001 tests. No development data or live model
+API was used. Later service tests still need to verify session reauthorization,
+publication policy, and recovery from lost HTTP responses.
+
+Earlier Task 004 verification applied migrations 001/002 to `mathcdt_test`,
 checked valid row shapes, 46 invalid-row rejections, rollback, required indexes,
 and competing pending inserts. Verification fixtures were removed; six tables
 remain in that test database. No development data was changed.

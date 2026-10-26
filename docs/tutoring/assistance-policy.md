@@ -1,7 +1,8 @@
 # Tutoring assistance policy — v1
 
-Policy version: `tutoring-v1`. Status: Phase 1 design; runtime enforcement is
-not implemented yet. Read with the [workflow](v1.md),
+Policy version: `tutoring-v1`. Status: candidate schemas and the deterministic
+validator are implemented; provider/service/API publication integration remains
+pending. Read with the [workflow](v1.md),
 [operation contract](implementation-contract.md), and [database design](database-design.md).
 
 The student chooses the help level for each request. The backend supplies the
@@ -112,6 +113,17 @@ solution sets:
 
 ## Candidate response and publication checks
 
+`CandidateResponse` and `WorkedSequence` in
+`server/src/modules/tutoring/model.py` define the strict provider schema.
+`policy.py:validate_candidate(candidate, context)` accepts a decoded candidate
+object or typed candidate and the internal context returned by `build_context`.
+It returns a validated `CandidateResponse`, or raises
+`TutoringCandidateRejected` with a generic reason and no candidate text. Use
+`response.model_dump(mode="json")` for the eventual saved response. Typed
+candidates are revalidated, including their nested equations. Parsing the schema
+alone does not apply permission or mathematical checks. The validator does not
+call Gemini, save data, authorize access, or finalize publication.
+
 The model returns text-only JSON with exactly these top-level fields:
 
 ```json
@@ -162,6 +174,22 @@ open for arbitrary generated text. Live review assesses the configured sample,
 including prose; it does not certify all future responses.
 
 ## Published help and review
+
+Phase 3's deterministic checks are covered by 27 context tests and 20 policy
+tests. They exercise exact revisions/check retries, corrected predecessors,
+historical permissions, missing evidence, bounded omissions, privacy projection,
+all four levels, connected solutions, checker failures, and format boundaries.
+Owner isolation is covered separately by the real repository integration tests;
+the pure context builder accepts already authorized repository data.
+
+Run these checks without a model key or network access:
+
+```powershell
+.\venv\Scripts\python.exe -m unittest server.src.modules.tutoring.tests.test_context server.src.modules.tutoring.tests.test_policy -v
+```
+
+These tests establish the deterministic context and declared-sequence contract.
+Prose disclosure and narrated mathematical rules remain live-review obligations.
 
 Only a committed published reply is made available to the student. Count
 published explanations, hints, examples, worked steps, and full solutions as

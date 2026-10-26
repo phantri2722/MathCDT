@@ -1,7 +1,9 @@
 # Tutoring operation and context contract — v1
 
-Status: design for later implementation; no routes or migration are claimed
-implemented. Policy version: `tutoring-v1`. Related:
+Status: operation contracts, schema migration, domain models, repository,
+bounded context assembly, and candidate validation are implemented. Provider,
+service, routes, and publication integration remain pending. Policy version:
+`tutoring-v1`. Related:
 [workflow](v1.md), [storage](database-design.md), and
 [assistance policy](assistance-policy.md).
 
@@ -67,6 +69,15 @@ no invented `valid` check for the original. Other current work is not silently
 included as earlier work for that selection.
 
 ## Backend context assembly
+
+Implemented in `server/src/modules/tutoring/context.py`. Call
+`build_context(state, request, ancestors, system_instruction=instruction)` with
+state and published ancestors loaded through the owned repository transaction.
+It returns `BuiltTutoringContext`: the internal `context`, explicitly projected
+`provider_context`, and ID-only `context_manifest`. `serialized_context` is the
+canonical JSON used for budgeting and eventual provider input. No provider call
+or reservation happens here. `TutoringContextTooLarge` is a `ValueError` for the
+future API to map to 422.
 
 Read one consistent owned attempt state under a short attempt lock. Choose
 current revisions by position and matching current checks by exact predecessor/
