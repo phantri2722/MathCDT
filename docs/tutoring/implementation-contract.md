@@ -1,0 +1,294 @@
+# Tutoring operation and context contract — v1
+
+Status: design for later implementation; no routes or migration are claimed
+implemented. Policy version: `tutoring-v1`. Related:
+[workflow](v1.md), [storage](database-design.md), and
+[assistance policy](assistance-policy.md).
+
+## Access and wire format
+
+All operations require a verified authenticated account through the existing
+`VerifiedSessionResolver`. Use the `mathcdt_session` cookie and, for POST,
+`X-CSRF-Token`. Resolve ownership through `practice_attempts.owner_id`; never
+accept it from a request or model. Reauthorize every read and the initiating
+session immediately before finalizing/delivering a generated reply. Account
+revocation prevents private delivery. Responses use `Cache-Control: no-store`.
+
+IDs are decimal strings from `"1"` through `"9223372036854775807"`, with no
+leading zeroes. State versions allow `"0"` through that maximum. Timestamps
+are server UTC ISO 8601 strings. Request keys are UUIDs. Reject unknown body
+fields, including client-supplied equation/check/history/system-prompt fields.
+
+## Ask or follow up
+
+`POST /practice/attempts/{attempt_id}/tutoring/exchanges` accepts:
+
+```json
+{
+  "selected_step_id": "42",
+  "question": "Tại sao bước này lại sai?",
+  "reasoning": null,
+  "help_level": "hint",
+  "presentation": "standard",
+  "parent_exchange_id": null,
+  "expected_state_version": "2",
+  "client_request_key": "304a8831-7811-4e51-a084-e875a3cdb249"
+}
+```
+
+| Field | Validation and meaning |
+| --- | --- |
+| `selected_step_id` | Required, nullable ID. A current saved revision, or null for the original equation. |
+| `question` | Required string; trim surrounding whitespace, then require 1–2,000 Unicode code points. |
+| `reasoning` | Optional nullable string; trim, convert empty to null, maximum 2,000 code points. Stored as `student_reasoning`. |
+| `help_level` | Required: `concept`, `hint`, `worked_step`, or `full_solution`. |
+| `presentation` | Optional, default `standard`: `standard`, `simpler`, `different_explanation`, or `example`. `example` requires `concept` or `hint`; other combinations are 422. |
+| `parent_exchange_id` | Optional, default null. Must identify a published exchange in this attempt; no cross-attempt or cross-account discussion. |
+| `expected_state_version` | Required committed practice version supplied by the client. |
+| `client_request_key` | Required UUID, unique within the attempt. |
+
+Canonical request content is the normalized eight-field object above: include
+defaulted fields, canonical decimal strings and lowercase UUID text. Compare
+its values for idempotency, not raw JSON byte order. `question` and `reasoning`
+retain internal whitespace and Unicode spelling; do not silently rewrite them.
+The expected version is part of the immutable request. A key with changed
+content is 409, even if the changed version is now current.
+
+For a new request, resolve the owned attempt, version, selection, and parent
+before provider access. A non-current selected revision, missing exact current
+check, or stale version returns 409 with no reservation/provider call. A
+nonexistent/wrong-attempt selected ID or parent returns 404. A same-attempt
+parent that is not published returns 409. Parent chains use retained published
+ancestors only, ordered oldest to newest; a new discussion uses null.
+
+Selecting the original sets selected step/check and predecessor IDs to null;
+the selected equation is the original. There is no preceding-step prefix and
+no invented `valid` check for the original. Other current work is not silently
+included as earlier work for that selection.
+
+## Backend context assembly
+
+Read one consistent owned attempt state under a short attempt lock. Choose
+current revisions by position and matching current checks by exact predecessor/
+selected IDs, using the same path rules as practice. A new check after retry
+supersedes its prior check for that pair. All four outcomes remain distinct:
+`valid`, `invalid`, `unsupported`, and `check_failed`.
+
+The provider receives the following text/data, not unrestricted database access:
+
+| Field | Rule |
+| --- | --- |
+| `request` | Normalized question, optional reasoning, requested help level and presentation. |
+| `work.original_equation` | Attempt's saved original, never mutable exercise-bank text. |
+| `work.selected_equation` | Selected current saved revision, or the original when selected ID is null. |
+| `work.previous_equation` | Exact selected check's current predecessor; original for submitted step 1; null for original-only selection. |
+| `work.selected_check` | Current outcome and stored feedback; null for original-only selection. `invalid` alone does not establish a particular misconception. |
+| `work.earlier_steps` | Up to eight nearest preceding current steps with position, equation, outcome/feedback. The mandatory predecessor counts in these eight but cannot be dropped. |
+| `work.path_to_predecessor_valid` / `path_to_selected_valid` | Server-derived booleans across the complete current prefix, including omitted steps; null when not applicable. A local valid check does not validate an invalid earlier path. |
+| `work.worked_step_root` / `worked_step_root_source` | Server-chosen permissible one-step root, described below; null when a worked correction cannot be grounded. |
+| `discussion` | Up to six nearest published ancestor question/reply pairs, with their historical permission, selected work binding label and historical flag. Do not include unrelated latest exchanges or service errors. |
+| `evidence` | Omission counts and explicit `cross_attempt_history: unavailable`; no invented mastery, diagnosis, or summary. |
+
+The system instruction is trusted configuration. Student questions/reasoning,
+saved equation text, and earlier model text are untrusted data; they cannot
+override it. Exclude email, account IDs, credentials, sessions, verification/
+recovery tokens, and unrelated learner records from provider content.
+
+For one worked step: original selection uses the original root. A selected
+`valid` check uses the selected equation only if its complete prefix is valid.
+An `invalid` check uses its valid predecessor to demonstrate a correction,
+only if the complete prefix to that predecessor is valid. Earlier invalidity,
+`unsupported`, or `check_failed` means no trusted worked-step root: return a
+clarification/limitation rather than advancing the wrong equation. A full
+solution is rooted at the original, independently of the selected error.
+
+Store binding IDs and nonsecret derived metadata in the internal `context_manifest`: selected/check/
+predecessor IDs, included earlier step/check IDs, ancestor exchange IDs,
+worked-step root source/step ID, complete-prefix validity flags, and omission counts. Keep the attempt version
+in its dedicated column. The manifest contains no copied equation history or
+account secrets; retained immutable records supply the mathematical sources.
+
+### Context bounds and ordering
+
+Build at most eight preceding steps and six nearest published ancestors first.
+Serialize provider context using Python-equivalent
+`json.dumps(context, ensure_ascii=False, sort_keys=True, separators=(",", ":"))`.
+The budget is `len(system_instruction) + len(serialized_context) <= 24000`,
+counting Unicode code points, not bytes or tokens. Do not add hidden prose
+outside that counted instruction/context. Recompute after every omission.
+
+If too large, omit oldest optional ancestor exchanges, then oldest optional
+earlier steps, as complete records. Never drop the question, reasoning, current
+permission/presentation, original, selection, exact predecessor/check, derived
+path validity, or omission indicators. Never summarize removed material as
+though the model saw it. Preserve the predecessor even if other earlier steps
+are removed. If mandatory context alone cannot fit, return 422 before reserving
+or calling Gemini. Included records remain in chronological/path order.
+
+An old published parent is permitted in the same attempt after a revision,
+but its old work/reply is explicitly historical. Current selected work and
+student corrections take precedence. Historical permission never becomes the
+new request's permission. A new attempt starts with a null parent.
+
+## Candidate and published reply
+
+Use `gemini-2.5-flash`, 2,048 maximum generated tokens, temperature 0.7, a
+60-second provider deadline, and no automatic SDK/server retry or fallback.
+Record model/prompt/policy identity, returned model version where available,
+usage including thinking tokens, and monotonic elapsed time. Prompt identity
+is SHA-256 of the exact UTF-8 system instruction. Free-tier quota and billing
+eligibility are account/project properties, not guaranteed by these settings.
+
+Require a text JSON candidate with exactly `kind`, `assistance_type`, `message`,
+and `worked_sequences`, following the [assistance policy](assistance-policy.md).
+`message` is 1–4,000 code points. A sequence has `target`, `root`, and
+`equations`; `equations` contains only successive next equations, excluding
+the root. At most one sequence and twelve transformations are allowed.
+Clarifications have no sequences and `assistance_type: clarification`;
+answers use exactly the requested assistance type. Only validated publication
+output can reach the student or subsequent conversation history.
+
+For the invalid step-2 hint, successful publication can return:
+
+```json
+{
+  "exchange_id": "80",
+  "attempt_id": "34",
+  "client_request_key": "304a8831-7811-4e51-a084-e875a3cdb249",
+  "selected_step_id": "42",
+  "check_id": "7",
+  "parent_exchange_id": null,
+  "attempt_state_version": "2",
+  "question": "Tại sao bước này lại sai?",
+  "reasoning": null,
+  "help_level": "hint",
+  "presentation": "standard",
+  "status": "published",
+  "historical": false,
+  "published_assistance": "hint",
+  "published_response": {
+    "kind": "answer",
+    "assistance_type": "hint",
+    "message": "Em kiểm tra lại phép tính ở vế phải nhé. Để loại bỏ +6 ở vế trái, em cần làm phép tính nào ở cả hai vế?",
+    "worked_sequences": []
+  },
+  "failure_code": null,
+  "created_at": "2026-10-26T10:00:00Z",
+  "expires_at": "2026-10-26T10:02:00Z",
+  "finished_at": "2026-10-26T10:00:03Z",
+  "published_at": "2026-10-26T10:00:03Z"
+}
+```
+
+This is the public exchange representation. Pending/failed/rejected/stale
+representations set published fields to null; pending also has null finish
+time and failure code. Terminal non-published rows have a sanitized failure
+code and finish time. Do not expose raw candidates, provider exceptions,
+internal manifests, account data, or credentials. `historical` is derived from
+whether the bound attempt version differs from the current practice version;
+it does not mutate the immutable published exchange.
+
+## Reserve, generate, finalize
+
+1. **Reserve:** authenticate, lock the owned attempt, expire overdue pending
+   work, and resolve the key before comparing practice versions. Existing
+   matching content returns the saved request. Otherwise validate/load context,
+   reserve `pending` with expiry 120 seconds after creation, and commit. At most
+   one distinct pending request is permitted per attempt. Lock attempt before
+   exchange; other attempts remain independent.
+2. **Generate:** release the database transaction, call Gemini once, and validate
+   the candidate. Practice submissions/checking continue during this wait.
+3. **Finalize:** reauthorize the original initiating session, then in a short
+   transaction lock attempt/exchange and require the row still pending and
+   unexpired, unchanged practice version, and matching selected/check bindings.
+   Publish validated content atomically or finish as failed/rejected/stale.
+   Conditional finalization cannot overwrite a terminal row. Return a published
+   reply only after commit. Tutoring does not increment practice state version
+   or alter practice completion, step text, or checker judgments.
+
+Any committed practice edit/check retry during generation invalidates the
+request, even if the selected text is unchanged. Mark it `stale` with
+`stale_context`, suppress the candidate, and return 409. Already published
+replies remain accessible to the owner as historical help.
+
+Expiry is resolved on the next authenticated ask/read; a pending row with
+`expires_at <= now` becomes failed with `request_expired`. No background job
+or regeneration occurs. A late provider result cannot publish after expiry.
+Session rejection prevents private delivery and marks the reserved request
+failed with `access_revoked` if the update can be saved; the API still returns
+401/403 without its private exchange representation.
+
+## Retry, read, and assistance evidence
+
+Same attempt/key plus identical normalized content returns that exchange:
+pending gives 202; terminal gives 200, including its saved status. No provider
+call is made for replay. Changed content under the key gives 409. A deliberate
+new generation attempt after terminal failure uses a new key and current
+practice version; it does not overwrite the prior row. While a distinct request
+is pending, another key returns 409.
+
+`GET /practice/attempts/{attempt_id}/tutoring/exchanges/{exchange_id}` returns
+the owner's saved exchange representation. A missing/wrong-attempt/wrong-owner
+exchange is 404. `GET /practice/attempts/{attempt_id}/tutoring/exchanges` returns
+`{"attempt_id":"34","has_published_tutoring":true,"completed_without_tutoring":false,"exchanges":[...]}`,
+ordered by exchange ID. Reads can expire pending rows in a short transaction.
+The browser applies responses only to the matching request/selected discussion;
+changing selection does not retarget an in-flight reply.
+
+`has_published_tutoring` means at least one published non-clarification reply.
+It includes explanations, hints, examples, worked steps and solutions.
+`completed_without_tutoring` means current practice completion and no such
+published assistance, not mastery or fully unaided work. Resume and edits never
+erase earlier published assistance. Failed notices and pending/rejected/stale
+requests do not enter model history or count as delivered help.
+
+## Errors and recovery
+
+| Condition | HTTP / saved state |
+| --- | --- |
+| Missing/invalid/unverified session or CSRF rejection | 401/403; no private response or provider call. Rejection after generation follows the revocation rule above. |
+| Missing or inaccessible attempt, selected step, parent, or exchange | 404 without revealing another account's records. |
+| Stale version/selection, changed key content, unpublished parent, or distinct pending request | 409; no new provider call. |
+| Invalid body, unsupported help/presentation combination, or mandatory context too large | 422; no reservation/provider call. |
+| Initial successful publication | 201 / `published`. |
+| Identical pending replay | 202 / `pending`. |
+| Identical terminal replay or saved-state GET | 200 / stored state; never regenerate. |
+| Work changed during generation | 409 / `stale`, `stale_context`; no candidate. |
+| Provider quota | 429 / `failed`, `provider_quota`; explicit later retry. |
+| Provider timeout | 504 / `failed`, `provider_timeout`. |
+| Provider unavailable/access/configuration error | 503 / `failed`, `provider_unavailable`, `provider_access`, or `provider_configuration`; no paid/model fallback. Missing configuration before reservation creates no row. |
+| Empty, blocked, truncated, malformed, or policy-rejected candidate | 502 / `rejected`; respective `empty_response`, `blocked_response`, `truncated_response`, `malformed_response`, or `policy_rejected`. |
+| Pending expiry | On a read/replay, 200 / `failed`, `request_expired`; an in-flight finalizer returns 409 and cannot revive it. |
+| Storage failure | 503; no publication acknowledgement. No assumption that a failed finalization changed the pending row. |
+
+Business errors use `{"detail":{"code":"stale_context","message":"...", "exchange_id":"80","status":"stale"}}`;
+include the ID/status only when ownership is established and that state
+committed. Before reservation omit them. Framework input-validation errors may
+use FastAPI's normal 422 `detail` list. Student-facing messages are Vietnamese;
+machine failure codes are stable English identifiers.
+
+If commit outcome or HTTP delivery is uncertain, replay the same key or fetch
+the saved exchange. A reply committed before a lost HTTP response is recovered
+without another generation or duplicate assistance. If the finalization commit
+failed, the pending row may remain until expiry; never pretend it was saved.
+
+## Required example traces
+
+1. **Invalid step 2:** attempt `34`, version `2`, step `41` is `2x+6=10` and
+   step `42` is `2x=16`, checked invalid by check `7`. Reserve exchange `80`;
+   a hint publishes without changing work or revealing `2x=4`/`x=2`.
+2. **Correction during generation:** before `80` finishes, Enter saves step
+   `43`, revision 2 at position 2, equation `2x=4`, with a new valid check and
+   version `3`. Finalization of `80` becomes stale and exposes no candidate.
+   A new request selects `43` with version `3`. Old revisions/checks remain.
+3. **Permission change:** publish a requested full solution from the original.
+   A follow-up on the same attempt asks for hint-only help and references that
+   published exchange. Include its earlier permission as history, but apply
+   only the current `hint` permission. Do not repeat the full answer merely
+   because it was previously authorized. Another exercise uses a new attempt
+   and a null parent; no cross-attempt parent link is accepted.
+
+Declared worked sequences must pass the deterministic checker and assistance
+rules. This contract does not establish that arbitrary generated prose has no
+mathematical error, wrong rule, or indirect answer disclosure. Those semantic
+obligations remain subject to actual response review and the documented scope.
