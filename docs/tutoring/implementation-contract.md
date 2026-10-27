@@ -1,8 +1,9 @@
 # Tutoring operation and context contract — v1
 
 Status: operation contracts, schema migration, domain models, repository,
-bounded context assembly, and candidate validation are implemented. Provider,
-service, routes, and publication integration remain pending. Policy version:
+bounded context assembly, candidate validation, and the Gemini adapter are
+implemented, along with the shared prompt and manual experiment runner.
+Service, routes, and publication integration remain pending. Policy version:
 `tutoring-v1`. Related:
 [workflow](v1.md), [storage](database-design.md), and
 [assistance policy](assistance-policy.md).
@@ -143,6 +144,41 @@ new request's permission. A new attempt starts with a null parent.
 
 ## Candidate and published reply
 
+`provider.py:GeminiTutor(system_instruction, api_key=None)` reads
+`GEMINI_API_KEY` when `generate(built_context)` is called unless a key is
+explicitly supplied. A missing, blank, or example placeholder key fails before
+SDK access. Construction/import creates no SDK client or external request.
+The caller uses the same instruction for `build_context`; the adapter rechecks
+its actual instruction plus serialized context against the character budget.
+`model_id` is fixed to `gemini-2.5-flash`; `prompt_version` is the SHA-256 of
+the exact instruction. `load_system_instruction()` reads the shared UTF-8 prompt
+relative to the module; use its returned text for both builder and adapter.
+
+Generation uses a request-scoped SDK client, closes its transports, and returns
+`TutorGeneration(candidate, returned_model_version, usage, latency_ms)`.
+The candidate has passed the strict schema only: call `validate_candidate`
+before considering publication. No service wiring, SQL, or publication occurs
+inside the adapter. The future service accepts this provider as an injected
+dependency instead of constructing a client in its transaction.
+
+`TutorProviderError.code` distinguishes `configuration`, `empty`, `blocked`,
+`truncated`, `malformed`, `timeout`, `quota`, `access`, and `provider_error`.
+Failure objects retain only available model/usage/timing metadata; neither
+partial candidate output nor SDK exception bodies are returned or logged by
+the adapter. Thinking parts are excluded from candidate text. Usage records
+`prompt_tokens`, `output_tokens`, `thinking_tokens`, and `total_tokens` when
+provided; missing counts are not invented as zero.
+
+The SDK transport timeout is 60,000 milliseconds and retry attempts is 1
+(the initial request only). Returned responses taking at least 60 seconds are
+also rejected. This is a synchronous SDK timeout, not a separate process that
+can forcibly cancel every possible transport stall. Automatic function calling
+is disabled; no fallback or continuation request is made. See the
+[SDK retry/timeout reference](https://googleapis.github.io/python-genai/genai.html)
+and [structured output contract](https://ai.google.dev/gemini-api/docs/structured-output).
+Offline tests exercise the installed SDK through a mock HTTP transport; live
+model compatibility/quality remains part of the explicit evaluation.
+
 Use `gemini-2.5-flash`, 2,048 maximum generated tokens, temperature 0.7, a
 60-second provider deadline, and no automatic SDK/server retry or fallback.
 Record model/prompt/policy identity, returned model version where available,
@@ -198,6 +234,73 @@ code and finish time. Do not expose raw candidates, provider exceptions,
 internal manifests, account data, or credentials. `historical` is derived from
 whether the bound attempt version differs from the current practice version;
 it does not mutate the immutable published exchange.
+
+## Manual experiment runner
+
+`llm_test/test_inference.py` uses the same prompt loader, context builder,
+Gemini adapter, and policy validator. Its separate `test_cases.json` retains
+the 17 original cases and 20 turns, with explicit practice fixtures and current
+permission/presentation fields. Checker outcomes are computed from those
+fixtures, not extracted from the student's prose. Review expectations never
+enter the model payload. These are local fixtures, not database reads.
+
+The default command prepares the first case without any API request. `--all`
+prepares every case. Offline previews have no generated discussion and say so;
+they do not simulate model capability. For an explicit live experiment, export
+`GEMINI_API_KEY` in the shell; the runner does not load `.env` or require dotenv.
+Paths to prompt and cases are relative to the source file, independent of cwd.
+
+```powershell
+# Offline: all 20 turns, no key required.
+.\venv\Scripts\python.exe server/src/modules/tutoring/llm_test/test_inference.py --all
+
+# Explicit live experiment only; a key must already be exported.
+# At most one request. This command is not run by automated tests.
+.\venv\Scripts\python.exe server/src/modules/tutoring/llm_test/test_inference.py --live --case distribution_hint --max-requests 1
+
+# A two-turn conversation needs an explicitly larger request allowance.
+.\venv\Scripts\python.exe server/src/modules/tutoring/llm_test/test_inference.py --live --case followup_simplification --max-requests 2
+```
+
+One request is the default global limit even with `--all`. Quota/access/config
+failure stops further calls. Rejected or failed responses do not become history;
+their dependent follow-ups are skipped. A new attempt fixture resets history
+and parent failure, but cannot override a global request limit or quota stop.
+Accepted responses enter only synthetic in-memory experiment history, not
+production publication or a database. Prose review is still pending.
+
+Each invocation saves a unique timestamped UTF-8 JSON report under
+`llm_test/results/` (or `--output-dir`), without overwriting `test_results.txt`.
+Reports include run mode, model/prompt/policy versions, settings, per-turn
+context, status, usage/timing, review expectation and accepted response. Rejected
+candidate text and raw SDK errors are excluded. `prepared`, `accepted`,
+`rejected`, `error` and `skipped` are experiment statuses, not exchange states.
+Runs with failures or skipped turns are `incomplete` and return exit code 1;
+complete accepted runs return 0, which indicates structural acceptance only.
+`quality_review: pending` prevents confusing this with a successful prose review.
+
+## Offline provider verification
+
+Phase 4 is complete with 17 provider tests, 10 runner tests, and 3 fake-provider
+tests. SDK responses/errors are mocked; HTTP transport tests use the installed
+SDK against an in-memory handler, including the actual shared prompt and runner.
+They check one request on quota/server/timeout errors, completion categories,
+strict parsing, thinking exclusion, missing versus zero token counts, client
+cleanup, and report privacy. They require neither an API key nor live network
+access and do not establish model quality or full prose correctness.
+
+`tests/fakes.py:FakeTutor` and `candidate_response()` supply deterministic
+candidates/errors for future service integration tests. The fake exposes the
+same instruction/model/prompt identity and `generate(context)` interface as the
+adapter. It records contexts, consumes a finite queue, and fails on unexpected
+extra calls. Optional `started`/`release` events pause generation for up to five
+seconds so later tests can edit practice or revoke a session before release.
+Those real service concurrency scenarios remain Task 016; no service or
+publication behavior is claimed here. The runner tests reuse this fake.
+
+```powershell
+.\venv\Scripts\python.exe -m unittest server.src.modules.tutoring.tests.test_provider server.src.modules.tutoring.tests.test_inference_runner server.src.modules.tutoring.tests.test_fakes -v
+```
 
 ## Reserve, generate, finalize
 
