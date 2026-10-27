@@ -45,6 +45,9 @@ class FakeTutor:
         self.started = started
         self.release = release
 
+    def ensure_configured(self) -> None:
+        """Fake generation needs no credentials or network configuration."""
+
     def generate(self, context: BuiltTutoringContext) -> TutorGeneration:
         with self._lock:
             self.contexts.append(context)

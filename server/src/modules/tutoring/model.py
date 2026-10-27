@@ -65,6 +65,20 @@ class TutoringConflict(ValueError):
     """The request conflicts with committed tutoring or practice state."""
 
 
+class TutoringAccessDenied(PermissionError):
+    """The initiating session is no longer authorized; return no private data."""
+
+
+class TutoringFailure(RuntimeError):
+    """Safe workflow failure; exchange metadata is included only after commit."""
+
+    def __init__(self, code: str, *, exchange_id: int | None = None, status: ExchangeStatus | None = None):
+        super().__init__("Chưa thể trả lời yêu cầu gia sư. Vui lòng kiểm tra trạng thái hoặc thử lại sau.")
+        self.code = code
+        self.exchange_id = exchange_id
+        self.status = status
+
+
 def _valid_number(value: int, name: str, minimum: int) -> None:
     if type(value) is not int or not minimum <= value <= MAX_BIGINT:
         raise ValueError(f"{name} must be an integer from {minimum} to {MAX_BIGINT}")
@@ -185,3 +199,39 @@ class TutoringContext:
     ancestor_exchanges: tuple[TutoringExchange, ...] = ()
     omitted_earlier_step_count: int = 0
     omitted_exchange_count: int = 0
+
+
+@dataclass(frozen=True)
+class TutoringExchangeView:
+    """Internal read model; the API must project public fields explicitly."""
+
+    exchange: TutoringExchange
+    historical: bool
+
+
+@dataclass(frozen=True)
+class TutoringHistory:
+    attempt_id: int
+    state_version: int
+    completed: bool
+    exchanges: tuple[TutoringExchangeView, ...]
+
+    @property
+    def has_published_tutoring(self) -> bool:
+        return any(
+            view.exchange.status == "published"
+            and view.exchange.published_assistance not in (None, "clarification")
+            for view in self.exchanges
+        )
+
+    @property
+    def completed_without_tutoring(self) -> bool:
+        return self.completed and not self.has_published_tutoring
+
+
+@dataclass(frozen=True)
+class TutoringAskResult:
+    exchange: TutoringExchangeView
+    replayed: bool
+    has_published_tutoring: bool
+    completed_without_tutoring: bool

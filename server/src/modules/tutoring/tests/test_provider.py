@@ -90,6 +90,7 @@ class ProviderTests(unittest.TestCase):
     def test_constructor_does_not_create_client_and_environment_key_is_explicit(self):
         with patch.dict("os.environ", {"GEMINI_API_KEY": FAKE_KEY, "GOOGLE_API_KEY": "ignored"}):
             tutor = GeminiTutor(PROMPT)
+            tutor.ensure_configured()
             self.factory.assert_not_called()
             tutor.generate(self.context)
         self.assertEqual(self.factory.call_args.kwargs["api_key"], FAKE_KEY)

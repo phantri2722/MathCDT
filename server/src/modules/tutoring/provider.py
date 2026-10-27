@@ -138,13 +138,21 @@ class GeminiTutor:
         self.prompt_version = sha256(system_instruction.encode("utf-8")).hexdigest()
         self._api_key = api_key
 
+    def _configured_key(self) -> str:
+        key = self._api_key if self._api_key is not None else os.environ.get("GEMINI_API_KEY")
+        if not isinstance(key, str) or not key.strip() or key.strip() == "change_me":
+            raise TutorProviderError("configuration")
+        return key.strip()
+
+    def ensure_configured(self) -> None:
+        """Fail before reservation if a key is absent; performs no SDK access."""
+        self._configured_key()
+
     def generate(self, context: BuiltTutoringContext) -> TutorGeneration:
         serialized = context.serialized_context
         if len(self.system_instruction) + len(serialized) > MAX_CONTEXT_CHARS:
             raise TutoringContextTooLarge("mandatory tutoring context exceeds 24000 characters")
-        key = self._api_key if self._api_key is not None else os.environ.get("GEMINI_API_KEY")
-        if not isinstance(key, str) or not key.strip() or key.strip() == "change_me":
-            raise TutorProviderError("configuration")
+        key = self._configured_key()
         started = monotonic()
         response = None
         try:

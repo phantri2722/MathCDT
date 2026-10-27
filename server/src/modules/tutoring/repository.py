@@ -89,6 +89,15 @@ class TutoringTransaction:
         )
         return tuple(TutoringExchange(**row) for row in self.cursor.fetchall())
 
+    def find_exchange_by_key(self, owner_id: int, attempt_id: int, request_key) -> TutoringExchange | None:
+        """Owner-scoped lookup backed by the existing attempt/key unique index."""
+        self._owned_attempt(owner_id, attempt_id)
+        self.cursor.execute(
+            "select * from tutoring_exchanges where attempt_id = %s and client_request_key = %s",
+            (attempt_id, request_key),
+        )
+        return _exchange(self.cursor.fetchone())
+
     def load_ancestor_exchanges(
         self, owner_id: int, attempt_id: int, parent_exchange_id: int | None
     ) -> tuple[TutoringExchange, ...]:
@@ -229,8 +238,10 @@ class TutoringTransaction:
             return exchange
         if status not in ("published", "failed", "rejected", "stale"):
             raise ValueError("finalization requires a terminal status")
-        if attempt.state_version != exchange.attempt_state_version or not _binding_is_current(
-            self._state(attempt), exchange.selected_step_id, exchange.check_id
+        access_revoked = status == "failed" and failure_code == "access_revoked"
+        if not access_revoked and (
+            attempt.state_version != exchange.attempt_state_version
+            or not _binding_is_current(self._state(attempt), exchange.selected_step_id, exchange.check_id)
         ):
             status, failure_code = "stale", "stale_context"
             published_response = published_assistance = None
