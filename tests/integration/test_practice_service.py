@@ -849,7 +849,7 @@ class PracticeServiceTests(unittest.TestCase):
 
         with psycopg.connect(self.database_url, connect_timeout=5) as connection:
             other_owner_id = connection.execute(
-                "insert into accounts default values returning id"
+                "insert into accounts (email, password_hash) values (gen_random_uuid()::text || '@example.test', 'test-hash') returning id"
             ).fetchone()[0]
 
         self.session_resolver.add("other-session", other_owner_id, "other-csrf")
@@ -867,7 +867,7 @@ class PracticeServiceTests(unittest.TestCase):
 
         with psycopg.connect(self.database_url, connect_timeout=5) as connection:
             other_owner_id = connection.execute(
-                "insert into accounts default values returning id"
+                "insert into accounts (email, password_hash) values (gen_random_uuid()::text || '@example.test', 'test-hash') returning id"
             ).fetchone()[0]
 
         self.service.create_attempt(
