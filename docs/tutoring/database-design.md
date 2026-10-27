@@ -2,8 +2,9 @@
 
 Status: migration `002_create_tutoring_exchanges.sql`, domain models, and the
 owned repository are implemented and verified in `mathcdt_test`. Context
-assembly, publication policy, provider, service, and API integration remain
-planned. No development database migration was applied for these tasks.
+assembly, publication policy, provider, and service are also implemented;
+HTTP routes and application wiring remain planned. No development database
+migration was applied for these tasks.
 Read with the [workflow](v1.md), [operation contract](implementation-contract.md),
 and [assistance policy](assistance-policy.md).
 
@@ -258,9 +259,10 @@ Its operations are:
 | `load_attempt_state(owner_id, attempt_id, for_update=False)` | Read one consistent owned practice snapshot using the existing path evaluator. |
 | `reserve_exchange(...)` | Lock the owned attempt, expire abandoned pending work, resolve canonical request replay before version checks, validate selection/parent, and reserve one pending row. |
 | `get_exchange(...)` / `list_exchanges(...)` | Read only the owner's attempt history; list in exchange-ID order. |
+| `find_exchange_by_key(owner_id, attempt_id, request_key)` | Resolve replay through the existing attempt/key unique index, after checking ownership. |
 | `load_ancestor_exchanges(...)` | Load the selected same-attempt published ancestor chain, oldest first. The later context builder applies the six-exchange/context budget. |
 | `expire_pending(...)` | Finish expired requests as `failed`/`request_expired` using current wall-clock time. |
-| `finish_exchange(...)` | Conditionally finalize pending, unexpired work; suppress stale bindings and never rewrite terminal rows. |
+| `finish_exchange(...)` | Conditionally finalize pending, unexpired work; suppress stale bindings, preserve access-revocation failure over concurrent edits, and never rewrite terminal rows. |
 
 All operations resolve ownership before accessing exchanges. Mutation paths lock
 the attempt before the exchange. A workflow that reads before reserving should
@@ -273,7 +275,7 @@ transaction starts.
 and text bounds, and includes the expected version in equality. Frozen exchange
 records reconstruct that request for replay comparison. The context model is
 an internal DTO; it is not a provider payload or context-assembly implementation.
-The future service must still reauthorize sessions and validate candidate
+The service reauthorizes sessions and validates candidate
 content before calling `finish_exchange`; repository checks alone do not
 establish permission or mathematical prose correctness.
 
@@ -296,8 +298,9 @@ failure partway through migration 002 also verifies rollback of its earlier
 
 Phase 2 is complete. All 43 unit tests and 51 integration tests passed, including
 the existing five-table migration-001 tests. No development data or live model
-API was used. Later service tests still need to verify session reauthorization,
-publication policy, and recovery from lost HTTP responses.
+API was used. Task 013 subsequently added seventeen service integration tests
+for session reauthorization, publication policy, replay, concurrency, and
+finalization rollback. API delivery/recovery tests remain Task 016.
 
 Earlier Task 004 verification applied migrations 001/002 to `mathcdt_test`,
 checked valid row shapes, 46 invalid-row rejections, rollback, required indexes,

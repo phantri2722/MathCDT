@@ -3,7 +3,8 @@
 Status: operation contracts, schema migration, domain models, repository,
 bounded context assembly, candidate validation, and the Gemini adapter are
 implemented, along with the shared prompt and manual experiment runner.
-Service, routes, and publication integration remain pending. Policy version:
+The tutoring service is also implemented and tested with PostgreSQL and a fake
+provider. HTTP routes and application wiring remain pending. Policy version:
 `tutoring-v1`. Related:
 [workflow](v1.md), [storage](database-design.md), and
 [assistance policy](assistance-policy.md).
@@ -145,7 +146,7 @@ new request's permission. A new attempt starts with a null parent.
 ## Candidate and published reply
 
 `provider.py:GeminiTutor(system_instruction, api_key=None)` reads
-`GEMINI_API_KEY` when `generate(built_context)` is called unless a key is
+`GEMINI_API_KEY` when `ensure_configured()` or `generate(built_context)` is called unless a key is
 explicitly supplied. A missing, blank, or example placeholder key fails before
 SDK access. Construction/import creates no SDK client or external request.
 The caller uses the same instruction for `build_context`; the adapter rechecks
@@ -157,8 +158,8 @@ relative to the module; use its returned text for both builder and adapter.
 Generation uses a request-scoped SDK client, closes its transports, and returns
 `TutorGeneration(candidate, returned_model_version, usage, latency_ms)`.
 The candidate has passed the strict schema only: call `validate_candidate`
-before considering publication. No service wiring, SQL, or publication occurs
-inside the adapter. The future service accepts this provider as an injected
+before considering publication. No SQL or publication occurs inside the
+adapter. The service accepts this provider as an injected
 dependency instead of constructing a client in its transaction.
 
 `TutorProviderError.code` distinguishes `configuration`, `empty`, `blocked`,
@@ -290,19 +291,61 @@ cleanup, and report privacy. They require neither an API key nor live network
 access and do not establish model quality or full prose correctness.
 
 `tests/fakes.py:FakeTutor` and `candidate_response()` supply deterministic
-candidates/errors for future service integration tests. The fake exposes the
+candidates/errors for service integration tests. The fake exposes the
 same instruction/model/prompt identity and `generate(context)` interface as the
 adapter. It records contexts, consumes a finite queue, and fails on unexpected
 extra calls. Optional `started`/`release` events pause generation for up to five
 seconds so later tests can edit practice or revoke a session before release.
-Those real service concurrency scenarios remain Task 016; no service or
-publication behavior is claimed here. The runner tests reuse this fake.
+Baseline service tests now exercise those scenarios with real PostgreSQL;
+Task 016 will expand coverage after API wiring. The runner tests reuse this fake.
 
 ```powershell
 .\venv\Scripts\python.exe -m unittest server.src.modules.tutoring.tests.test_provider server.src.modules.tutoring.tests.test_inference_runner server.src.modules.tutoring.tests.test_fakes -v
 ```
 
 ## Reserve, generate, finalize
+
+Implemented in `service.py:TutoringService(repository, provider=None)`:
+
+- `ask(owner_id, attempt_id, request, reauthorize=callback)` returns
+  `TutoringAskResult`: an exchange view, `replayed`, `has_published_tutoring`,
+  and `completed_without_tutoring`. A new failure/rejection/stale result raises
+  `TutoringFailure` only after its state is committed. The same-key replay
+  returns the saved state, including a saved failure or pending request.
+- `get_exchange(owner_id, attempt_id, exchange_id, reauthorize=callback)`
+  returns `TutoringExchangeView(exchange, historical)`.
+- `list_exchanges(owner_id, attempt_id, reauthorize=callback)` returns
+  `TutoringHistory` with current state version/completion, ordered exchange
+  views, and derived assistance/completion flags.
+
+The callback is required on every method. It must verify the initiating
+session (and CSRF evidence for the initiating POST) and the same owner, returning
+exactly `True` only when access remains valid. False or a callback exception
+denies access. The service checks before reads, after acquiring the attempt
+lock, after generation, immediately before finalization, and before delivery.
+No session evidence is stored or sent to the provider. Account implementation
+and API callback construction remain outside this service.
+
+These are internal read models containing domain exchanges. The API must
+explicitly project the public exchange representation defined in this contract; it must
+never serialize a domain exchange wholesale, exposing its manifest or provider
+diagnostics. No HTTP router or FastAPI dependency is added by Task 013.
+
+The owner-scoped request-key lookup uses the existing unique attempt/key index.
+Canonical replay precedes current version/context/config validation. A missing
+provider or missing key (`ensure_configured`) fails before reservation without
+SDK access; saved replay/history still work when configuration is absent.
+Provider/candidate faults are mapped to the stable codes in the error table.
+`TutoringFailure.exchange_id/status` are populated only for a committed new
+terminal failure. Storage exceptions become `storage_unavailable` with no
+publication acknowledgement or assumed committed state. Access revocation
+raises `TutoringAccessDenied` with no private exchange metadata.
+
+Seventeen service integration tests verify all four help levels, exact saved
+checks, unchanged practice state, replay, failures, expiry, owner/parent scope,
+historical reads, clarification flags, generation/edit/session races, and
+finalization rollback. API-specific and expanded service scenarios remain
+Task 016. All service verification uses a finite fake provider, not Gemini.
 
 1. **Reserve:** authenticate, lock the owned attempt, expire overdue pending
    work, and resolve the key before comparing practice versions. Existing
@@ -331,6 +374,8 @@ or regeneration occurs. A late provider result cannot publish after expiry.
 Session rejection prevents private delivery and marks the reserved request
 failed with `access_revoked` if the update can be saved; the API still returns
 401/403 without its private exchange representation.
+For a still-pending, unexpired row, revocation failure takes precedence over
+simultaneous practice changes. Already terminal/expired rows remain immutable.
 
 ## Retry, read, and assistance evidence
 
