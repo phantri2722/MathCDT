@@ -220,3 +220,6 @@ __marimo__/
 .streamlit/secrets.toml
 
 plan/
+
+# Local manual tutor experiment reports; keep the original reviewed results.
+server/src/modules/tutoring/llm_test/results/
