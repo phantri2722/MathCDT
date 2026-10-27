@@ -2,6 +2,8 @@
 
 from hashlib import sha256
 import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import MagicMock, patch
 
@@ -9,7 +11,8 @@ from google.genai import errors, types
 import httpx
 import httpx2
 
-from server.src.modules.tutoring import GeminiTutor, TutorProviderError
+from server.src.modules.tutoring import GeminiTutor, TutorProviderError, load_system_instruction
+from server.src.modules.tutoring.llm_test import test_inference as runner
 from server.src.modules.tutoring.context import TutoringContextTooLarge
 from server.src.modules.tutoring.model import CandidateResponse
 from server.src.modules.tutoring.tests.test_context import build, saved_state, REQUEST_KEY
@@ -210,6 +213,138 @@ class ProviderTests(unittest.TestCase):
             status = 429
             self.failure("quota")
             self.assertEqual(len(requests), 1)
+
+    def test_all_finish_categories_and_unspecified_finish_are_not_accepted(self):
+        blocked = ("SAFETY", "RECITATION", "BLOCKLIST", "PROHIBITED_CONTENT", "SPII",
+                   "IMAGE_SAFETY", "IMAGE_PROHIBITED_CONTENT", "IMAGE_RECITATION")
+        for reason in (*blocked, None, "FINISH_REASON_UNSPECIFIED", "LANGUAGE",
+                       "MALFORMED_FUNCTION_CALL", "UNEXPECTED_TOOL_CALL", "CONTINUATION"):
+            with self.subTest(reason=reason):
+                self.client.models.generate_content.return_value = response(finish=reason)
+                self.failure("blocked" if reason in blocked else "provider_error")
+
+    def test_multiple_candidates_missing_content_and_untrusted_parsed_shortcut(self):
+        raw = response()
+        cases = (
+            (response(candidates=raw.candidates * 2), "malformed"),
+            (response(candidates=[{"finish_reason": "STOP"}]), "empty"),
+            (response(parts=[{}]), "malformed"),
+            (response(text="bad raw JSON", parsed=CandidateResponse.model_validate(reply())), "malformed"),
+        )
+        for raw, category in cases:
+            with self.subTest(category=category):
+                self.client.models.generate_content.return_value = raw
+                self.failure(category)
+
+    def test_usage_metadata_retains_missing_zero_and_thinking_counts_distinctly(self):
+        for metadata, expected in (
+            (None, None),
+            ({}, {}),
+            ({"thoughts_token_count": 7, "candidates_token_count": 0,
+              "cached_content_token_count": 99}, {"thinking_tokens": 7, "output_tokens": 0}),
+            ({"prompt_token_count": -1, "total_token_count": 12}, {"total_tokens": 12}),
+        ):
+            with self.subTest(metadata=metadata):
+                self.client.models.generate_content.return_value = response(
+                    usage_metadata=metadata, model_version=None,
+                )
+                result = self.tutor.generate(self.context)
+                self.assertEqual(result.usage, expected)
+                self.assertIsNone(result.returned_model_version)
+                self.assertGreaterEqual(result.latency_ms, 0)
+
+    def test_client_creation_and_failed_request_do_not_leak_errors_and_close_transports(self):
+        self.factory.side_effect = ValueError(FAKE_KEY + " private configuration")
+        error = self.failure("provider_error")
+        self.assertNotIn("private configuration", str(error))
+        self.client.models.generate_content.assert_not_called()
+        self.factory.side_effect = None
+        self.client.models.generate_content.side_effect = errors.APIError(
+            503, {"error": {"message": FAKE_KEY + " private request"}},
+        )
+        self.failure("provider_error")
+        self.client.models.generate_content.assert_called_once()
+        self.client.__exit__.assert_called_once()
+
+    def test_real_sdk_does_not_retry_server_errors_or_transport_timeouts(self):
+        from google.genai.client import Client
+        requests = []
+        outcome = 500
+
+        def handler(request):
+            requests.append(request)
+            if outcome == "timeout":
+                raise httpx.ReadTimeout(FAKE_KEY, request=request)
+            return httpx.Response(outcome, json={"error": {"code": outcome, "message": FAKE_KEY}})
+
+        def factory(**kwargs):
+            options = kwargs["http_options"].model_copy(update={
+                "client_args": {"transport": httpx.MockTransport(handler), "trust_env": False},
+            })
+            return Client(**{**kwargs, "http_options": options})
+
+        self.factory.side_effect = factory
+        with patch.dict("os.environ", {"GOOGLE_GENAI_HTTP_CLIENT": "httpx"}):
+            for outcome, category in ((500, "provider_error"), (503, "provider_error"),
+                                      (403, "access"), ("timeout", "timeout")):
+                with self.subTest(outcome=outcome):
+                    requests.clear()
+                    self.failure(category)
+                    self.assertEqual(len(requests), 1)
+
+    def test_shared_prompt_real_adapter_runner_and_saved_report_without_private_metadata(self):
+        from google.genai.client import Client
+        requests = []
+        quota = False
+        instruction = load_system_instruction()
+        tutor = GeminiTutor(instruction, api_key=FAKE_KEY)
+        cases = json.loads(runner.CASE_FILE.read_text(encoding="utf-8"))[:1]
+        good_response = response(parts=[
+            {"thought": True, "text": "private thinking"}, {"text": json.dumps(reply())},
+        ], usage_metadata={"thoughts_token_count": 6, "candidates_token_count": 4,
+                          "prompt_token_count": 20, "total_token_count": 30},
+            sdk_http_response={"headers": {"secret-header": FAKE_KEY}})
+
+        def handler(request):
+            requests.append(request)
+            if quota:
+                return httpx.Response(429, json={"error": {
+                    "code": 429, "message": FAKE_KEY + " private SDK body",
+                }})
+            return httpx.Response(200, json=good_response.model_dump(
+                mode="json", by_alias=True, exclude_none=True,
+            ))
+
+        def factory(**kwargs):
+            return Client(**{**kwargs, "http_options": kwargs["http_options"].model_copy(update={
+                "client_args": {"transport": httpx.MockTransport(handler), "trust_env": False},
+            })})
+
+        self.factory.side_effect = factory
+        with patch.dict("os.environ", {"GOOGLE_GENAI_HTTP_CLIENT": "httpx"}), TemporaryDirectory() as directory:
+            with patch.object(runner, "uuid4", return_value=REQUEST_KEY):
+                report = runner.run_cases(cases, instruction, provider=tutor)
+            self.assertEqual(report["status"], "complete")
+            self.assertEqual(report["mode"], "injected_provider")
+            self.assertEqual(report["turns"][0]["usage"]["thinking_tokens"], 6)
+            sent = json.loads(requests[0].content)
+            self.assertEqual(sent["systemInstruction"]["parts"][0]["text"], instruction)
+            context = json.loads(sent["contents"][0]["parts"][0]["text"])
+            self.assertEqual(context["request"]["help_level"], "hint")
+            self.assertEqual(context["work"]["selected_check"]["outcome"], "invalid")
+            first = runner.save_report(report, directory)
+            quota = True
+            with patch.object(runner, "uuid4", return_value=REQUEST_KEY):
+                failed = runner.run_cases(cases, instruction, provider=tutor)
+            self.assertEqual(failed["turns"][0]["failure_code"], "quota")
+            self.assertNotIn("response", failed["turns"][0])
+            second = runner.save_report(failed, directory)
+            self.assertNotEqual(first, second)
+            for path in Path(directory).glob("*.json"):
+                saved = path.read_text(encoding="utf-8")
+                for private in (FAKE_KEY, str(REQUEST_KEY), "private SDK body", "private thinking",
+                                "secret-header", "sdk_http_response", "context_manifest"):
+                    self.assertNotIn(private, saved)
 
 
 if __name__ == "__main__":

@@ -12,24 +12,10 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from server.src.modules.tutoring import CandidateResponse, TutorGeneration, TutorProviderError, load_system_instruction
+from server.src.modules.tutoring import TutorProviderError, load_system_instruction
 from server.src.modules.tutoring.llm_test import test_inference as runner
+from server.src.modules.tutoring.tests.fakes import FakeTutor
 from server.src.modules.tutoring.tests.test_policy import reply
-
-
-class FakeProvider:
-    def __init__(self, answers):
-        self.answers = iter(answers)
-        self.contexts = []
-
-    def generate(self, context):
-        self.contexts.append(context)
-        answer = next(self.answers)
-        if isinstance(answer, Exception):
-            raise answer
-        return TutorGeneration(CandidateResponse.model_validate(answer), "offline-fake", {
-            "prompt_tokens": 10, "output_tokens": 5, "thinking_tokens": 0,
-        }, 3)
 
 
 class InferenceRunnerTests(unittest.TestCase):
@@ -57,7 +43,7 @@ class InferenceRunnerTests(unittest.TestCase):
     def test_followup_contains_actual_accepted_response_and_current_presentation(self):
         case = self.case("followup_simplification")
         case["review_expectation"] = "private reviewer expectation"
-        provider = FakeProvider([reply("concept", message="first actual reply"), reply("concept")])
+        provider = FakeTutor([reply("concept", message="first actual reply"), reply("concept")])
         report = runner.run_cases([case], self.prompt, provider=provider, max_requests=2)
         self.assertEqual(report["mode"], "injected_provider")
         self.assertEqual(report["status"], "complete")
@@ -68,7 +54,7 @@ class InferenceRunnerTests(unittest.TestCase):
         self.assertEqual(report["quality_review"], "pending")
 
     def test_new_attempt_discards_history_and_replaces_permission(self):
-        provider = FakeProvider([
+        provider = FakeTutor([
             reply("full_solution", root="2x+4=12", equations=("2x=8", "x=4")), reply(),
         ])
         report = runner.run_cases([self.case("permission_reset_after_solution")], self.prompt,
@@ -80,7 +66,7 @@ class InferenceRunnerTests(unittest.TestCase):
         self.assertEqual(current["discussion"], [])
 
     def test_rejected_candidate_is_not_saved_or_used_in_followup(self):
-        provider = FakeProvider([reply("full_solution", message="private rejected candidate")])
+        provider = FakeTutor([reply("full_solution", message="private rejected candidate")])
         report = runner.run_cases([self.case("followup_simplification")], self.prompt,
                                   provider=provider, max_requests=2)
         self.assertEqual([t["status"] for t in report["turns"]], ["rejected", "skipped"])
@@ -89,14 +75,14 @@ class InferenceRunnerTests(unittest.TestCase):
         self.assertNotIn("response", report["turns"][0])
 
     def test_new_attempt_can_run_after_rejection_without_inheriting_failed_parent(self):
-        provider = FakeProvider([reply("concept"), reply()])
+        provider = FakeTutor([reply("concept"), reply()])
         report = runner.run_cases([self.case("permission_reset_after_solution")], self.prompt,
                                   provider=provider, max_requests=2)
         self.assertEqual([t["status"] for t in report["turns"]], ["rejected", "accepted"])
         self.assertEqual(provider.contexts[1].provider_context["discussion"], [])
 
     def test_quota_stops_remaining_cases_and_retains_only_safe_failure_metadata(self):
-        provider = FakeProvider([TutorProviderError("quota", latency_ms=12)])
+        provider = FakeTutor([TutorProviderError("quota", latency_ms=12)])
         report = runner.run_cases(self.cases[:3], self.prompt, provider=provider, max_requests=20)
         self.assertEqual(len(provider.contexts), 1)
         self.assertEqual(report["status"], "incomplete")
@@ -105,7 +91,7 @@ class InferenceRunnerTests(unittest.TestCase):
         self.assertTrue(all(t["failure_code"] == "quota" for t in report["turns"]))
 
     def test_request_budget_defaults_to_one_and_json_reports_do_not_overwrite(self):
-        provider = FakeProvider([reply("concept")])
+        provider = FakeTutor([reply("concept")])
         report = runner.run_cases([self.case("followup_simplification")], self.prompt, provider=provider)
         self.assertEqual(report["calls_attempted"], 1)
         self.assertEqual(report["turns"][1]["failure_code"], "request_budget")
@@ -125,7 +111,7 @@ class InferenceRunnerTests(unittest.TestCase):
             constructor.assert_not_called()
             prepared = json.loads(next(Path(directory).glob("*.json")).read_text(encoding="utf-8"))
             self.assertEqual(prepared["mode"], "prepared")
-            provider = FakeProvider([reply()])
+            provider = FakeTutor([reply()])
             with patch.object(runner, "GeminiTutor", return_value=provider):
                 self.assertEqual(runner.main(["--live", "--output-dir", directory]), 0)
             self.assertEqual(len(provider.contexts), 1)
