@@ -310,7 +310,7 @@ class AccountsApiTests(unittest.TestCase):
             },
         )
         self.assertEqual(attempt_resp.status_code, 201)
-        attempt_id = attempt_resp.json()["attempt_id"]
+        attempt_id = attempt_resp.json()["id"]
 
         cookie2, _ = self._login("user@example.test", "password123")
 

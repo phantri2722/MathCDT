@@ -169,6 +169,14 @@ curl -X POST http://127.0.0.1:8000/practice/attempts/1/steps \
 # Fetch attempt: shows "completed": true
 curl http://127.0.0.1:8000/practice/attempts/1 \
   -b "mathcdt_session=<value>"
+
+# List exercises (needs server/seeds/dev_exercises.sql)
+curl http://127.0.0.1:8000/practice/exercises \
+  -b "mathcdt_session=<value>"
+
+# List my attempts, most recently updated first
+curl http://127.0.0.1:8000/practice/attempts \
+  -b "mathcdt_session=<value>"
 ```
 Each step requires a fresh `client_submission_key` UUID and the latest `state_version` from the previous response.
 
@@ -210,3 +218,18 @@ curl -i -X POST http://127.0.0.1:8000/auth/reset \
 | `POST /auth/reset` | Set new password with token; increments `session_epoch` and voids pending reset links |
 
 Policy: `docs/project/Specifications.md`, section "DEC09 — v1 account-security profile".
+
+### Practice routes
+
+All practice routes need a verified session cookie; `POST` routes also need `X-CSRF-Token`.
+
+| Route | Purpose |
+| --- | --- |
+| `GET /practice/exercises` | List reviewed, non-retired exercises with this account's `has_attempt` and `completed` |
+| `POST /practice/attempts` | Start an attempt; resending the same `client_attempt_key` returns the same attempt |
+| `GET /practice/attempts` | List this account's attempts, most recently updated first |
+| `GET /practice/attempts/{attempt_id}` | Resume an attempt with its steps, checks, and current path |
+| `POST /practice/attempts/{attempt_id}/steps` | Submit or revise a step (201); needs a fresh `client_submission_key`, the latest `expected_state_version`, and `equation_text` of at most 1024 characters |
+| `POST /practice/attempts/{attempt_id}/checks` | Re-check a step whose current check is `check_failed` (201); body `{step_id, expected_state_version}` |
+
+Interactive API docs: `http://127.0.0.1:8000/docs`.

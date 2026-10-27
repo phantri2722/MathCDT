@@ -9,14 +9,14 @@ request body. `BIGINT` IDs and versions travel as decimal strings in JSON.
 `POST /practice/attempts` accepts `exercise_id` and a browser-generated
 `client_attempt_key` UUID. The server confirms the exercise is reviewed and
 available, copies its equation, and creates an empty owned attempt. After
-commit it returns `attempt_id`, `original_equation`, `state_version: "0"`, and
+commit it returns `id`, `original_equation`, `state_version: "0"`, and
 `completed: false`. Retrying the same key returns that attempt. A new key
 starts a new attempt; reopening existing work uses its attempt ID.
 
 ## Submit or revise on Enter
 
 `POST /practice/attempts/{attempt_id}/steps` accepts `position`,
-`equation_text`, `client_submission_key` UUID, and `expected_state_version`.
+`equation_text` (at most 1024 characters), `client_submission_key` UUID, and `expected_state_version`.
 The server assigns the next revision number. A new position must follow the
 current path; a correction targets an existing position. The server chooses
 the saved preceding equation; the browser cannot choose a predecessor or
@@ -26,7 +26,7 @@ The server locks the attempt, resolves an identical prior submission key, then
 rejects a stale version with 409, and atomically
 saves the revision, its checker result, any refreshed checks for later current
 steps, completion, and the next version. Return those committed results and
-`state_version` only after commit. The browser applies a response only when
+`state_version` with 201 only after commit. The browser applies a response only when
 its submission key still matches the visible work.
 
 Example Enter request for attempt `34`:
@@ -55,11 +55,12 @@ retries.
 
 ## Retry a failed check and resume
 
-`POST /practice/attempts/{attempt_id}/checks/{check_id}/retry` accepts
-`expected_state_version` and rechecks only a `check_failed` result whose step
-and predecessor are still current. It adds a newer result for the same pair,
-updates completion, and increments the version atomically. A stale version or
-pair returns 409.
+`POST /practice/attempts/{attempt_id}/checks` accepts `step_id` and
+`expected_state_version` and rechecks only a step on the current path whose
+current check is `check_failed`. It adds a newer result for the same
+step/predecessor pair, updates completion, increments the version atomically,
+and returns 201. A stale version, or a step that is off the current path or
+not `check_failed`, returns 409.
 
 `GET /practice/attempts/{attempt_id}` returns the copied original equation,
 all revisions and checks, derived current path, completion, and version for

@@ -2,8 +2,8 @@
 
 Practice saves automatically in five tables: `accounts`, `exercises`,
 `practice_attempts`, `practice_steps`, and `practice_checks`. There is no
-`exercise_versions` table or separate Save action. This is a design document;
-no migration has been run.
+`exercise_versions` table or separate Save action. The schema is implemented in
+`server/migrations/001_create_practice_schema.sql`.
 
 ## Saving flow
 
