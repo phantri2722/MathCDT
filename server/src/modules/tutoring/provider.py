@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from hashlib import sha256
 import json
 import os
+from pathlib import Path
 from time import monotonic
 from typing import Literal
 
@@ -21,6 +22,11 @@ MODEL_ID = "gemini-2.5-flash"
 TIMEOUT_MS = 60_000
 MAX_OUTPUT_TOKENS = 2048
 TEMPERATURE = 0.7
+
+
+def load_system_instruction() -> str:
+    """Read the shared UTF-8 prompt independently of the working directory."""
+    return (Path(__file__).parent / "prompts" / "system_prompt.txt").read_text(encoding="utf-8")
 
 ProviderFailure = Literal[
     "configuration", "empty", "blocked", "truncated", "malformed",
@@ -120,8 +126,7 @@ def _parse(response: types.GenerateContentResponse) -> CandidateResponse:
 class GeminiTutor:
     """Inject this object into the future service; only generate() uses the SDK.
 
-    Supply the same trusted instruction when building context. Prompt-file
-    loading and revision of its content belong to Task 011.
+    Supply load_system_instruction() to both this adapter and build_context().
     """
 
     model_id = MODEL_ID

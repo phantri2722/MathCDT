@@ -7,6 +7,9 @@ from server.src.modules.mathematics import check_step, is_terminal_answer
 from .model import CandidateResponse, TutoringContext
 
 
+POLICY_VERSION = "tutoring-v1"
+
+
 class TutoringCandidateRejected(ValueError):
     """Reject the entire candidate; the error contains no candidate text."""
 
