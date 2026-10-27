@@ -12,8 +12,12 @@ from .model import (
 from .repository import TutoringRepository
 from .context import BuiltTutoringContext, TutoringContextTooLarge, build_context
 from .policy import TutoringCandidateRejected, validate_candidate
+from .provider import GeminiTutor, TutorGeneration, TutorProviderError
 
 __all__ = [
+    "GeminiTutor",
+    "TutorGeneration",
+    "TutorProviderError",
     "CandidateResponse",
     "WorkedSequence",
     "TutoringCandidateRejected",
