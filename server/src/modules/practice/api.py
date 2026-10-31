@@ -50,10 +50,6 @@ class SubmitStepRequest(RequestModel):
     expected_state_version: StateVersion
 
 
-class RetryCheckRequest(RequestModel):
-    expected_state_version: StateVersion
-
-
 class StepResponse(BaseModel):
     id: str
     position: int
@@ -102,7 +98,7 @@ class AttemptSummaryResponse(BaseModel):
 def build_practice_router(
     service: PracticeService, session_resolver: VerifiedSessionResolver
 ) -> APIRouter:
-    router = APIRouter(prefix="/practice", tags=["practice"])
+    router = APIRouter(tags=["practice"])
 
     def require_account(
         method: str,
@@ -157,25 +153,6 @@ def build_practice_router(
                 request.position,
                 request.equation_text,
                 request.client_submission_key,
-                int(request.expected_state_version),
-            )
-        )
-
-    @router.post(
-        "/attempts/{attempt_id}/checks/{check_id}/retry",
-        response_model=AttemptResponse,
-    )
-    def retry_check(
-        attempt_id: PositiveId,
-        check_id: PositiveId,
-        request: RetryCheckRequest,
-        owner_id: Annotated[int, Depends(write_account)],
-    ) -> AttemptResponse:
-        return _attempt_response(
-            service.retry_check(
-                owner_id,
-                int(attempt_id),
-                int(check_id),
                 int(request.expected_state_version),
             )
         )
