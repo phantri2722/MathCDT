@@ -567,19 +567,41 @@ class PracticeServiceTests(unittest.TestCase):
             self.service.resume_attempt(self.owner_id, attempt.id).steps, ()
         )
 
+    def test_api_exposes_only_current_unprefixed_routes(self):
+        paths = self.client.app.openapi()["paths"]
+        self.assertEqual(
+            set(paths),
+            {
+                "/attempts",
+                "/attempts/{attempt_id}/steps",
+                "/attempts/{attempt_id}",
+                "/exercises",
+            },
+        )
+        self.assertEqual(set(paths["/attempts"]), {"get", "post"})
+        self.assertEqual(self.client.get("/practice/attempts/1").status_code, 404)
+        self.assertEqual(
+            self.client.post(
+                "/attempts/1/checks/1/retry",
+                headers=self._api_headers(),
+                json={"expected_state_version": "0"},
+            ).status_code,
+            404,
+        )
+
     def test_api_requires_verified_session_and_csrf(self):
-        missing = self.client.get("/practice/attempts/1")
+        missing = self.client.get("/attempts/1")
         invalid = self.client.get(
-            "/practice/attempts/1",
+            "/attempts/1",
             headers={"Cookie": "mathcdt_session=invalid"},
         )
         self.session_resolver.denied_tokens.add("expired-session")
         expired = self.client.get(
-            "/practice/attempts/1",
+            "/attempts/1",
             headers={"Cookie": "mathcdt_session=expired-session"},
         )
         missing_csrf = self.client.post(
-            "/practice/attempts",
+            "/attempts",
             headers={"Cookie": "mathcdt_session=owner-session"},
             json={
                 "exercise_id": str(self.exercise_id),
@@ -587,7 +609,7 @@ class PracticeServiceTests(unittest.TestCase):
             },
         )
         authorized = self.client.get(
-            "/practice/attempts/999999", headers=self._api_headers(write=False)
+            "/attempts/999999", headers=self._api_headers(write=False)
         )
 
         self.assertEqual(missing.status_code, 401)
@@ -604,7 +626,7 @@ class PracticeServiceTests(unittest.TestCase):
 
     def test_api_select_enter_and_resume(self):
         selected = self.client.post(
-            "/practice/attempts",
+            "/attempts",
             headers=self._api_headers(),
             json={
                 "exercise_id": str(self.exercise_id),
@@ -617,7 +639,7 @@ class PracticeServiceTests(unittest.TestCase):
         self.assertEqual(attempt["steps"], [])
 
         entered = self.client.post(
-            f"/practice/attempts/{attempt['attempt_id']}/steps",
+            f"/attempts/{attempt['attempt_id']}/steps",
             headers=self._api_headers(),
             json={
                 "position": 1,
@@ -634,7 +656,7 @@ class PracticeServiceTests(unittest.TestCase):
         self.assertIsInstance(saved["steps"][0]["id"], str)
 
         resumed = self.client.get(
-            f"/practice/attempts/{attempt['attempt_id']}",
+            f"/attempts/{attempt['attempt_id']}",
             headers=self._api_headers(write=False),
         )
         self.assertEqual(resumed.status_code, 200, resumed.text)
@@ -649,7 +671,7 @@ class PracticeServiceTests(unittest.TestCase):
             "client_submission_key": key,
             "expected_state_version": "0",
         }
-        url = f"/practice/attempts/{attempt_id}/steps"
+        url = f"/attempts/{attempt_id}/steps"
 
         saved = self.client.post(url, headers=self._api_headers(), json=body)
         replayed = self.client.post(url, headers=self._api_headers(), json=body)
@@ -674,47 +696,10 @@ class PracticeServiceTests(unittest.TestCase):
         self.assertEqual(changed_key.status_code, 409)
         self.assertEqual(stale.status_code, 409)
 
-    def test_api_retries_a_failed_current_check(self):
-        attempt_id = self._api_create_attempt("a4000000-0000-4000-8000-000000000001")
-        failure = CheckResult(
-            status="check_failed",
-            feedback="Checker unavailable.",
-            previous_text="2(x+3)=10",
-            current_text="x=2",
-            reason="internal_error",
-        )
-        with patch(
-            "server.src.modules.practice.service.check_step", return_value=failure
-        ):
-            entered = self.client.post(
-                f"/practice/attempts/{attempt_id}/steps",
-                headers=self._api_headers(),
-                json={
-                    "position": 1,
-                    "equation_text": "x=2",
-                    "client_submission_key": "a4000000-0000-4000-8000-000000000002",
-                    "expected_state_version": "0",
-                },
-            )
-        failed = entered.json()
-        check_id = failed["current_path"]["check_ids"][0]
-
-        retried = self.client.post(
-            f"/practice/attempts/{attempt_id}/checks/{check_id}/retry",
-            headers=self._api_headers(),
-            json={"expected_state_version": "1"},
-        )
-
-        self.assertEqual(entered.status_code, 200, entered.text)
-        self.assertEqual(failed["checks"][0]["outcome"], "check_failed")
-        self.assertEqual(retried.status_code, 200, retried.text)
-        self.assertTrue(retried.json()["completed"])
-        self.assertEqual(retried.json()["state_version"], "2")
-
     def test_api_hides_attempts_from_other_accounts(self):
         attempt_id = self._api_create_attempt("a5000000-0000-4000-8000-000000000001")
         entered = self.client.post(
-            f"/practice/attempts/{attempt_id}/steps",
+            f"/attempts/{attempt_id}/steps",
             headers=self._api_headers(),
             json={
                 "position": 1,
@@ -724,7 +709,6 @@ class PracticeServiceTests(unittest.TestCase):
             },
         )
         self.assertEqual(entered.status_code, 200, entered.text)
-        check_id = entered.json()["checks"][0]["id"]
         with psycopg.connect(self.database_url, connect_timeout=5) as connection:
             other_owner_id = connection.execute(
                 "insert into accounts default values returning id"
@@ -736,11 +720,11 @@ class PracticeServiceTests(unittest.TestCase):
         }
 
         read = self.client.get(
-            f"/practice/attempts/{attempt_id}",
+            f"/attempts/{attempt_id}",
             headers={"Cookie": "mathcdt_session=other-session"},
         )
         write = self.client.post(
-            f"/practice/attempts/{attempt_id}/steps",
+            f"/attempts/{attempt_id}/steps",
             headers=other_headers,
             json={
                 "position": 1,
@@ -749,19 +733,12 @@ class PracticeServiceTests(unittest.TestCase):
                 "expected_state_version": "0",
             },
         )
-        retry = self.client.post(
-            f"/practice/attempts/{attempt_id}/checks/{check_id}/retry",
-            headers=other_headers,
-            json={"expected_state_version": "1"},
-        )
-
         self.assertEqual(read.status_code, 404)
         self.assertEqual(write.status_code, 404)
-        self.assertEqual(retry.status_code, 404)
 
     def test_api_rejects_client_supplied_owner_and_invalid_identifiers(self):
         supplied_owner = self.client.post(
-            "/practice/attempts",
+            "/attempts",
             headers=self._api_headers(),
             json={
                 "owner_id": "999999",
@@ -770,18 +747,18 @@ class PracticeServiceTests(unittest.TestCase):
             },
         )
         invalid_path = self.client.get(
-            "/practice/attempts/0", headers=self._api_headers(write=False)
+            "/attempts/0", headers=self._api_headers(write=False)
         )
         oversized_path = self.client.get(
-            "/practice/attempts/9223372036854775808",
+            "/attempts/9223372036854775808",
             headers=self._api_headers(write=False),
         )
         overlong_path = self.client.get(
-            "/practice/attempts/" + "9" * 100,
+            "/attempts/" + "9" * 100,
             headers=self._api_headers(write=False),
         )
         oversized_version = self.client.post(
-            "/practice/attempts/1/steps",
+            "/attempts/1/steps",
             headers=self._api_headers(),
             json={
                 "position": 1,
@@ -811,7 +788,7 @@ class PracticeServiceTests(unittest.TestCase):
             )
 
         response = self.client.get(
-            "/practice/exercises",
+            "/exercises",
             headers=self._api_headers(write=False),
         )
 
@@ -839,7 +816,7 @@ class PracticeServiceTests(unittest.TestCase):
         )
 
         response = self.client.get(
-            "/practice/exercises",
+            "/exercises",
             headers=self._api_headers(write=False),
         )
         self.assertEqual(response.status_code, 200, response.text)
@@ -853,7 +830,7 @@ class PracticeServiceTests(unittest.TestCase):
 
         self.session_resolver.add("other-session", other_owner_id, "other-csrf")
         response = self.client.get(
-            "/practice/exercises",
+            "/exercises",
             headers={"Cookie": "mathcdt_session=other-session"},
         )
 
@@ -876,7 +853,7 @@ class PracticeServiceTests(unittest.TestCase):
         )
 
         response = self.client.get(
-            "/practice/attempts",
+            "/attempts",
             headers=self._api_headers(write=False),
         )
 
@@ -896,7 +873,7 @@ class PracticeServiceTests(unittest.TestCase):
         with psycopg.connect(self.database_url, connect_timeout=5) as connection:
             connection.execute("delete from exercises")
 
-        for url in ("/practice/exercises", "/practice/attempts"):
+        for url in ("/exercises", "/attempts"):
             with self.subTest(url=url):
                 response = self.client.get(
                     url,
@@ -906,7 +883,7 @@ class PracticeServiceTests(unittest.TestCase):
                 self.assertEqual(response.json(), [])
 
     def test_api_new_lists_require_verified_session(self):
-        for url in ("/practice/exercises", "/practice/attempts"):
+        for url in ("/exercises", "/attempts"):
             with self.subTest(url=url):
                 missing = self.client.get(url)
                 self.assertEqual(missing.status_code, 401, missing.text)
@@ -925,7 +902,7 @@ class PracticeServiceTests(unittest.TestCase):
 
     def _api_create_attempt(self, key: str) -> str:
         response = self.client.post(
-            "/practice/attempts",
+            "/attempts",
             headers=self._api_headers(),
             json={"exercise_id": str(self.exercise_id), "client_attempt_key": key},
         )
