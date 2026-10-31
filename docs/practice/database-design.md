@@ -2,8 +2,8 @@
 
 Practice saves automatically in five tables: `accounts`, `exercises`,
 `practice_attempts`, `practice_steps`, and `practice_checks`. There is no
-`exercise_versions` table or separate Save action. This is a design document;
-no migration has been run.
+`exercise_versions` table or separate Save action. The schema is implemented by
+[migration 001](../../server/migrations/001_create_practice_schema.sql).
 
 ## Saving flow
 
@@ -71,9 +71,9 @@ If the transaction fails, no part of that Enter submission is saved. Keep the
 text in the browser and retry with the same `client_submission_key`. If the
 response was lost after commit, that key returns the latest committed attempt
 state without inserting another revision. If the checker fails, save the step
-with a `check_failed` result and leave completion false. Retrying the check can
-append a newer result for the same equation pair without adding a new step; it
-also advances the attempt version.
+with a `check_failed` result and leave completion false. Submitting the
+equation again on Enter with a new submission key appends a new step revision
+and checker result, and advances the attempt version.
 
 The attempt's copied original equation does not change if catalog content
 changes later.

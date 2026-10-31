@@ -4,9 +4,23 @@ This contract implements the [five-table design](database-design.md). Every
 operation takes the verified account from the server session, never from the
 request body. `BIGINT` IDs and versions travel as decimal strings in JSON.
 
+## List selectable exercises
+
+`GET /exercises` returns reviewed, non-retired exercises ordered by ID. Each
+item contains `id`, `exercise_key`, `equation_text`, and progress for the
+verified account: `has_attempt` and `completed`. An account with no attempt for
+an exercise receives `false` for both progress fields.
+
+## List saved attempts
+
+`GET /attempts` returns only the verified account's attempts, most recently
+updated first. Each summary contains `attempt_id`, `exercise_id`, the copied
+`original_equation`, `state_version`, and `completed`. An account with no
+attempts receives an empty list.
+
 ## Select exercise
 
-`POST /practice/attempts` accepts `exercise_id` and a browser-generated
+`POST /attempts` accepts `exercise_id` and a browser-generated
 `client_attempt_key` UUID. The server confirms the exercise is reviewed and
 available, copies its equation, and creates an empty owned attempt. After
 commit it returns `attempt_id`, `original_equation`, `state_version: "0"`, and
@@ -15,7 +29,7 @@ starts a new attempt; reopening existing work uses its attempt ID.
 
 ## Submit or revise on Enter
 
-`POST /practice/attempts/{attempt_id}/steps` accepts `position`,
+`POST /attempts/{attempt_id}/steps` accepts `position`,
 `equation_text`, `client_submission_key` UUID, and `expected_state_version`.
 The server assigns the next revision number. A new position must follow the
 current path; a correction targets an existing position. The server chooses
@@ -43,8 +57,9 @@ Example Enter request for attempt `34`:
 Compared with the attempt's `2(x+3)=10`, this saves an `invalid` check and
 returns version `1`. Correcting the equation on Enter saves revision 2 at
 position 1; revision 1 remains. Unsupported input is saved with `unsupported`
-feedback. A checker failure saves `check_failed`, blocks completion, and may
-be retried for the same step/check pair without a duplicate step revision.
+feedback. A checker failure saves `check_failed` and blocks completion. The
+student may submit the equation again on Enter with a new submission key; that
+submission creates a new revision and checker result.
 
 A repeated submission key with the same position and equation confirms that
 submission and returns the latest committed attempt state without inserting a
@@ -53,15 +68,9 @@ the meantime. The same key with changed content returns 409. A failed database
 transaction gets no saved acknowledgement; the browser keeps the draft and
 retries.
 
-## Retry a failed check and resume
+## Resume an attempt
 
-`POST /practice/attempts/{attempt_id}/checks/{check_id}/retry` accepts
-`expected_state_version` and rechecks only a `check_failed` result whose step
-and predecessor are still current. It adds a newer result for the same pair,
-updates completion, and increments the version atomically. A stale version or
-pair returns 409.
-
-`GET /practice/attempts/{attempt_id}` returns the copied original equation,
+`GET /attempts/{attempt_id}` returns the copied original equation,
 all revisions and checks, derived current path, completion, and version for
 the authenticated owner. Text typed without Enter remains a browser draft.
 
@@ -74,7 +83,7 @@ the authenticated owner. Text typed without Enter remains a browser draft.
 | Invalid request or noncontiguous new position | 422; no write. |
 | Stale version or reused key with changed content | 409; reload before submitting again. |
 | Unsupported equation | Saved `unsupported` result; student may correct it. |
-| Checker failure | Saved `check_failed` result; offer retry. |
+| Checker failure | Saved `check_failed` result; keep the step editable for another Enter submission. |
 | Database failure | No success acknowledgement; retry with the same key. |
 
 The mathematical checker remains a separate deterministic module.
