@@ -8,7 +8,7 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstra
 
 from server.src.modules.accounts import SessionEvidence, VerifiedSessionResolver
 
-from .model import AttemptState, PathCheck, StepRevision
+from .model import AttemptState, PathCheck, StepRevision, Exercise, PracticeAttempt
 from .service import PracticeService
 
 
@@ -50,10 +50,6 @@ class SubmitStepRequest(RequestModel):
     expected_state_version: StateVersion
 
 
-class RetryCheckRequest(RequestModel):
-    expected_state_version: StateVersion
-
-
 class StepResponse(BaseModel):
     id: str
     position: int
@@ -83,11 +79,26 @@ class AttemptResponse(BaseModel):
     checks: list[CheckResponse]
     current_path: CurrentPathResponse
 
+class ExerciseResponse(BaseModel):
+    id: str
+    exercise_key: str
+    equation_text: str
+    has_attempt: bool
+    completed: bool
+
+
+class AttemptSummaryResponse(BaseModel):
+    attempt_id: str
+    exercise_id: str
+    original_equation: str
+    state_version: str
+    completed: bool
+
 
 def build_practice_router(
     service: PracticeService, session_resolver: VerifiedSessionResolver
 ) -> APIRouter:
-    router = APIRouter(prefix="/practice", tags=["practice"])
+    router = APIRouter(tags=["practice"])
 
     def require_account(
         method: str,
@@ -146,25 +157,6 @@ def build_practice_router(
             )
         )
 
-    @router.post(
-        "/attempts/{attempt_id}/checks/{check_id}/retry",
-        response_model=AttemptResponse,
-    )
-    def retry_check(
-        attempt_id: PositiveId,
-        check_id: PositiveId,
-        request: RetryCheckRequest,
-        owner_id: Annotated[int, Depends(write_account)],
-    ) -> AttemptResponse:
-        return _attempt_response(
-            service.retry_check(
-                owner_id,
-                int(attempt_id),
-                int(check_id),
-                int(request.expected_state_version),
-            )
-        )
-
     @router.get("/attempts/{attempt_id}", response_model=AttemptResponse)
     def resume_attempt(
         attempt_id: PositiveId,
@@ -172,8 +164,24 @@ def build_practice_router(
     ) -> AttemptResponse:
         return _attempt_response(service.resume_attempt(owner_id, int(attempt_id)))
 
-    return router
+    @router.get("/exercises", response_model=list[ExerciseResponse])
+    def list_exercises(
+        owner_id: Annotated[int, Depends(read_account)],
+    ) -> list[ExerciseResponse]:
+        return [
+            _exercise_response(exercise)
+            for exercise in service.list_exercises(owner_id)
+        ]
 
+    @router.get("/attempts", response_model=list[AttemptSummaryResponse])
+    def list_attempts(
+        owner_id: Annotated[int, Depends(read_account)],
+    ) -> list[AttemptSummaryResponse]:
+        return [
+            _attempt_summary_response(attempt)
+            for attempt in service.list_attempts(owner_id)
+        ]
+    return router
 
 def _step_response(step: StepRevision) -> StepResponse:
     return StepResponse(
@@ -210,4 +218,25 @@ def _attempt_response(state: AttemptState) -> AttemptResponse:
             step_ids=[str(step.id) for step in state.current_path.steps],
             check_ids=[str(check.id) if check else None for check in state.current_path.checks],
         ),
+    )
+
+def _exercise_response(exercise: Exercise) -> ExerciseResponse:
+    return ExerciseResponse(
+        id=str(exercise.id),
+        exercise_key=exercise.exercise_key,
+        equation_text=exercise.equation_text,
+        has_attempt=exercise.has_attempt,
+        completed=exercise.completed,
+    )
+
+
+def _attempt_summary_response(
+    attempt: PracticeAttempt,
+) -> AttemptSummaryResponse:
+    return AttemptSummaryResponse(
+        attempt_id=str(attempt.id),
+        exercise_id=str(attempt.exercise_id),
+        original_equation=attempt.original_equation,
+        state_version=str(attempt.state_version),
+        completed=attempt.completed,
     )

@@ -4,7 +4,7 @@ from uuid import UUID
 
 from server.src.modules.mathematics import check_step
 
-from .model import AttemptState, PracticeAttempt, StepRevision
+from .model import AttemptState, PracticeAttempt, StepRevision, Exercise
 from .path import evaluate_path
 from .repository import PracticeRepository, PracticeTransaction
 
@@ -149,6 +149,14 @@ class PracticeService:
         with self.repository.transaction() as transaction:
             attempt = _owned_attempt(transaction, owner_id, attempt_id)
             return _state(transaction, attempt)
+
+    def list_exercises(self, owner_id: int) -> tuple[Exercise, ...]:
+        with self.repository.transaction() as transaction:
+            return transaction.list_exercises(owner_id)
+
+    def list_attempts(self, owner_id: int) -> tuple[PracticeAttempt, ...]:
+        with self.repository.transaction() as transaction:
+            return transaction.list_attempts(owner_id)
 
 
 def _owned_attempt(

@@ -220,6 +220,16 @@ __marimo__/
 .streamlit/secrets.toml
 
 plan/
+<<<<<<< HEAD
 
 # Local manual tutor experiment reports; keep the original reviewed results.
 server/src/modules/tutoring/llm_test/results/
+=======
+# pixi environments
+.pixi/*
+!.pixi/config.toml
+/pixi.toml
+/pixi.lock
+/.pixi/
+/.gitattributes
+>>>>>>> feat/practice
