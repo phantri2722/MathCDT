@@ -121,4 +121,15 @@ Tutor business/database errors use sanitized responses. All `/practice`
 responses, including tutor validation/authentication errors, carry
 `Cache-Control: no-store`. See the [tutoring contract](../docs/tutoring/implementation-contract.md)
 for request bodies, replay status codes and history behavior. The wiring has
-offline factory/router tests; full database-backed HTTP workflows are Task 016.
+offline factory/router tests and PostgreSQL-backed HTTP workflow tests. Run the
+tutor service/API suites without a Gemini key:
+
+```powershell
+python -m unittest tests.integration.test_tutoring_service tests.integration.test_tutoring_api -v
+```
+
+They use finite fake responses and event-controlled generation. The API suite
+forbids live SDK access, applies missing migrations 001/002 only in `mathcdt_test`,
+and cleans its own fixture rows. Shared fixtures live in
+`tests/integration/tutoring_support.py`. Current verification: 136 unit tests
+and 91 integration tests pass; live model quality review remains pending.
