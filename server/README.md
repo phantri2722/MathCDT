@@ -131,5 +131,13 @@ python -m unittest tests.integration.test_tutoring_service tests.integration.tes
 They use finite fake responses and event-controlled generation. The API suite
 forbids live SDK access, applies missing migrations 001/002 only in `mathcdt_test`,
 and cleans its own fixture rows. Shared fixtures live in
-`tests/integration/tutoring_support.py`. Current verification: 136 unit tests
-and 91 integration tests pass; live model quality review remains pending.
+`tests/integration/tutoring_support.py`. Task 017 verification: 144 unit tests
+pass; the last database regression (Task 016) passed 91 integration tests.
+Live model quality review remains pending.
+
+Task 017 prepares 29 evaluation cases / 34 turns, preserving the original set
+and prompt. The runner supports original/fresh subsets, bounded repetitions,
+same-attempt corrections and versioned reports with timing/token metadata.
+See [evaluation preparation](../docs/tutoring/evaluation-preparation.md) for
+offline preview and explicitly limited live commands. No live request is part
+of automated tests; a completed run still requires human quality review.
