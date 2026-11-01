@@ -6,7 +6,7 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[2]
-MIGRATION = ROOT / "server" / "migrations" / "001_create_practice_schema.sql"
+MIGRATIONS = sorted((ROOT / "server" / "migrations").glob("*.sql"))
 EXPECTED_TABLES = [
     "accounts",
     "exercises",
@@ -28,7 +28,8 @@ class PracticeSchemaTests(unittest.TestCase):
             raise RuntimeError(f"refusing to reset unexpected database: {database!r}")
 
         cls._psql("drop schema public cascade; create schema public;")
-        cls._psql(MIGRATION.read_text(encoding="utf-8"))
+        for migration in MIGRATIONS:
+            cls._psql(migration.read_text(encoding="utf-8"))
 
     @classmethod
     def _psql(cls, sql: str, *, check: bool = True) -> subprocess.CompletedProcess[str]:
@@ -108,7 +109,7 @@ class PracticeSchemaTests(unittest.TestCase):
     def test_retry_and_revision_keys_are_unique(self) -> None:
         setup = """
             begin;
-            insert into accounts default values;
+            insert into accounts (email, password_hash) values (gen_random_uuid()::text || '@example.test', 'test-hash');
             insert into exercises (exercise_key, equation_text)
             values ('unique-exercise', 'x=1');
             insert into practice_attempts (
@@ -178,8 +179,8 @@ class PracticeSchemaTests(unittest.TestCase):
     def test_checks_cannot_reference_steps_from_another_attempt(self) -> None:
         setup = """
             begin;
-            insert into accounts default values;
-            insert into accounts default values;
+            insert into accounts (email, password_hash) values (gen_random_uuid()::text || '@example.test', 'test-hash');
+            insert into accounts (email, password_hash) values (gen_random_uuid()::text || '@example.test', 'test-hash');
             insert into exercises (exercise_key, equation_text)
             values ('cross-attempt-exercise', 'x=1');
             insert into practice_attempts (
@@ -248,7 +249,7 @@ class PracticeSchemaTests(unittest.TestCase):
         result = self._psql(
             f"""
             begin;
-            insert into accounts default values;
+            insert into accounts (email, password_hash) values (gen_random_uuid()::text || '@example.test', 'test-hash');
             insert into exercises (exercise_key, equation_text)
             values ('{marker}', 'x=1');
             insert into practice_attempts (

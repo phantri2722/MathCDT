@@ -25,7 +25,7 @@ from server.src.modules.practice import (
 
 
 ROOT = Path(__file__).resolve().parents[2]
-MIGRATION = ROOT / "server" / "migrations" / "001_create_practice_schema.sql"
+MIGRATIONS = sorted((ROOT / "server" / "migrations").glob("*.sql"))
 
 
 def _local_env(name: str) -> str | None:
@@ -79,7 +79,8 @@ class PracticeServiceTests(unittest.TestCase):
         if database != "mathcdt_test":
             raise RuntimeError(f"refusing to reset unexpected database: {database!r}")
         cls._psql("drop schema public cascade; create schema public;")
-        cls._psql(MIGRATION.read_text(encoding="utf-8"))
+        for migration in MIGRATIONS:
+            cls._psql(migration.read_text(encoding="utf-8"))
 
         with psycopg.connect(cls.database_url, connect_timeout=5) as connection:
             database = connection.execute("select current_database()").fetchone()[0]
@@ -122,7 +123,7 @@ class PracticeServiceTests(unittest.TestCase):
                 "exercises, accounts restart identity cascade"
             )
             self.owner_id = connection.execute(
-                "insert into accounts default values returning id"
+                "insert into accounts (email, password_hash) values (gen_random_uuid()::text || '@example.test', 'test-hash') returning id"
             ).fetchone()[0]
             self.exercise_id = connection.execute(
                 """
@@ -134,7 +135,7 @@ class PracticeServiceTests(unittest.TestCase):
         self.service = PracticeService(PracticeRepository(self.database_url))
         self.session_resolver = TestSessionResolver()
         self.session_resolver.add("owner-session", self.owner_id, "owner-csrf")
-        self.client = TestClient(create_app(self.database_url, self.session_resolver))
+        self.client = TestClient(create_app(self.database_url, b"test-secret-key-" * 2, self.session_resolver))
         self.addCleanup(self.client.close)
 
     def test_create_is_idempotent_and_a_fresh_service_can_resume(self):
@@ -415,13 +416,13 @@ class PracticeServiceTests(unittest.TestCase):
             self.service.retry_check(
                 self.owner_id,
                 attempt.id,
-                failed.current_path.checks[0].id,
+                failed.current_path.checks[0].step_id,
                 0,
             )
         retried = self.service.retry_check(
             self.owner_id,
             attempt.id,
-            failed.current_path.checks[0].id,
+            failed.current_path.checks[0].step_id,
             failed.state_version,
         )
 
@@ -433,7 +434,7 @@ class PracticeServiceTests(unittest.TestCase):
             self.service.retry_check(
                 self.owner_id,
                 attempt.id,
-                failed.current_path.checks[0].id,
+                failed.current_path.checks[0].step_id,
                 retried.state_version,
             )
 
@@ -540,7 +541,7 @@ class PracticeServiceTests(unittest.TestCase):
         attempt = self._create_attempt()
         with psycopg.connect(self.database_url, connect_timeout=5) as connection:
             other_owner_id = connection.execute(
-                "insert into accounts default values returning id"
+                "insert into accounts (email, password_hash) values (gen_random_uuid()::text || '@example.test', 'test-hash') returning id"
             ).fetchone()[0]
 
         with self.assertRaises(PracticeNotFound):
@@ -652,7 +653,7 @@ class PracticeServiceTests(unittest.TestCase):
                 "expected_state_version": "0",
             },
         )
-        self.assertEqual(entered.status_code, 200, entered.text)
+        self.assertEqual(entered.status_code, 201, entered.text)
         saved = entered.json()
         self.assertEqual(saved["state_version"], "1")
         self.assertTrue(saved["completed"])
@@ -694,8 +695,8 @@ class PracticeServiceTests(unittest.TestCase):
             },
         )
 
-        self.assertEqual(saved.status_code, 200, saved.text)
-        self.assertEqual(replayed.status_code, 200, replayed.text)
+        self.assertEqual(saved.status_code, 201, saved.text)
+        self.assertEqual(replayed.status_code, 201, replayed.text)
         self.assertEqual(replayed.json(), saved.json())
         self.assertEqual(changed_key.status_code, 409)
         self.assertEqual(stale.status_code, 409)
@@ -712,10 +713,11 @@ class PracticeServiceTests(unittest.TestCase):
                 "expected_state_version": "0",
             },
         )
-        self.assertEqual(entered.status_code, 200, entered.text)
+        self.assertEqual(entered.status_code, 201, entered.text)
+        step_id = entered.json()["steps"][0]["id"]
         with psycopg.connect(self.database_url, connect_timeout=5) as connection:
             other_owner_id = connection.execute(
-                "insert into accounts default values returning id"
+                "insert into accounts (email, password_hash) values (gen_random_uuid()::text || '@example.test', 'test-hash') returning id"
             ).fetchone()[0]
         self.session_resolver.add("other-session", other_owner_id, "other-csrf")
         other_headers = {
@@ -737,6 +739,12 @@ class PracticeServiceTests(unittest.TestCase):
                 "expected_state_version": "0",
             },
         )
+        retry = self.client.post(
+            f"/practice/attempts/{attempt_id}/checks",
+            headers=other_headers,
+            json={"step_id": step_id, "expected_state_version": "1"},
+        )
+
         self.assertEqual(read.status_code, 404)
         self.assertEqual(write.status_code, 404)
 
@@ -771,12 +779,23 @@ class PracticeServiceTests(unittest.TestCase):
                 "expected_state_version": "9223372036854775808",
             },
         )
+        overlong_equation = self.client.post(
+            "/practice/attempts/1/steps",
+            headers=self._api_headers(),
+            json={
+                "position": 1,
+                "equation_text": "x" * 1025,
+                "client_submission_key": "a6000000-0000-4000-8000-000000000003",
+                "expected_state_version": "0",
+            },
+        )
 
         self.assertEqual(supplied_owner.status_code, 422)
         self.assertEqual(invalid_path.status_code, 422)
         self.assertEqual(oversized_path.status_code, 422)
         self.assertEqual(overlong_path.status_code, 422)
         self.assertEqual(oversized_version.status_code, 422)
+        self.assertEqual(overlong_equation.status_code, 422)
 
     def test_api_lists_only_available_exercises(self):
         with psycopg.connect(self.database_url, connect_timeout=5) as connection:
@@ -829,7 +848,7 @@ class PracticeServiceTests(unittest.TestCase):
 
         with psycopg.connect(self.database_url, connect_timeout=5) as connection:
             other_owner_id = connection.execute(
-                "insert into accounts default values returning id"
+                "insert into accounts (email, password_hash) values (gen_random_uuid()::text || '@example.test', 'test-hash') returning id"
             ).fetchone()[0]
 
         self.session_resolver.add("other-session", other_owner_id, "other-csrf")
@@ -847,7 +866,7 @@ class PracticeServiceTests(unittest.TestCase):
 
         with psycopg.connect(self.database_url, connect_timeout=5) as connection:
             other_owner_id = connection.execute(
-                "insert into accounts default values returning id"
+                "insert into accounts (email, password_hash) values (gen_random_uuid()::text || '@example.test', 'test-hash') returning id"
             ).fetchone()[0]
 
         self.service.create_attempt(
@@ -865,7 +884,7 @@ class PracticeServiceTests(unittest.TestCase):
         self.assertEqual(
             response.json(),
             [{
-                "attempt_id": str(attempt.id),
+                "id": str(attempt.id),
                 "exercise_id": str(self.exercise_id),
                 "original_equation": "2(x+3)=10",
                 "state_version": "0",
@@ -911,7 +930,7 @@ class PracticeServiceTests(unittest.TestCase):
             json={"exercise_id": str(self.exercise_id), "client_attempt_key": key},
         )
         self.assertEqual(response.status_code, 201, response.text)
-        return response.json()["attempt_id"]
+        return response.json()["id"]
 
     def _create_attempt(self):
         return self.service.create_attempt(

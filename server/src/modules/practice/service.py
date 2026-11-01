@@ -103,7 +103,7 @@ class PracticeService:
             return _finish_mutation(transaction, attempt)
 
     def retry_check(
-        self, owner_id: int, attempt_id: int, check_id: int, expected_state_version: int
+        self, owner_id: int, attempt_id: int, step_id: int, expected_state_version: int
     ) -> AttemptState:
         with self.repository.transaction() as transaction:
             attempt = _owned_attempt(transaction, owner_id, attempt_id, for_update=True)
@@ -115,7 +115,7 @@ class PracticeService:
                 (
                     check
                     for check in state.current_path.checks
-                    if check and check.id == check_id
+                    if check and check.step_id == step_id
                 ),
                 None,
             )

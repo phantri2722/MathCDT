@@ -333,7 +333,36 @@ For this case, these premises give a conditional argument for BR03, BR04, and th
 | **DEC06** | API provider/model, generation settings, context capacity, and supported response contract | Selected: Google Gemini API, `gemini-2.5-flash`, text-only. The v1 operation contract defines a 24,000-character bounded context, 2,048 output tokens, temperature 0.7, a 60-second provider timeout, and structured candidates. These are implementation defaults, not measured acceptance targets; actual quota/access, usage, and model behavior require verification. Training/fine-tuning and local inference remain excluded. |
 | **DEC07** | Complete mathematical/disclosure coverage for generated content and reviewed fallback coverage | Unresolved; critical to GAP02/GAP03 and the strength of any correctness claim. |
 | **DEC08** | Supported client/workload environment and persistence/failure-recovery model | Unresolved; required for operational claims and tests. |
-| **DEC09** | Account-security and email-delivery parameters | Pending: email service/adapter, email-comparison and password policies, verification/reset link lifetimes, resend/login/recovery request limits, idle/absolute authenticated-session lifetimes, and supported browser-close/restore behavior. These are parameters of the agreed DEC04 scope, not a reopening of that scope. |
+| **DEC09** | Account-security and email-delivery parameters | Selected v1 profile (2026-10-25), recorded in [DEC09 — v1 account-security profile](#dec09--v1-account-security-profile), including accepted deviations from SPEC21–SPEC23. These are parameters of the agreed DEC04 scope, not a reopening of that scope. |
+
+### DEC09 — v1 account-security profile
+
+**Principle:** no auth-specific tables. Account state lives in `accounts`; sessions, CSRF tokens, and email links are stateless HMAC-SHA256 signatures under one server secret (`SECRET_KEY`, environment only, never committed). Only the standard library is used (`hashlib.scrypt`, `hmac`, `secrets`).
+
+**Stored state** (`accounts`, migration 002): `email` (unique, stored normalized), `password_hash` (scrypt), `verified_at` (null = unverified), `session_epoch` (integer, incremented by logout and password reset).
+
+| Parameter | v1 value |
+| --- | --- |
+| Email service | One `send_email(to, subject, body)` function; development writes the message and link to the server log. A real provider replaces the function body when chosen. |
+| Email comparison | Trim surrounding whitespace and lowercase before storage and lookup; uniqueness is enforced by a database constraint on the normalized value. |
+| Password policy | 8–128 characters, no composition rules (NIST SP 800-63B). Stored with scrypt; unknown-email logins still run one scrypt so timing does not reveal registration. |
+| Session evidence | Secure, HTTP-only, same-site cookie `account_id.epoch.issued_at.HMAC(...)` with no `Max-Age` (browser-session cookie, no "Remember me"). Valid only while the signature matches, `now − issued_at < 12 h`, and its epoch equals `accounts.session_epoch`. |
+| Session lifetimes | Absolute 12 h. No idle expiry. |
+| CSRF | `X-CSRF-Token = HMAC("csrf", session cookie)`, required on unsafe methods. |
+| Verification link | `account_id.HMAC("verify", account_id, email)`. No expiry; reuse is harmless (idempotent `verified_at`). Verifying never logs the student in. |
+| Reset link | `account_id.issued_at.HMAC("reset", account_id, issued_at, password_hash)`. Valid 30 min. Embedding the current hash makes it single-use and voids every other outstanding reset link once the password changes. The update is a compare-and-set on the old hash, so concurrent replays cannot both succeed. Success increments `session_epoch` and sends a notification email. |
+| Logout | Increments `session_epoch` and clears the cookie. This ends the account's sessions on **all** devices. |
+| Request limits | None in the application. Login and registration are throttled per IP by the reverse proxy (`limit_req`) at deployment; scrypt cost slows online guessing. |
+| Browser close/restore | Not treated as logout (SPEC22). Shared-device protection relies on explicit logout and the 12 h absolute expiry. |
+
+**Accepted deviations from SPEC21–SPEC23 for v1:**
+
+1. **Verification link has no expiry and is not consumed** (SPEC21 requires "unexpired and unconsumed"). Accepted because verification grants no access without the password.
+2. **No idle session expiry** (SPEC22 requires idle and absolute expiry). An unattended, unclosed shared browser stays logged in for up to 12 h. Revisit when shared-device validation (FM12) is run.
+3. **No application-level request limits** for registration, verification, resend, recovery, or token attempts (SPEC21, SPEC23). Proxy IP throttling covers login/registration at deployment. Add resend/recovery limits before a real email provider is connected, because email can then be used to flood an inbox.
+4. **Logout is account-wide**, a stronger behavior than SPEC22's per-session invalidation.
+
+**Known ceiling:** exposure of `SECRET_KEY` allows forging any session or link; rotating the key logs out every student and voids all outstanding links.
 
 ## Deferred contracts and traceability — outside v1
 

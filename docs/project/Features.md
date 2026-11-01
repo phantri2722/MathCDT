@@ -254,5 +254,5 @@ The following summarize the existing decision register in [Specifications.md](Sp
 | DEC06 | API provider/model, generation settings, context capacity, response contract, and provider data handling. | F08–F11, F15 |
 | DEC07 | Adequate coverage of generated mathematics, prose, indirect disclosure, and reviewed fallbacks. | F09–F11, F15 |
 | DEC08 | Supported client/workload environment and persistence/failure-recovery model. | F03, F07, F13, F15–F16 |
-| DEC09 | Email service, email/password policies, link validity, request limits, session expiry, and browser-close/restore behavior. | F01–F03, F15–F16 |
+| DEC09 | Selected v1 profile: stateless HMAC sessions and email links, 12 h absolute session, 30 min reset links, log-only email, no in-app request limits. Accepted deviations are listed in [Specifications.md](Specifications.md#dec09--v1-account-security-profile); resend/recovery limits are required before real email delivery. | F01–F03, F15–F16 |
 

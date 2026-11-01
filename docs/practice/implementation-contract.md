@@ -23,7 +23,7 @@ attempts receives an empty list.
 `POST /attempts` accepts `exercise_id` and a browser-generated
 `client_attempt_key` UUID. The server confirms the exercise is reviewed and
 available, copies its equation, and creates an empty owned attempt. After
-commit it returns `attempt_id`, `original_equation`, `state_version: "0"`, and
+commit it returns `id`, `original_equation`, `state_version: "0"`, and
 `completed: false`. Retrying the same key returns that attempt. A new key
 starts a new attempt; reopening existing work uses its attempt ID.
 
@@ -40,7 +40,7 @@ The server locks the attempt, resolves an identical prior submission key, then
 rejects a stale version with 409, and atomically
 saves the revision, its checker result, any refreshed checks for later current
 steps, completion, and the next version. Return those committed results and
-`state_version` only after commit. The browser applies a response only when
+`state_version` with 201 only after commit. The browser applies a response only when
 its submission key still matches the visible work.
 
 Example Enter request for attempt `34`:
