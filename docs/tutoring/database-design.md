@@ -3,7 +3,7 @@
 Status: migration `002_create_tutoring_exchanges.sql`, domain models, and the
 owned repository are implemented and verified in `mathcdt_test`. Context
 assembly, publication policy, provider, and service are also implemented;
-HTTP routes and application wiring remain planned. No development database
+The HTTP router and application wiring are implemented. No development database
 migration was applied for these tasks.
 Read with the [workflow](v1.md), [operation contract](implementation-contract.md),
 and [assistance policy](assistance-policy.md).
@@ -300,7 +300,8 @@ Phase 2 is complete. All 43 unit tests and 51 integration tests passed, includin
 the existing five-table migration-001 tests. No development data or live model
 API was used. Task 013 subsequently added seventeen service integration tests
 for session reauthorization, publication policy, replay, concurrency, and
-finalization rollback. API delivery/recovery tests remain Task 016.
+finalization rollback. Task 016 expanded this to 23 service tests and added
+16 database-backed API tests, including replay and uncertain commit recovery.
 
 Earlier Task 004 verification applied migrations 001/002 to `mathcdt_test`,
 checked valid row shapes, 46 invalid-row rejections, rollback, required indexes,

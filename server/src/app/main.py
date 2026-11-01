@@ -13,14 +13,25 @@ from server.src.modules.practice import (
     PracticeValidationError,
 )
 from server.src.modules.practice.api import build_practice_router
+from server.src.modules.tutoring import (
+    GeminiTutor, TutoringAccessDenied, TutoringConflict, TutoringContextTooLarge,
+    TutoringFailure, TutoringNotFound, TutoringRepository, TutoringService,
+    build_tutoring_router, load_system_instruction, tutoring_exception_handler,
+)
 
 
 def create_app(
-    database_url: str, session_resolver: VerifiedSessionResolver
+    database_url: str, session_resolver: VerifiedSessionResolver, *,
+    tutor_provider: GeminiTutor | None = None,
 ) -> FastAPI:
     app = FastAPI(title="MathCDT API")
     service = PracticeService(PracticeRepository(database_url))
     app.include_router(build_practice_router(service, session_resolver))
+    provider = tutor_provider if tutor_provider is not None else GeminiTutor(load_system_instruction())
+    tutor_service = TutoringService(TutoringRepository(database_url), provider)
+    app.include_router(build_tutoring_router(tutor_service, session_resolver))
+    for error_type in (TutoringAccessDenied, TutoringNotFound, TutoringConflict, TutoringContextTooLarge, TutoringFailure):
+        app.add_exception_handler(error_type, tutoring_exception_handler)
 
     @app.middleware("http")
     async def prevent_private_caching(request: Request, call_next):
@@ -42,7 +53,9 @@ def create_app(
         return JSONResponse(status_code=422, content={"detail": str(error)})
 
     @app.exception_handler(psycopg.Error)
-    async def database_failure(_request: Request, _error: psycopg.Error):
+    async def database_failure(request: Request, _error: psycopg.Error):
+        if "/tutoring/exchanges" in request.url.path:
+            return await tutoring_exception_handler(request, TutoringFailure("storage_unavailable"))
         return JSONResponse(
             status_code=503,
             content={"detail": "Practice storage is temporarily unavailable"},

@@ -4,12 +4,61 @@ Status: operation contracts, schema migration, domain models, repository,
 bounded context assembly, candidate validation, and the Gemini adapter are
 implemented, along with the shared prompt and manual experiment runner.
 The tutoring service is also implemented and tested with PostgreSQL and a fake
-provider. HTTP routes and application wiring remain pending. Policy version:
+provider. The HTTP router is implemented and tested independently; application
+registration and database-backed HTTP workflow tests are implemented. Live
+model evaluation and student UI remain pending. Policy version:
 `tutoring-v1`. Related:
 [workflow](v1.md), [storage](database-design.md), and
 [assistance policy](assistance-policy.md).
 
 ## Access and wire format
+
+`api.py:build_tutoring_router(service, session_resolver)` defines the following
+routes, registered alongside the practice router by `create_app()`.
+
+| Method | Path | Successful response |
+| --- | --- | --- |
+| POST | `/practice/attempts/{attempt_id}/tutoring/exchanges` | 201 for new publication; 202 for pending replay; 200 for terminal replay. |
+| GET | `/practice/attempts/{attempt_id}/tutoring/exchanges/{exchange_id}` | 200 with the owned saved exchange and historical flag. |
+| GET | `/practice/attempts/{attempt_id}/tutoring/exchanges` | 200 with ordered history and derived assistance/completion flags. |
+
+The router explicitly maps internal exchange fields to `ExchangeResponse`;
+it excludes context manifests, model/prompt/policy diagnostics, token usage and
+latency. Non-published rows never return response text or published assistance.
+Request validation strips surrounding question/reasoning whitespace, enforces
+the documented bounds, and rejects extra fields or invalid permission/example
+combinations before service access. Original selection is an explicit null.
+
+The initiating request binds a callback to its original immutable
+`SessionEvidence`. Rechecks resolve that same evidence and require the same
+positive account ID; expiry, revocation, resolver failure or an account change
+denies delivery. POST requires both a cookie and CSRF header; GET uses read
+session evidence. Initial resolver failures return a generic 503; subsequent
+failures deny access without private exchange metadata.
+
+Known service errors map to the statuses below with generic Vietnamese messages;
+committed failure IDs are decimal strings. Successful and explicitly handled
+error responses carry `Cache-Control: no-store`. The application retains the
+existing middleware for all nested practice responses, including framework
+422 validation errors. Task 014 adds ten router unit tests with controlled
+service/session doubles. Task 016 adds sixteen PostgreSQL-backed HTTP tests
+through the registered application, service and finite fake provider.
+
+`create_app(database_url, session_resolver, tutor_provider=None)` keeps its
+existing two positional arguments. With no injected provider, it constructs
+`GeminiTutor(load_system_instruction())`, which creates no SDK client or model
+request at startup. The adapter reads the process `GEMINI_API_KEY` during
+configuration preflight/generation; the factory does not load `.env`. Missing
+configuration returns a safe 503 before reservation and does not disable
+practice, history or saved replay. Tests may inject `FakeTutor` through the
+keyword argument; there is no automatic fallback or login implementation.
+
+The factory registers generic handlers for tutoring access, not-found,
+conflict, oversized-context and workflow failures. They share the router's
+error mapping. Raw database faults on tutor paths become `storage_unavailable`
+without SQL details; existing practice error behavior is preserved. Six offline
+application tests verify registration, provider injection, missing-key behavior,
+shared handlers, and no-store coverage on successes and framework errors.
 
 All operations require a verified authenticated account through the existing
 `VerifiedSessionResolver`. Use the `mathcdt_session` cookie and, for POST,
@@ -240,7 +289,7 @@ it does not mutate the immutable published exchange.
 
 `llm_test/test_inference.py` uses the same prompt loader, context builder,
 Gemini adapter, and policy validator. Its separate `test_cases.json` retains
-the 17 original cases and 20 turns, with explicit practice fixtures and current
+the 17 original cases and 20 turns plus 12 fresh cases and 14 turns, with explicit practice fixtures and current
 permission/presentation fields. Checker outcomes are computed from those
 fixtures, not extracted from the student's prose. Review expectations never
 enter the model payload. These are local fixtures, not database reads.
@@ -276,9 +325,19 @@ Reports include run mode, model/prompt/policy versions, settings, per-turn
 context, status, usage/timing, review expectation and accepted response. Rejected
 candidate text and raw SDK errors are excluded. `prepared`, `accepted`,
 `rejected`, `error` and `skipped` are experiment statuses, not exchange states.
-Runs with failures or skipped turns are `incomplete` and return exit code 1;
+Report version 2 marks mixed accepted/failed/skipped runs `incomplete`, or
+`error` if no turn was accepted; both return exit code 1.
 complete accepted runs return 0, which indicates structural acceptance only.
 `quality_review: pending` prevents confusing this with a successful prose review.
+
+Task 017 adds `--set original/fresh/all`, independent `--repeat` runs under the
+same global allowance, saved-work correction follow-ups, selected case hashes,
+and run/turn elapsed time. Only actual accepted replies become history; an
+`edit_step` retains prior revisions and marks old replies historical. Unknown
+provider errors are sanitized and stop subsequent calls while retaining earlier
+results. See [evaluation preparation](evaluation-preparation.md) for case slices,
+report semantics and quota-limited commands. No system-prompt tuning or live
+model request was made for these additions.
 
 ## Offline provider verification
 
@@ -295,9 +354,11 @@ candidates/errors for service integration tests. The fake exposes the
 same instruction/model/prompt identity and `generate(context)` interface as the
 adapter. It records contexts, consumes a finite queue, and fails on unexpected
 extra calls. Optional `started`/`release` events pause generation for up to five
-seconds so later tests can edit practice or revoke a session before release.
-Baseline service tests now exercise those scenarios with real PostgreSQL;
-Task 016 will expand coverage after API wiring. The runner tests reuse this fake.
+seconds by default so tests can edit practice or revoke a session before release.
+The busiest HTTP races explicitly use a bounded fifteen-second wait and assert
+that concurrent operations finish while generation is still paused. Service
+and HTTP tests exercise these scenarios with real PostgreSQL. The runner tests
+reuse this fake.
 
 ```powershell
 .\venv\Scripts\python.exe -m unittest server.src.modules.tutoring.tests.test_provider server.src.modules.tutoring.tests.test_inference_runner server.src.modules.tutoring.tests.test_fakes -v
@@ -341,11 +402,38 @@ terminal failure. Storage exceptions become `storage_unavailable` with no
 publication acknowledgement or assumed committed state. Access revocation
 raises `TutoringAccessDenied` with no private exchange metadata.
 
-Seventeen service integration tests verify all four help levels, exact saved
+The initial seventeen service integration tests verify all four help levels, exact saved
 checks, unchanged practice state, replay, failures, expiry, owner/parent scope,
 historical reads, clarification flags, generation/edit/session races, and
-finalization rollback. API-specific and expanded service scenarios remain
-Task 016. All service verification uses a finite fake provider, not Gemini.
+finalization rollback. Task 016 adds six further service tests for uncertain
+commit recovery, expiry, callback failures, assistance retention, reservation
+rollback and stale selections/parents. All service verification uses a finite
+fake provider, not Gemini.
+
+### Phase 5 workflow verification
+
+The combined suite has 23 service tests and 16 API integration tests. The HTTP
+tests use `create_app()`, actual router/auth/service/repository code and
+PostgreSQL. They cover original/invalid-step context, all permissions/examples,
+history/replay across app instances and edits, parent/owner isolation, duplicate
+and concurrent requests, independent attempts, expiry, session revocation,
+provider/policy failures, rollback, lost commit acknowledgement and practice
+independence. Published help remains counted after completion/revision;
+clarifications remain excluded. They do not certify generated prose.
+
+`tests/integration/tutoring_support.py` shares fixture setup without inheriting
+test methods. It checks both configured and actual database names against
+`mathcdt_test`, applies missing migrations 001/002, and cleans only its owned
+records. These tutor suites never reset the public schema. API tests install
+an SDK-client guard so an unexpected live request fails the test.
+
+```powershell
+.\venv\Scripts\python.exe -m unittest tests.integration.test_tutoring_service tests.integration.test_tutoring_api -v
+```
+
+All 136 unit tests and 91 database integration tests passed for Task 016.
+Provider output and usage are synthetic; no Gemini call or development database
+change was made. Live response review remains Phase 6.
 
 1. **Reserve:** authenticate, lock the owned attempt, expire overdue pending
    work, and resolve the key before comparing practice versions. Existing

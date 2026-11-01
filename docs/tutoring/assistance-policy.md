@@ -2,7 +2,9 @@
 
 Policy version: `tutoring-v1`. Status: candidate schemas and the deterministic
 validator, Gemini adapter and shared prompt/runner are implemented;
-service publication is implemented, while API/application wiring remains pending.
+service publication, HTTP router and application wiring are implemented;
+database-backed HTTP workflow tests are complete. Live prose/disclosure review
+remains pending.
 Read with the [workflow](v1.md),
 [operation contract](implementation-contract.md), and [database design](database-design.md).
 

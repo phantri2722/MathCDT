@@ -4,122 +4,25 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from dataclasses import replace
 import os
-from pathlib import Path
 from threading import Event
 import unittest
 from unittest.mock import patch
 from uuid import uuid4
 
 import psycopg
-from psycopg.conninfo import conninfo_to_dict
 
-from server.src.modules.practice import PracticeRepository, PracticeService
 from server.src.modules.tutoring.model import (
     TutoringAccessDenied, TutoringConflict, TutoringFailure, TutoringNotFound,
-    TutoringRequest,
 )
 from server.src.modules.tutoring.provider import GeminiTutor, TutorProviderError
-from server.src.modules.tutoring.repository import TutoringRepository
 from server.src.modules.tutoring.service import TutoringService
 from server.src.modules.tutoring.tests.fakes import FakeTutor, candidate_response
 
 
-ROOT = Path(__file__).resolve().parents[2]
+from tests.integration.tutoring_support import TutoringDatabaseFixture
 
 
-def _test_database_url():
-    value = os.environ.get("TEST_DATABASE_URL")
-    if not value:
-        path = ROOT / ".env"
-        if path.exists():
-            for line in path.read_text(encoding="utf-8-sig").splitlines():
-                key, separator, candidate = line.partition("=")
-                if separator and key.strip() == "TEST_DATABASE_URL":
-                    value = candidate.strip()
-                    break
-    if not value or conninfo_to_dict(value).get("dbname") != "mathcdt_test":
-        raise RuntimeError("Service tests require the dedicated mathcdt_test database")
-    return value
-
-
-class TutoringServiceTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.database_url = _test_database_url()
-        with psycopg.connect(cls.database_url, connect_timeout=5, autocommit=True) as connection:
-            if connection.execute("select current_database()").fetchone()[0] != "mathcdt_test":
-                raise RuntimeError("Refusing to migrate any database except mathcdt_test")
-            for table, filename in [
-                ("practice_attempts", "001_create_practice_schema.sql"),
-                ("tutoring_exchanges", "002_create_tutoring_exchanges.sql"),
-            ]:
-                if connection.execute("select to_regclass(%s)", (f"public.{table}",)).fetchone()[0] is None:
-                    connection.execute((ROOT / "server/migrations" / filename).read_text(encoding="utf-8"))
-
-    def setUp(self):
-        self.repository = TutoringRepository(self.database_url)
-        self.practice = PracticeService(PracticeRepository(self.database_url))
-        self.owners, self.attempts = [], []
-        self.exercise_id = None
-        self.addCleanup(self._cleanup)
-        with psycopg.connect(self.database_url, connect_timeout=5) as connection:
-            self.owners = [connection.execute("insert into accounts default values returning id").fetchone()[0]
-                           for _ in range(2)]
-            self.exercise_id = connection.execute(
-                "insert into exercises (exercise_key,equation_text,reviewed_at) "
-                "values (%s,'2(x+3)=10',now()) returning id",
-                ("tutor-service-" + str(uuid4()),),
-            ).fetchone()[0]
-        self.attempts = [self.practice.create_attempt(owner, self.exercise_id, uuid4()).id
-                         for owner in self.owners]
-        self.owner, self.attempt = self.owners[0], self.attempts[0]
-        self.provider = FakeTutor([candidate_response()])
-        self.service = TutoringService(self.repository, self.provider)
-
-    def _cleanup(self):
-        with psycopg.connect(self.database_url, connect_timeout=5) as connection:
-            for attempt in self.attempts:
-                ids = connection.execute(
-                    "select id from tutoring_exchanges where attempt_id=%s order by id desc", (attempt,),
-                ).fetchall()
-                for (exchange_id,) in ids:
-                    connection.execute("delete from tutoring_exchanges where id=%s", (exchange_id,))
-                for table in ("practice_checks", "practice_steps", "practice_attempts"):
-                    column = "id" if table == "practice_attempts" else "attempt_id"
-                    connection.execute(f"delete from {table} where {column}=%s", (attempt,))
-            if self.exercise_id is not None:
-                connection.execute("delete from exercises where id=%s", (self.exercise_id,))
-            for owner in self.owners:
-                connection.execute("delete from accounts where id=%s", (owner,))
-
-    def _request(self, **changes):
-        values = dict(selected_step_id=None, question="Why is this step wrong?", help_level="hint",
-                      expected_state_version=0, client_request_key=uuid4())
-        values.update(changes)
-        return TutoringRequest(**values)
-
-    def _ask(self, request=None, *, service=None, reauthorize=lambda: True):
-        return (service or self.service).ask(
-            self.owner, self.attempt, request or self._request(), reauthorize=reauthorize,
-        )
-
-    def _history(self, *, service=None):
-        return (service or self.service).list_exchanges(self.owner, self.attempt, reauthorize=lambda: True)
-
-    def _rows(self):
-        with self.repository.transaction() as transaction:
-            return transaction.list_exchanges(self.owner, self.attempt)
-
-    def _submit(self, equation="2x+6=10", position=1, version=0):
-        return self.practice.submit_step(self.owner, self.attempt, position, equation, uuid4(), version)
-
-    def _expire(self, exchange_id):
-        with psycopg.connect(self.database_url, connect_timeout=5) as connection:
-            connection.execute(
-                "update tutoring_exchanges set created_at=clock_timestamp()-interval '180 seconds', "
-                "expires_at=clock_timestamp()-interval '60 seconds' where id=%s", (exchange_id,),
-            )
-
+class TutoringServiceTests(TutoringDatabaseFixture, unittest.TestCase):
     def test_original_publication_is_committed_without_changing_practice(self):
         before = self.practice.resume_attempt(self.owner, self.attempt)
         result = self._ask()
@@ -344,6 +247,158 @@ class TutoringServiceTests(unittest.TestCase):
         self.assertEqual(history.exchanges, (view,))
         self.assertTrue(self._ask(request).replayed)
         self.assertEqual(self.provider.contexts, [])
+
+    def test_committed_publication_with_lost_acknowledgment_replays_without_generation(self):
+        original_transaction = self.repository.transaction
+        request = self._request()
+
+        @contextmanager
+        def lose_publication_acknowledgment():
+            with original_transaction() as transaction:
+                yield transaction
+                published = any(row.status == "published" for row in
+                                transaction.list_exchanges(self.owner, self.attempt))
+            # Raising outside the transaction models a committed write whose
+            # acknowledgment never reached the caller.
+            if published:
+                raise psycopg.OperationalError("private lost acknowledgment")
+
+        with patch.object(self.repository, "transaction", lose_publication_acknowledgment):
+            with self.assertRaises(TutoringFailure) as raised:
+                self._ask(request)
+        self.assertEqual(raised.exception.code, "storage_unavailable")
+        self.assertIsNone(raised.exception.exchange_id)
+        self.assertNotIn("private lost acknowledgment", str(raised.exception))
+        row, = self._rows()
+        self.assertEqual(row.status, "published")
+        self.assertIsNotNone(row.published_response)
+        self.assertIsNotNone(row.published_at)
+        replay = self._ask(request)
+        self.assertTrue(replay.replayed)
+        self.assertEqual(replay.exchange.exchange, row)
+        self.assertTrue(replay.has_published_tutoring)
+        self.assertEqual(self._rows(), (row,))
+        self.assertEqual(len(self.provider.contexts), 1)
+
+    def test_expiry_during_generation_cannot_publish_even_after_retrieval(self):
+        for retrieve in (False, True):
+            with self.subTest(retrieve=retrieve):
+                started, release = Event(), Event()
+                provider = FakeTutor([candidate_response()], started=started, release=release)
+                service = TutoringService(self.repository, provider)
+                request = self._request()
+                with ThreadPoolExecutor(max_workers=1) as workers:
+                    pending = workers.submit(self._ask, request, service=service)
+                    try:
+                        self.assertTrue(started.wait(timeout=5))
+                        row = self._rows()[-1]
+                        self.assertEqual(row.status, "pending")
+                        self._expire(row.id)
+                        if retrieve:
+                            expired = service.get_exchange(
+                                self.owner, self.attempt, row.id, reauthorize=lambda: True,
+                            ).exchange
+                            self.assertEqual((expired.status, expired.failure_code),
+                                             ("failed", "request_expired"))
+                    finally:
+                        release.set()
+                    with self.assertRaises(TutoringFailure) as raised:
+                        pending.result(timeout=10)
+                self.assertEqual(raised.exception.code, "request_expired")
+                self.assertEqual(raised.exception.exchange_id, row.id)
+                finished = self._rows()[-1]
+                self.assertEqual((finished.status, finished.failure_code), ("failed", "request_expired"))
+                self.assertIsNone(finished.published_response)
+                self.assertIsNone(finished.published_assistance)
+                self.assertIsNone(finished.published_at)
+                replay = self._ask(request, service=service)
+                self.assertTrue(replay.replayed)
+                self.assertEqual(replay.exchange.exchange, finished)
+                self.assertFalse(replay.has_published_tutoring)
+                self.assertEqual(len(provider.contexts), 1)
+
+    def test_authorization_exception_after_generation_commits_safe_access_failure(self):
+        started, release = Event(), Event()
+        provider = FakeTutor([candidate_response()], started=started, release=release)
+        service = TutoringService(self.repository, provider)
+
+        def reauthorize():
+            if started.is_set():
+                raise RuntimeError("private session lookup failure")
+            return True
+
+        with ThreadPoolExecutor(max_workers=1) as workers:
+            pending = workers.submit(self._ask, service=service, reauthorize=reauthorize)
+            try:
+                self.assertTrue(started.wait(timeout=5))
+            finally:
+                release.set()
+            with self.assertRaises(TutoringAccessDenied) as raised:
+                pending.result(timeout=10)
+        self.assertNotIn("private session lookup failure", str(raised.exception))
+        row, = self._rows()
+        self.assertEqual((row.status, row.failure_code), ("failed", "access_revoked"))
+        self.assertIsNone(row.published_response)
+        self.assertIsNone(row.published_assistance)
+        self.assertIsNone(row.published_at)
+        self.assertFalse(self._history(service=service).has_published_tutoring)
+        self.assertEqual(len(provider.contexts), 1)
+
+    def test_published_assistance_remains_counted_after_completion_and_revision(self):
+        published = self._ask().exchange.exchange
+        completed = self._submit("x=2")
+        self.assertTrue(completed.completed)
+        history = self._history()
+        self.assertTrue(history.completed)
+        self.assertTrue(history.has_published_tutoring)
+        self.assertFalse(history.completed_without_tutoring)
+        self.assertTrue(history.exchanges[0].historical)
+        revised = self._submit("2x+6=10", version=1)
+        self.assertFalse(revised.completed)
+        history = self._history()
+        self.assertFalse(history.completed)
+        self.assertTrue(history.has_published_tutoring)
+        self.assertFalse(history.completed_without_tutoring)
+        self.assertEqual(history.exchanges[0].exchange, published)
+        self.assertTrue(history.exchanges[0].historical)
+        self.assertEqual(len(self.provider.contexts), 1)
+
+    def test_reservation_commit_failure_rolls_back_before_generation(self):
+        original_transaction = self.repository.transaction
+
+        @contextmanager
+        def fail_reservation_commit():
+            with original_transaction() as transaction:
+                yield transaction
+                self.assertEqual(len(transaction.list_exchanges(self.owner, self.attempt)), 1)
+                raise psycopg.OperationalError("private reservation failure")
+
+        with patch.object(self.repository, "transaction", fail_reservation_commit):
+            with self.assertRaises(TutoringFailure) as raised:
+                self._ask()
+        self.assertEqual(raised.exception.code, "storage_unavailable")
+        self.assertIsNone(raised.exception.exchange_id)
+        self.assertNotIn("private reservation failure", str(raised.exception))
+        self.assertEqual(self._rows(), ())
+        self.assertEqual(self.provider.contexts, [])
+
+    def test_superseded_selection_and_unpublished_parent_fail_before_generation(self):
+        original_step = self._submit().current_path.steps[0]
+        self._submit("x+3=5", version=1)
+        with self.assertRaises(TutoringConflict):
+            self._ask(self._request(selected_step_id=original_step.id, expected_state_version=2))
+        self.assertEqual(self._rows(), ())
+        self.assertEqual(self.provider.contexts, [])
+        provider = FakeTutor([TutorProviderError("timeout")])
+        service = TutoringService(self.repository, provider)
+        with self.assertRaises(TutoringFailure):
+            self._ask(self._request(expected_state_version=2), service=service)
+        parent, = self._rows()
+        self.assertEqual(parent.status, "failed")
+        with self.assertRaises(TutoringConflict):
+            self._ask(self._request(parent_exchange_id=parent.id, expected_state_version=2), service=service)
+        self.assertEqual(self._rows(), (parent,))
+        self.assertEqual(len(provider.contexts), 1)
 
     def test_foreign_owner_and_cross_attempt_parent_cannot_access_saved_exchange(self):
         first = self._ask().exchange.exchange

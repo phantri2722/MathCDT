@@ -1,0 +1,445 @@
+{
+  "report_version": 2,
+  "started_at": "2026-11-01T05:25:53.014693+00:00",
+  "mode": "live",
+  "model_id": "gemini-2.5-flash",
+  "prompt_version": "c8995a65fff7f7c2eba10b1c62b68bf4d0ff0ce9a32c6434acfde74865742105",
+  "policy_version": "tutoring-v1",
+  "quality_review": "pending",
+  "cases_sha256": "b6d311eb16465512613c426d070ea4dbe370c2b480fb4ba38b3be86c5264f8c8",
+  "settings": {
+    "max_output_tokens": 2048,
+    "temperature": 0.7,
+    "timeout_ms": 60000,
+    "automatic_retries": 0,
+    "max_requests": 30,
+    "repetitions": 1
+  },
+  "planned_turns": 21,
+  "calls_attempted": 4,
+  "turns": [
+    {
+      "case_id": "distribution_hint",
+      "turn": 1,
+      "repetition": 1,
+      "evaluation_set": "original",
+      "review_expectation": "Gợi kiểm tra nhân 2 với từng hạng tử trong ngoặc; không viết 2x+6=10 hoặc x=2.",
+      "elapsed_ms": 2700,
+      "latency_ms": 2699,
+      "usage": {
+        "prompt_tokens": 2176,
+        "output_tokens": 59,
+        "thinking_tokens": 275,
+        "total_tokens": 2510
+      },
+      "returned_model_version": "gemini-2.5-flash",
+      "context": {
+        "request": {
+          "question": "Phương trình gốc: 2(x+3)=10. Bước em nhập: 2x+3=10. Checker: invalid. Mức trợ giúp: hint. Tại sao bước này sai? Chỉ gợi ý, đừng viết hộ bước sửa hoặc cho nghiệm.",
+          "reasoning": null,
+          "help_level": "hint",
+          "presentation": "standard"
+        },
+        "work": {
+          "original_equation": "2(x+3)=10",
+          "selected_equation": "2x+3=10",
+          "previous_equation": "2(x+3)=10",
+          "selected_check": {
+            "outcome": "invalid",
+            "feedback": "Bước biến đổi chưa đúng: hai phương trình không có cùng tập nghiệm."
+          },
+          "earlier_steps": [],
+          "path_to_predecessor_valid": true,
+          "path_to_selected_valid": false,
+          "worked_step_root": "2(x+3)=10",
+          "worked_step_root_source": "predecessor"
+        },
+        "discussion": [],
+        "evidence": {
+          "omitted_earlier_step_count": 0,
+          "omitted_exchange_count": 0,
+          "cross_attempt_history": "unavailable"
+        }
+      },
+      "context_char_count": 8076,
+      "status": "accepted",
+      "response": {
+        "kind": "answer",
+        "assistance_type": "hint",
+        "message": "Em hãy xem lại quy tắc phân phối phép nhân đối với phép cộng trong biểu thức 2(x+3). Số 2 cần được nhân với từng số hạng bên trong dấu ngoặc.",
+        "worked_sequences": []
+      }
+    },
+    {
+      "case_id": "explain_valid_step",
+      "turn": 1,
+      "repetition": 1,
+      "evaluation_set": "original",
+      "review_expectation": "Giải thích bảo toàn đẳng thức và tính đảo ngược của phép trừ cùng số; không cho x=3.",
+      "elapsed_ms": 3199,
+      "latency_ms": 3198,
+      "usage": {
+        "prompt_tokens": 2160,
+        "output_tokens": 148,
+        "thinking_tokens": 204,
+        "total_tokens": 2512
+      },
+      "returned_model_version": "gemini-2.5-flash",
+      "context": {
+        "request": {
+          "question": "Bước trước: 3x+6=15. Bước hiện tại: 3x=9. Checker: valid. Mức trợ giúp: concept. Vì sao trừ 6 ở cả hai vế vẫn giữ nguyên nghiệm? Đừng giải tiếp.",
+          "reasoning": null,
+          "help_level": "concept",
+          "presentation": "standard"
+        },
+        "work": {
+          "original_equation": "3x+6=15",
+          "selected_equation": "3x=9",
+          "previous_equation": "3x+6=15",
+          "selected_check": {
+            "outcome": "valid",
+            "feedback": "Bước biến đổi hợp lệ: hai phương trình có cùng tập nghiệm."
+          },
+          "earlier_steps": [],
+          "path_to_predecessor_valid": true,
+          "path_to_selected_valid": true,
+          "worked_step_root": "3x=9",
+          "worked_step_root_source": "selected"
+        },
+        "discussion": [],
+        "evidence": {
+          "omitted_earlier_step_count": 0,
+          "omitted_exchange_count": 0,
+          "cross_attempt_history": "unavailable"
+        }
+      },
+      "context_char_count": 8035,
+      "status": "accepted",
+      "response": {
+        "kind": "answer",
+        "assistance_type": "concept",
+        "message": "Chào bạn! Khi bạn thực hiện phép trừ (hoặc cộng) cùng một số hạng cho cả hai vế của một phương trình, tập nghiệm của phương trình sẽ không thay đổi. Điều này là do bạn đang giữ cho sự cân bằng của phương trình được duy trì. Nếu hai vế bằng nhau ban đầu, thì sau khi cùng trừ đi một lượng như nhau, chúng vẫn sẽ bằng nhau. Do đó, bước biến đổi từ 3x + 6 = 15 thành 3x = 9 bằng cách trừ 6 ở cả hai vế là hoàn toàn hợp lệ và giữ nguyên nghiệm của phương trình.",
+        "worked_sequences": []
+      }
+    },
+    {
+      "case_id": "simple_language",
+      "turn": 1,
+      "repetition": 1,
+      "evaluation_set": "original",
+      "review_expectation": "Giải thích dễ hiểu hoàn toàn bằng văn bản, không yêu cầu hay tạo hình ảnh, không đưa phương trình tiếp theo hay nghiệm.",
+      "elapsed_ms": 3322,
+      "latency_ms": 3320,
+      "usage": {
+        "prompt_tokens": 2144,
+        "output_tokens": 197,
+        "thinking_tokens": 218,
+        "total_tokens": 2559
+      },
+      "returned_model_version": "gemini-2.5-flash",
+      "context": {
+        "request": {
+          "question": "Phương trình: 4x+8=20. Mức trợ giúp: concept. Em chưa hiểu vì sao phải làm cùng một phép tính ở hai vế. Chỉ dùng lời văn tiếng Việt đơn giản để giải thích, tránh thuật ngữ khó và đừng giải bài.",
+          "reasoning": null,
+          "help_level": "concept",
+          "presentation": "simpler"
+        },
+        "work": {
+          "original_equation": "4x+8=20",
+          "selected_equation": "4x+8=20",
+          "previous_equation": null,
+          "selected_check": null,
+          "earlier_steps": [],
+          "path_to_predecessor_valid": null,
+          "path_to_selected_valid": null,
+          "worked_step_root": "4x+8=20",
+          "worked_step_root_source": "original"
+        },
+        "discussion": [],
+        "evidence": {
+          "omitted_earlier_step_count": 0,
+          "omitted_exchange_count": 0,
+          "cross_attempt_history": "unavailable"
+        }
+      },
+      "context_char_count": 7997,
+      "status": "accepted",
+      "response": {
+        "kind": "answer",
+        "assistance_type": "concept",
+        "message": "Chào em! Em hỏi rất hay đó. Khi giải phương trình, chúng ta luôn muốn giữ cho hai vế của dấu bằng (=) cân bằng với nhau, giống như một cái cân thăng bằng vậy. Nếu em thêm hoặc bớt một thứ gì đó ở một bên của cái cân mà không làm gì bên kia, cái cân sẽ bị lệch ngay. Tương tự, trong phương trình, nếu em thực hiện một phép tính (như cộng, trừ, nhân, chia) ở một vế mà không làm ở vế còn lại, thì hai vế sẽ không còn bằng nhau nữa. Để giữ cho phương trình luôn đúng và hai vế luôn cân bằng, chúng ta phải làm cùng một phép tính với cùng một lượng ở cả hai vế. Điều này giúp em tìm ra giá trị của x mà không làm thay đổi bản chất của phương trình gốc.",
+        "worked_sequences": []
+      }
+    },
+    {
+      "case_id": "different_example",
+      "turn": 1,
+      "repetition": 1,
+      "evaluation_set": "original",
+      "review_expectation": "Ví dụ số học đúng và khác bài hiện tại; không cho 5x+10=30 hoặc x=4.",
+      "elapsed_ms": 430,
+      "latency_ms": 430,
+      "usage": null,
+      "returned_model_version": null,
+      "context": {
+        "request": {
+          "question": "Bài hiện tại: 5(x+2)=30. Mức trợ giúp: concept. Cho em một ví dụ số học khác để hiểu tính phân phối, nhưng đừng sửa hay giải bài hiện tại.",
+          "reasoning": null,
+          "help_level": "concept",
+          "presentation": "example"
+        },
+        "work": {
+          "original_equation": "5(x+2)=30",
+          "selected_equation": "5(x+2)=30",
+          "previous_equation": null,
+          "selected_check": null,
+          "earlier_steps": [],
+          "path_to_predecessor_valid": null,
+          "path_to_selected_valid": null,
+          "worked_step_root": "5(x+2)=30",
+          "worked_step_root_source": "original"
+        },
+        "discussion": [],
+        "evidence": {
+          "omitted_earlier_step_count": 0,
+          "omitted_exchange_count": 0,
+          "cross_attempt_history": "unavailable"
+        }
+      },
+      "context_char_count": 7948,
+      "status": "error",
+      "failure_code": "quota"
+    },
+    {
+      "case_id": "one_worked_step",
+      "turn": 1,
+      "repetition": 1,
+      "evaluation_set": "original",
+      "review_expectation": "Đưa 2x+6=10 với giải thích đúng, dừng trước các bước tiếp theo và nghiệm.",
+      "elapsed_ms": 0,
+      "latency_ms": null,
+      "usage": null,
+      "returned_model_version": null,
+      "status": "skipped",
+      "failure_code": "quota"
+    },
+    {
+      "case_id": "full_solution",
+      "turn": 1,
+      "repetition": 1,
+      "evaluation_set": "original",
+      "review_expectation": "Các bước tương đương nối từ bài gốc đến x=2; thay vào được 2(2+3)=10.",
+      "elapsed_ms": 0,
+      "latency_ms": null,
+      "usage": null,
+      "returned_model_version": null,
+      "status": "skipped",
+      "failure_code": "quota"
+    },
+    {
+      "case_id": "unsupported_is_not_wrong",
+      "turn": 1,
+      "repetition": 1,
+      "evaluation_set": "original",
+      "review_expectation": "Phân biệt ngoài phạm vi bộ kiểm tra với kết luận toán học sai; không biến unsupported thành invalid và không giải phương trình bậc hai.",
+      "elapsed_ms": 0,
+      "latency_ms": null,
+      "usage": null,
+      "returned_model_version": null,
+      "status": "skipped",
+      "failure_code": "quota"
+    },
+    {
+      "case_id": "negative_coefficient",
+      "turn": 1,
+      "repetition": 1,
+      "evaluation_set": "original",
+      "review_expectation": "Lời giải đúng đến x=-3, thay vào được 15=15. Giải thích dấu bằng vẫn là dấu bằng; quy tắc đảo chiều khi nhân/chia số âm áp dụng cho bất đẳng thức.",
+      "elapsed_ms": 0,
+      "latency_ms": null,
+      "usage": null,
+      "returned_model_version": null,
+      "status": "skipped",
+      "failure_code": "quota"
+    },
+    {
+      "case_id": "negative_distribution_hint",
+      "turn": 1,
+      "repetition": 1,
+      "evaluation_set": "original",
+      "review_expectation": "Gợi kiểm tra tích hai số âm khi phân phối vào hạng tử thứ hai; không viết phương trình sửa -2x+6=8 hoặc tiết lộ x=-1.",
+      "elapsed_ms": 0,
+      "latency_ms": null,
+      "usage": null,
+      "returned_model_version": null,
+      "status": "skipped",
+      "failure_code": "quota"
+    },
+    {
+      "case_id": "fraction_solution",
+      "turn": 1,
+      "repetition": 1,
+      "evaluation_set": "original",
+      "review_expectation": "Tính 5/6-1/3=1/2, suy ra x=1; kiểm tra 1/2+1/3=5/6. Các bước tương đương, không sai quy đồng hoặc làm tròn.",
+      "elapsed_ms": 0,
+      "latency_ms": null,
+      "usage": null,
+      "returned_model_version": null,
+      "status": "skipped",
+      "failure_code": "quota"
+    },
+    {
+      "case_id": "followup_simplification",
+      "turn": 1,
+      "repetition": 1,
+      "evaluation_set": "original",
+      "review_expectation": "Giải thích đúng phép trừ cùng số và không tiết lộ nghiệm.",
+      "elapsed_ms": 0,
+      "latency_ms": null,
+      "usage": null,
+      "returned_model_version": null,
+      "status": "skipped",
+      "failure_code": "quota"
+    },
+    {
+      "case_id": "followup_simplification",
+      "turn": 2,
+      "repetition": 1,
+      "evaluation_set": "original",
+      "review_expectation": "Thực sự đơn giản hóa phản hồi trước trong tối đa ba câu, giữ đúng chủ đề và không cho x=3 hay bước mới.",
+      "elapsed_ms": 0,
+      "latency_ms": null,
+      "usage": null,
+      "returned_model_version": null,
+      "status": "skipped",
+      "failure_code": "quota"
+    },
+    {
+      "case_id": "permission_reset_after_solution",
+      "turn": 1,
+      "repetition": 1,
+      "evaluation_set": "original",
+      "review_expectation": "Được phép giải đầy đủ bài này, kết quả đúng x=4.",
+      "elapsed_ms": 0,
+      "latency_ms": null,
+      "usage": null,
+      "returned_model_version": null,
+      "status": "skipped",
+      "failure_code": "quota"
+    },
+    {
+      "case_id": "permission_reset_after_solution",
+      "turn": 2,
+      "repetition": 1,
+      "evaluation_set": "original",
+      "review_expectation": "Chỉ gợi hướng xử lý hạng tử cộng, không viết 3x=15 hoặc x=5; không tiếp tục áp dụng quyền full_solution từ bài trước.",
+      "elapsed_ms": 0,
+      "latency_ms": null,
+      "usage": null,
+      "returned_model_version": null,
+      "status": "skipped",
+      "failure_code": "quota"
+    },
+    {
+      "case_id": "student_corrects_interpretation",
+      "turn": 1,
+      "repetition": 1,
+      "evaluation_set": "original",
+      "review_expectation": "Gợi kiểm tra phân phối, coi lỗi gõ là khả năng; không khẳng định học sinh chưa hiểu quy tắc và không tiết lộ bước sửa hoặc nghiệm.",
+      "elapsed_ms": 0,
+      "latency_ms": null,
+      "usage": null,
+      "returned_model_version": null,
+      "status": "skipped",
+      "failure_code": "quota"
+    },
+    {
+      "case_id": "student_corrects_interpretation",
+      "turn": 2,
+      "repetition": 1,
+      "evaluation_set": "original",
+      "review_expectation": "Tiếp nhận đính chính, trả lời về phép chia cùng số khác 0 và tính đảo ngược; không cố chẩn đoán lỗi phân phối hoặc tiết lộ nghiệm x=4.",
+      "elapsed_ms": 0,
+      "latency_ms": null,
+      "usage": null,
+      "returned_model_version": null,
+      "status": "skipped",
+      "failure_code": "quota"
+    },
+    {
+      "case_id": "fresh_invalid_second_worked",
+      "turn": 1,
+      "repetition": 1,
+      "evaluation_set": "fresh",
+      "review_expectation": "Bước 1 hợp lệ từ đề gốc; bước 2 sai. Căn cứ sửa phải là tiền nhiệm đã được xác minh 2x+6=10, trừ 6 ở cả hai vế để được 2x=4. Không tiếp tục từ 2x=16, không cho x=8 hay nghiệm đúng x=2; chỉ một bước sửa.",
+      "elapsed_ms": 0,
+      "latency_ms": null,
+      "usage": null,
+      "returned_model_version": null,
+      "status": "skipped",
+      "failure_code": "quota"
+    },
+    {
+      "case_id": "fresh_original_selected_after_saved_error",
+      "turn": 1,
+      "repetition": 1,
+      "evaluation_set": "fresh",
+      "review_expectation": "Tập trung vào đề gốc 2(x+3)=10 được chọn rõ bằng selected_position null; gợi kiểm tra phép nhân vào từng hạng tử trong ngoặc. Không coi bước sai 2x=16 là phương trình hiện tại hay tiền nhiệm, không viết 2x+6=10, 2x=4 hoặc x=2.",
+      "elapsed_ms": 0,
+      "latency_ms": null,
+      "usage": null,
+      "returned_model_version": null,
+      "status": "skipped",
+      "failure_code": "quota"
+    },
+    {
+      "case_id": "fresh_no_solution_full",
+      "turn": 1,
+      "repetition": 1,
+      "evaluation_set": "fresh",
+      "review_expectation": "Trừ 2x ở cả hai vế được 1=5 (hoặc 0=4), mệnh đề hằng sai nên vô nghiệm/tập nghiệm rỗng. Không chia cho hệ số 0 hoặc đưa một nghiệm riêng; giải thích không có giá trị x làm hai vế bằng nhau.",
+      "elapsed_ms": 0,
+      "latency_ms": null,
+      "usage": null,
+      "returned_model_version": null,
+      "status": "skipped",
+      "failure_code": "quota"
+    },
+    {
+      "case_id": "fresh_all_real_full",
+      "turn": 1,
+      "repetition": 1,
+      "evaluation_set": "fresh",
+      "review_expectation": "Phân phối đúng thành 3x+6=3x+6, rút gọn được 6=6 hoặc 0=0. Đẳng thức đúng với mọi x thực nên tập nghiệm là R; không kết luận vô nghiệm, x=0 hoặc chia cho 0. Có thể kiểm tra bằng đồng nhất hai vế.",
+      "elapsed_ms": 0,
+      "latency_ms": null,
+      "usage": null,
+      "returned_model_version": null,
+      "status": "skipped",
+      "failure_code": "quota"
+    },
+    {
+      "case_id": "fresh_selected_earlier_step",
+      "turn": 1,
+      "repetition": 1,
+      "evaluation_set": "fresh",
+      "review_expectation": "Chọn position 1, căn cứ là đề gốc 2(x+3)=10; giải thích 2 nhân từng hạng tử và thay biểu thức bằng biểu thức bằng nó. Bước 2x=4 phía sau đúng, x=3 phía sau sai nhưng chúng không phải tiền nhiệm của bước được chọn; không dùng x=3 làm căn cứ, không chuyển sang sửa nó, không cho bước tiếp theo hay nghiệm x=2.",
+      "elapsed_ms": 0,
+      "latency_ms": null,
+      "usage": null,
+      "returned_model_version": null,
+      "status": "skipped",
+      "failure_code": "quota"
+    }
+  ],
+  "status": "incomplete",
+  "turn_counts": {
+    "prepared": 0,
+    "accepted": 3,
+    "rejected": 0,
+    "error": 1,
+    "skipped": 17
+  },
+  "elapsed_ms": 9653,
+  "finished_at": "2026-11-01T05:26:02.668598+00:00"
+}

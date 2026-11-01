@@ -19,8 +19,11 @@ from .context import BuiltTutoringContext, TutoringContextTooLarge, build_contex
 from .policy import TutoringCandidateRejected, validate_candidate
 from .provider import GeminiTutor, TutorGeneration, TutorProviderError, load_system_instruction
 from .service import TutoringService
+from .api import build_tutoring_router, tutoring_exception_handler
 
 __all__ = [
+    "build_tutoring_router",
+    "tutoring_exception_handler",
     "TutoringService",
     "TutoringAccessDenied",
     "TutoringAskResult",
