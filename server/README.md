@@ -82,3 +82,43 @@ python -m unittest discover -s tests/integration -v
 
 The suite refuses to reset any database not named `mathcdt_test`, then rebuilds
 that database's `public` schema from the migration before testing it.
+
+## Application factory and tutoring
+
+`server.src.app.create_app(database_url, session_resolver)` registers the four
+practice operations and three tutoring operations. The caller supplies a real
+`VerifiedSessionResolver`; this factory does not implement login or bypass
+session verification. Existing two-argument callers remain supported. Tests
+can inject a deterministic provider through the keyword `tutor_provider`.
+
+Tutoring routes are:
+
+- `POST /practice/attempts/{attempt_id}/tutoring/exchanges`
+- `GET /practice/attempts/{attempt_id}/tutoring/exchanges/{exchange_id}`
+- `GET /practice/attempts/{attempt_id}/tutoring/exchanges`
+
+Without injection, the factory uses the shared prompt and `gemini-2.5-flash`
+adapter. Creating the app makes no model request and creates no SDK client.
+Live generation reads `GEMINI_API_KEY` from the process environment; the factory
+does not load `.env` itself. A missing/blank key returns 503 with
+`provider_configuration` before reserving a new exchange. Ordinary practice,
+saved tutor history, and saved request replay remain available without a key.
+There is no automatic retry or model fallback.
+
+Tutoring storage requires migrations 001 and 002, applied in order and only
+once. On the dedicated test database, after migration 001:
+
+```powershell
+Get-Content server/migrations/002_create_tutoring_exchanges.sql -Raw |
+    docker compose exec -T postgres-test psql -U mathcdt_test -d mathcdt_test -v ON_ERROR_STOP=1
+```
+
+The integration suites apply missing tutoring migrations to `mathcdt_test`;
+the application factory does not migrate a database automatically. No
+development migration is implied by running tests or creating the app.
+
+Tutor business/database errors use sanitized responses. All `/practice`
+responses, including tutor validation/authentication errors, carry
+`Cache-Control: no-store`. See the [tutoring contract](../docs/tutoring/implementation-contract.md)
+for request bodies, replay status codes and history behavior. The wiring has
+offline factory/router tests; full database-backed HTTP workflows are Task 016.
