@@ -56,6 +56,8 @@ class TutoringRepositoryTests(unittest.TestCase):
             ]:
                 if connection.execute("select to_regclass(%s)", (f"public.{table}",)).fetchone()[0] is None:
                     connection.execute((ROOT / "server/migrations" / filename).read_text(encoding="utf-8"))
+            if connection.execute("select 1 from information_schema.columns where table_schema='public' and table_name='accounts' and column_name='email'").fetchone() is None:
+                connection.execute((ROOT / "server/migrations/002_add_account_credentials.sql").read_text(encoding="utf-8"))
 
     def setUp(self):
         self.repository = TutoringRepository(self.database_url)
@@ -66,7 +68,7 @@ class TutoringRepositoryTests(unittest.TestCase):
         self.addCleanup(self._cleanup)
         with psycopg.connect(self.database_url, connect_timeout=5) as connection:
             self.owners = [
-                connection.execute("insert into accounts default values returning id").fetchone()[0]
+                connection.execute("insert into accounts (email,password_hash) values (gen_random_uuid()::text || '@example.test','test-hash') returning id").fetchone()[0]
                 for _ in range(2)
             ]
             self.exercise_id = connection.execute(

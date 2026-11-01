@@ -13,10 +13,7 @@ from tests.integration.test_tutoring_repository import _test_database_url
 
 
 ROOT = Path(__file__).resolve().parents[2]
-MIGRATIONS = [
-    ROOT / "server/migrations/001_create_practice_schema.sql",
-    ROOT / "server/migrations/002_create_tutoring_exchanges.sql",
-]
+MIGRATIONS = sorted((ROOT / "server/migrations").glob("*.sql"))
 TABLES = [
     "accounts", "exercises", "practice_attempts", "practice_checks",
     "practice_steps", "tutoring_exchanges",
@@ -58,7 +55,7 @@ class TutoringSchemaTests(unittest.TestCase):
         self.connection.autocommit = False
         self.addCleanup(self.connection.rollback)
         self.now = datetime.now(timezone.utc)
-        owners = [self.connection.execute("insert into accounts default values returning id").fetchone()[0] for _ in range(2)]
+        owners = [self.connection.execute("insert into accounts (email,password_hash) values (gen_random_uuid()::text || '@example.test','test-hash') returning id").fetchone()[0] for _ in range(2)]
         exercise = self.connection.execute(
             "insert into exercises(exercise_key,equation_text) values (%s,'2(x+3)=10') returning id",
             (str(uuid4()),),
@@ -305,7 +302,7 @@ class TutoringSchemaTests(unittest.TestCase):
             connection.execute(MIGRATIONS[0].read_text(encoding="utf-8"))
             connection.execute("create table tutoring_exchanges (id integer)")
             with self.assertRaises(psycopg.errors.DuplicateTable):
-                connection.execute(MIGRATIONS[1].read_text(encoding="utf-8"))
+                connection.execute((ROOT / "server/migrations/002_create_tutoring_exchanges.sql").read_text(encoding="utf-8"))
             connection.execute("rollback")
             self.assertEqual(connection.execute(
                 "select count(*) from pg_constraint where conrelid='practice_checks'::regclass "

@@ -13,6 +13,7 @@ EXPECTED_TABLES = [
     "practice_attempts",
     "practice_checks",
     "practice_steps",
+    "tutoring_exchanges",
 ]
 
 
@@ -65,7 +66,7 @@ class PracticeSchemaTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0, result.stdout)
         self.assertIn(constraint, result.stderr)
 
-    def test_migration_creates_exactly_five_tables(self) -> None:
+    def test_migrations_create_exactly_six_tables(self) -> None:
         result = self._psql(
             "select tablename from pg_tables "
             "where schemaname = 'public' order by tablename;"

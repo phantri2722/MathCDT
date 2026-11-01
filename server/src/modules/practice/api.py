@@ -50,14 +50,6 @@ class SubmitStepRequest(RequestModel):
     expected_state_version: StateVersion
 
 
-<<<<<<< HEAD
-=======
-class CreateCheckRequest(RequestModel):
-    step_id: PositiveId
-    expected_state_version: StateVersion
-
-
->>>>>>> feat/dev-server
 class StepResponse(BaseModel):
     id: str
     position: int
@@ -167,28 +159,6 @@ def build_practice_router(
             )
         )
 
-<<<<<<< HEAD
-=======
-    @router.post(
-        "/attempts/{attempt_id}/checks",
-        response_model=AttemptResponse,
-        status_code=201,
-    )
-    def create_check(
-        attempt_id: PositiveId,
-        request: CreateCheckRequest,
-        owner_id: Annotated[int, Depends(write_account)],
-    ) -> AttemptResponse:
-        return _attempt_response(
-            service.retry_check(
-                owner_id,
-                int(attempt_id),
-                int(request.step_id),
-                int(request.expected_state_version),
-            )
-        )
-
->>>>>>> feat/dev-server
     @router.get("/attempts/{attempt_id}", response_model=AttemptResponse)
     def resume_attempt(
         attempt_id: PositiveId,

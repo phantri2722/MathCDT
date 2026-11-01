@@ -14,7 +14,7 @@ an exercise receives `false` for both progress fields.
 ## List saved attempts
 
 `GET /attempts` returns only the verified account's attempts, most recently
-updated first. Each summary contains `attempt_id`, `exercise_id`, the copied
+updated first. Each summary contains `id`, `exercise_id`, the copied
 `original_equation`, `state_version`, and `completed`. An account with no
 attempts receives an empty list.
 

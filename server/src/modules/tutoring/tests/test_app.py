@@ -42,13 +42,16 @@ class TutoringAppTests(unittest.TestCase):
         transaction.load_ancestor_exchanges.return_value = ()
         return repository, transaction
 
-    def test_old_factory_signature_registers_practice_and_tutor_without_sdk_access(self):
+    def test_factory_registers_all_modules_without_duplicates_or_sdk_access(self):
         with patch.dict("os.environ", {"GEMINI_API_KEY": "offline-key"}), \
              patch("server.src.modules.tutoring.provider.genai.Client") as sdk:
-            app = create_app("unused", self.resolver)
+            app = create_app("unused", b"k" * 32, self.resolver)
             schema = self.client(app).get("/openapi.json").json()
         sdk.assert_not_called()
+        operations = [(route.path, method) for route in app.routes for method in getattr(route, "methods", ())]
+        self.assertEqual(len(operations), len(set(operations)))
         paths = schema["paths"]
+        self.assertIn("/auth/login", paths)
         self.assertIn("/attempts", paths)
         self.assertIn("/attempts/{attempt_id}", paths)
         self.assertIn("/attempts/{attempt_id}/steps", paths)
@@ -70,7 +73,7 @@ class TutoringAppTests(unittest.TestCase):
         transaction.list_exchanges.return_value = (published,)
         with patch("server.src.app.main.TutoringRepository", return_value=repository), \
              patch("server.src.modules.tutoring.provider.genai.Client") as sdk:
-            client = self.client(create_app("unused", self.resolver, tutor_provider=provider))
+            client = self.client(create_app("unused", b"k" * 32, self.resolver, tutor_provider=provider))
             result = client.post(BASE, json=self.body)
         sdk.assert_not_called()
         self.assertEqual(result.status_code, 201)
@@ -88,7 +91,7 @@ class TutoringAppTests(unittest.TestCase):
              patch("server.src.app.main.TutoringRepository", return_value=repository), \
              patch("server.src.app.main.PracticeService", return_value=practice), \
              patch("server.src.modules.tutoring.provider.genai.Client") as sdk:
-            client = self.client(create_app("unused", self.resolver))
+            client = self.client(create_app("unused", b"k" * 32, self.resolver))
             result = client.post(BASE, json=self.body)
             self.assertEqual(result.status_code, 503)
             self.assertEqual(result.json()["detail"]["code"], "provider_configuration")
@@ -102,7 +105,7 @@ class TutoringAppTests(unittest.TestCase):
 
     def test_application_middleware_covers_success_auth_validation_and_not_found(self):
         with patch("server.src.app.main.TutoringService", return_value=ServiceDouble(self.resolver)):
-            client = self.client(create_app("unused", self.resolver, tutor_provider=FakeTutor([])))
+            client = self.client(create_app("unused", b"k" * 32, self.resolver, tutor_provider=FakeTutor([])))
         responses = [client.get(BASE), client.post(BASE, json=self.body),
                      client.post(BASE, json={**self.body, "owner_id": "8"}),
                      client.get(BASE.replace("/34/", "/0/")), client.get("/practice/not-a-route")]
@@ -112,7 +115,7 @@ class TutoringAppTests(unittest.TestCase):
         self.assertTrue(all(r.headers["Cache-Control"] == "no-store" for r in responses))
 
     def test_global_tutor_handlers_sanitize_domain_errors_outside_router_wrapper(self):
-        app = create_app("unused", self.resolver, tutor_provider=FakeTutor([]))
+        app = create_app("unused", b"k" * 32, self.resolver, tutor_provider=FakeTutor([]))
 
         def endpoint(error):
             def fail():
@@ -137,7 +140,7 @@ class TutoringAppTests(unittest.TestCase):
             self.assertEqual(result.headers["Cache-Control"], "no-store")
 
     def test_database_handler_uses_safe_tutor_error_and_preserves_practice_behavior(self):
-        app = create_app("unused", self.resolver, tutor_provider=FakeTutor([]))
+        app = create_app("unused", b"k" * 32, self.resolver, tutor_provider=FakeTutor([]))
 
         def fail():
             raise psycopg.OperationalError("private connection string")

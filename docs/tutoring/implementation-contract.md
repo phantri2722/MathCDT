@@ -44,14 +44,17 @@ existing middleware for all nested practice responses, including framework
 service/session doubles. Task 016 adds sixteen PostgreSQL-backed HTTP tests
 through the registered application, service and finite fake provider.
 
-`create_app(database_url, session_resolver, tutor_provider=None)` keeps its
-existing two positional arguments. With no injected provider, it constructs
+`create_app(database_url, secret_key, session_resolver=None, *, tutor_provider=None)`
+registers accounts, practice and tutoring with one shared session resolver.
+The secret contains at least 32 bytes; by default the resolver verifies signed
+account sessions. Tests can inject a resolver. With no injected provider, it constructs
 `GeminiTutor(load_system_instruction())`, which creates no SDK client or model
 request at startup. The adapter reads the process `GEMINI_API_KEY` during
 configuration preflight/generation; the factory does not load `.env`. Missing
 configuration returns a safe 503 before reservation and does not disable
 practice, history or saved replay. Tests may inject `FakeTutor` through the
-keyword argument; there is no automatic fallback or login implementation.
+keyword argument; there is no automatic model fallback. Account login is
+provided by the accounts router.
 
 The factory registers generic handlers for tutoring access, not-found,
 conflict, oversized-context and workflow failures. They share the router's

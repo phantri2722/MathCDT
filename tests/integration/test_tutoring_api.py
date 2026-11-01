@@ -56,7 +56,7 @@ class TutoringApiTests(TutoringDatabaseFixture, unittest.TestCase):
         return f"/practice/attempts/{self.attempt}/tutoring/exchanges"
 
     def client(self, provider, *, token="owner-session-secret"):
-        client = TestClient(create_app(self.database_url, self.resolver, tutor_provider=provider))
+        client = TestClient(create_app(self.database_url, b"k" * 32, self.resolver, tutor_provider=provider))
         self.addCleanup(client.close)
         client.cookies.set("mathcdt_session", token)
         client.headers["X-CSRF-Token"] = "csrf-secret"
@@ -72,7 +72,7 @@ class TutoringApiTests(TutoringDatabaseFixture, unittest.TestCase):
             "position": position, "equation_text": equation,
             "client_submission_key": str(uuid4()), "expected_state_version": version,
         })
-        self.assertEqual(result.status_code, 200, result.text)
+        self.assertEqual(result.status_code, 201, result.text)
         return result.json()
 
     def create_attempt(self, client):
@@ -80,7 +80,7 @@ class TutoringApiTests(TutoringDatabaseFixture, unittest.TestCase):
             "exercise_id": str(self.exercise_id), "client_attempt_key": str(uuid4()),
         })
         self.assertEqual(result.status_code, 201, result.text)
-        attempt = int(result.json()["attempt_id"])
+        attempt = int(result.json()["id"])
         self.attempts.append(attempt)
         return attempt
 

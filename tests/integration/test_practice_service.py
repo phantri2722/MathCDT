@@ -644,7 +644,7 @@ class PracticeServiceTests(unittest.TestCase):
         self.assertEqual(attempt["steps"], [])
 
         entered = self.client.post(
-            f"/attempts/{attempt['attempt_id']}/steps",
+            f"/attempts/{attempt['id']}/steps",
             headers=self._api_headers(),
             json={
                 "position": 1,
@@ -661,7 +661,7 @@ class PracticeServiceTests(unittest.TestCase):
         self.assertIsInstance(saved["steps"][0]["id"], str)
 
         resumed = self.client.get(
-            f"/attempts/{attempt['attempt_id']}",
+            f"/attempts/{attempt['id']}",
             headers=self._api_headers(write=False),
         )
         self.assertEqual(resumed.status_code, 200, resumed.text)
@@ -780,7 +780,7 @@ class PracticeServiceTests(unittest.TestCase):
             },
         )
         overlong_equation = self.client.post(
-            "/practice/attempts/1/steps",
+            "/attempts/1/steps",
             headers=self._api_headers(),
             json={
                 "position": 1,

@@ -34,15 +34,16 @@ def create_app(
     secret_key: bytes,
     session_resolver: VerifiedSessionResolver | None = None,
     base_url: str = "http://127.0.0.1:8000",
+    *,
+    tutor_provider: GeminiTutor | None = None,
 ) -> FastAPI:
     app = FastAPI(title="MathCDT API")
     accounts = AccountService(database_url, secret_key, base_url)
     resolver = session_resolver or SignedSessionResolver(accounts)
     service = PracticeService(PracticeRepository(database_url))
-    app.include_router(build_practice_router(service, session_resolver))
     provider = tutor_provider if tutor_provider is not None else GeminiTutor(load_system_instruction())
     tutor_service = TutoringService(TutoringRepository(database_url), provider)
-    app.include_router(build_tutoring_router(tutor_service, session_resolver))
+    app.include_router(build_tutoring_router(tutor_service, resolver))
     for error_type in (TutoringAccessDenied, TutoringNotFound, TutoringConflict, TutoringContextTooLarge, TutoringFailure):
         app.add_exception_handler(error_type, tutoring_exception_handler)
     app.include_router(build_accounts_router(accounts, resolver))
