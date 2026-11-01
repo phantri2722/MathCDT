@@ -68,7 +68,7 @@ class TutoringApiTests(TutoringDatabaseFixture, unittest.TestCase):
                 "client_request_key": str(uuid4()), **changes}
 
     def submit(self, client, equation, *, position=1, version="0", attempt=None):
-        result = client.post(f"/practice/attempts/{attempt or self.attempt}/steps", json={
+        result = client.post(f"/attempts/{attempt or self.attempt}/steps", json={
             "position": position, "equation_text": equation,
             "client_submission_key": str(uuid4()), "expected_state_version": version,
         })
@@ -76,7 +76,7 @@ class TutoringApiTests(TutoringDatabaseFixture, unittest.TestCase):
         return result.json()
 
     def create_attempt(self, client):
-        result = client.post("/practice/attempts", json={
+        result = client.post("/attempts", json={
             "exercise_id": str(self.exercise_id), "client_attempt_key": str(uuid4()),
         })
         self.assertEqual(result.status_code, 201, result.text)
@@ -102,7 +102,7 @@ class TutoringApiTests(TutoringDatabaseFixture, unittest.TestCase):
         history = client.get(base).json()
         self.assertEqual(history["exchanges"], [data])
         self.assertTrue(history["has_published_tutoring"])
-        self.assertEqual(client.get(f"/practice/attempts/{attempt}").json(), before)
+        self.assertEqual(client.get(f"/attempts/{attempt}").json(), before)
         work = provider.contexts[0].provider_context["work"]
         self.assertEqual(work["selected_equation"], "2x=16")
         self.assertEqual(work["previous_equation"], "2x+6=10")
@@ -275,7 +275,7 @@ class TutoringApiTests(TutoringDatabaseFixture, unittest.TestCase):
         self.assertEqual(row.status, "stale")
         self.assertIsNone(row.published_response)
         self.assertEqual(editor.get(self.base + f"/{row.id}").json()["historical"], True)
-        self.assertEqual(editor.get(f"/practice/attempts/{self.attempt}").json(), corrected)
+        self.assertEqual(editor.get(f"/attempts/{self.attempt}").json(), corrected)
 
     def test_revoked_session_cannot_receive_generated_reply_or_private_failure_id(self):
         started, release = Event(), Event()
@@ -435,7 +435,7 @@ class TutoringApiTests(TutoringDatabaseFixture, unittest.TestCase):
             attempt = self.create_attempt(client)
             base = f"/practice/attempts/{attempt}/tutoring/exchanges"
             self.assertEqual(client.post(base, json=self.body()).status_code, 201)
-            self.assertFalse(client.get(f"/practice/attempts/{attempt}").json()["completed"])
+            self.assertFalse(client.get(f"/attempts/{attempt}").json()["completed"])
             self.submit(client, "x=2", attempt=attempt)
             history = client.get(base).json()
             self.assertEqual(history["has_published_tutoring"], assistance)

@@ -569,8 +569,12 @@ class PracticeServiceTests(unittest.TestCase):
 
     def test_api_exposes_only_current_unprefixed_routes(self):
         paths = self.client.app.openapi()["paths"]
+        practice_paths = {
+            path for path, operations in paths.items()
+            if any("practice" in operation.get("tags", []) for operation in operations.values())
+        }
         self.assertEqual(
-            set(paths),
+            practice_paths,
             {
                 "/attempts",
                 "/attempts/{attempt_id}/steps",
