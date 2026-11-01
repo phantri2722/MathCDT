@@ -231,3 +231,5 @@ plan/
 /pixi.lock
 /.pixi/
 /.gitattributes
+
+server/src/modules/tutoring/llm_test/results/
