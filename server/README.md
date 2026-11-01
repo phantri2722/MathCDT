@@ -180,6 +180,31 @@ curl http://127.0.0.1:8000/practice/attempts \
 ```
 Each step requires a fresh `client_submission_key` UUID and the latest `state_version` from the previous response.
 
+### Recommendation flow
+
+Fetch a read-only suggestion with the verified session cookie:
+
+```bash
+curl http://127.0.0.1:8000/recommendations \
+  -b "mathcdt_session=<value>"
+```
+
+To start the suggested exercise, send its `exercise.id` to `POST /attempts`
+with a new browser-generated `client_attempt_key` UUID, the same session
+cookie, and `X-CSRF-Token`:
+
+```bash
+curl -X POST http://127.0.0.1:8000/attempts \
+  -H "Content-Type: application/json" \
+  -H "X-CSRF-Token: <csrf>" \
+  -b "mathcdt_session=<value>" \
+  -d '{"exercise_id":"<suggested-id>","client_attempt_key":"c0a80101-0000-0000-0000-000000000010"}'
+```
+
+The recommendation does not create an attempt. After the POST succeeds, a
+new GET skips that exercise for this account. Other exercises are available
+through `GET /exercises`.
+
 6. Log out:
 ```bash
 curl -i -X POST http://127.0.0.1:8000/auth/logout \

@@ -127,6 +127,24 @@ class AccountsApiTests(unittest.TestCase):
             headers["X-CSRF-Token"] = csrf
         return headers
 
+    def test_recommendations_require_a_live_verified_session(self) -> None:
+        missing = self.client.get("/recommendations")
+        self.assertEqual(missing.status_code, 401)
+        self.assertEqual(missing.headers["cache-control"], "no-store")
+
+        self._register_and_verify("recommendation@example.test", "password123")
+        cookie, csrf = self._login("recommendation@example.test", "password123")
+        recommended = self.client.get("/recommendations", headers=self._auth(cookie))
+        self.assertEqual(recommended.status_code, 200, recommended.text)
+        self.assertEqual(recommended.headers["cache-control"], "no-store")
+        self.assertEqual(recommended.json()["exercise"]["id"], str(self.exercise_id))
+
+        logout = self.client.post("/auth/logout", headers=self._auth(cookie, csrf))
+        self.assertEqual(logout.status_code, 204, logout.text)
+        revoked = self.client.get("/recommendations", headers=self._auth(cookie))
+        self.assertEqual(revoked.status_code, 403)
+        self.assertEqual(revoked.headers["cache-control"], "no-store")
+
     def test_register_normalizes_email_and_ignores_duplicate(self) -> None:
         response = self.client.post(
             "/auth/register",

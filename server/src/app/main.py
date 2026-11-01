@@ -22,6 +22,8 @@ from server.src.modules.practice import (
     PracticeValidationError,
 )
 from server.src.modules.practice.api import build_practice_router
+from server.src.modules.recommendations.api import build_recommendation_router
+from server.src.modules.recommendations.service import RecommendationService
 
 
 def create_app(
@@ -34,13 +36,17 @@ def create_app(
     accounts = AccountService(database_url, secret_key, base_url)
     resolver = session_resolver or SignedSessionResolver(accounts)
     service = PracticeService(PracticeRepository(database_url))
+    recommendations = RecommendationService(service)
     app.include_router(build_accounts_router(accounts, resolver))
     app.include_router(build_practice_router(service, resolver))
+    app.include_router(build_recommendation_router(recommendations, resolver))
 
     @app.middleware("http")
     async def prevent_private_caching(request: Request, call_next):
         response = await call_next(request)
-        if request.url.path.startswith(("/auth", "/attempts", "/exercises")):
+        if request.url.path.startswith(
+            ("/auth", "/attempts", "/exercises", "/recommendations")
+        ):
             response.headers["Cache-Control"] = "no-store"
         return response
 

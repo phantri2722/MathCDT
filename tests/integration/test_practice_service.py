@@ -584,6 +584,7 @@ class PracticeServiceTests(unittest.TestCase):
                 "/attempts/{attempt_id}/steps",
                 "/attempts/{attempt_id}",
                 "/exercises",
+                "/recommendations",
             },
         )
         self.assertEqual(set(paths["/attempts"]), {"get", "post"})
@@ -845,6 +846,107 @@ class PracticeServiceTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200, response.text)
         self.assertFalse(response.json()[0]["has_attempt"])
         self.assertFalse(response.json()[0]["completed"])
+
+    def test_recommendation_get_then_attempt_skips_suggested_exercise(self):
+        with psycopg.connect(self.database_url, connect_timeout=5) as connection:
+            ordered_id = connection.execute(
+                """
+                insert into exercises (exercise_key, equation_text, reviewed_at)
+                values ('linear-two-step', '3x-5=7', now()) returning id
+                """
+            ).fetchone()[0]
+            connection.execute(
+                """
+                insert into exercises (
+                    exercise_key, equation_text, reviewed_at, retired_at
+                ) values
+                    ('linear-distribute', '2(x+1)=6', null, null),
+                    ('linear-both-sides', '2x+1=x+4', now(), now())
+                """
+            )
+
+        first = self.client.get(
+            "/recommendations", headers=self._api_headers(write=False)
+        )
+        self.assertEqual(first.status_code, 200, first.text)
+        self.assertEqual(first.headers["cache-control"], "no-store")
+        self.assertEqual(first.json()["exercise"]["id"], str(ordered_id))
+        self.assertEqual(first.json()["reason_code"], "not_attempted")
+        self.assertEqual(
+            self.client.get("/attempts", headers=self._api_headers(write=False)).json(),
+            [],
+        )
+
+        body = {
+            "exercise_id": str(ordered_id),
+            "client_attempt_key": "a7000000-0000-4000-8000-000000000001",
+        }
+        headers = self._api_headers()
+        started = self.client.post("/attempts", headers=headers, json=body)
+        repeated = self.client.post("/attempts", headers=headers, json=body)
+        self.assertEqual(started.status_code, 201, started.text)
+        self.assertEqual(repeated.status_code, 201, repeated.text)
+        self.assertEqual(started.json()["attempt_id"], repeated.json()["attempt_id"])
+
+        next_recommendation = self.client.get(
+            "/recommendations", headers=self._api_headers(write=False)
+        )
+        self.assertEqual(next_recommendation.status_code, 200, next_recommendation.text)
+        self.assertEqual(
+            next_recommendation.json()["exercise"]["id"], str(self.exercise_id)
+        )
+        self.assertEqual(
+            next_recommendation.json()["reason_code"], "fallback_not_attempted"
+        )
+
+        self._create_attempt()
+        all_attempted = self.client.get(
+            "/recommendations", headers=self._api_headers(write=False)
+        )
+        self.assertEqual(all_attempted.status_code, 200, all_attempted.text)
+        self.assertIsNone(all_attempted.json()["exercise"])
+        self.assertEqual(all_attempted.json()["reason_code"], "all_attempted")
+
+        with psycopg.connect(self.database_url, connect_timeout=5) as connection:
+            connection.execute("update exercises set retired_at = now()")
+        empty_bank = self.client.get(
+            "/recommendations", headers=self._api_headers(write=False)
+        )
+        self.assertEqual(empty_bank.status_code, 200, empty_bank.text)
+        self.assertIsNone(empty_bank.json()["exercise"])
+        self.assertEqual(empty_bank.json()["reason_code"], "empty_bank")
+
+    def test_recommendations_use_only_the_verified_accounts_attempts(self):
+        with psycopg.connect(self.database_url, connect_timeout=5) as connection:
+            ordered_id = connection.execute(
+                """
+                insert into exercises (exercise_key, equation_text, reviewed_at)
+                values ('linear-two-step', '3x-5=7', now()) returning id
+                """
+            ).fetchone()[0]
+            other_owner_id = connection.execute(
+                "insert into accounts (email, password_hash) values (gen_random_uuid()::text || '@example.test', 'test-hash') returning id"
+            ).fetchone()[0]
+        self.session_resolver.add("other-session", other_owner_id, "other-csrf")
+
+        self.service.create_attempt(
+            self.owner_id,
+            ordered_id,
+            "a8000000-0000-4000-8000-000000000001",
+        )
+        owner_result = self.client.get(
+            "/recommendations?owner_id=" + str(other_owner_id),
+            headers=self._api_headers(write=False),
+        )
+        other_result = self.client.get(
+            "/recommendations",
+            headers={"Cookie": "mathcdt_session=other-session"},
+        )
+
+        self.assertEqual(owner_result.status_code, 200, owner_result.text)
+        self.assertEqual(owner_result.json()["exercise"]["id"], str(self.exercise_id))
+        self.assertEqual(other_result.status_code, 200, other_result.text)
+        self.assertEqual(other_result.json()["exercise"]["id"], str(ordered_id))
 
     def test_api_lists_only_current_account_attempts(self):
         attempt = self._create_attempt()
