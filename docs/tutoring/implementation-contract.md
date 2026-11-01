@@ -289,7 +289,7 @@ it does not mutate the immutable published exchange.
 
 `llm_test/test_inference.py` uses the same prompt loader, context builder,
 Gemini adapter, and policy validator. Its separate `test_cases.json` retains
-the 17 original cases and 20 turns, with explicit practice fixtures and current
+the 17 original cases and 20 turns plus 12 fresh cases and 14 turns, with explicit practice fixtures and current
 permission/presentation fields. Checker outcomes are computed from those
 fixtures, not extracted from the student's prose. Review expectations never
 enter the model payload. These are local fixtures, not database reads.
@@ -325,9 +325,19 @@ Reports include run mode, model/prompt/policy versions, settings, per-turn
 context, status, usage/timing, review expectation and accepted response. Rejected
 candidate text and raw SDK errors are excluded. `prepared`, `accepted`,
 `rejected`, `error` and `skipped` are experiment statuses, not exchange states.
-Runs with failures or skipped turns are `incomplete` and return exit code 1;
+Report version 2 marks mixed accepted/failed/skipped runs `incomplete`, or
+`error` if no turn was accepted; both return exit code 1.
 complete accepted runs return 0, which indicates structural acceptance only.
 `quality_review: pending` prevents confusing this with a successful prose review.
+
+Task 017 adds `--set original/fresh/all`, independent `--repeat` runs under the
+same global allowance, saved-work correction follow-ups, selected case hashes,
+and run/turn elapsed time. Only actual accepted replies become history; an
+`edit_step` retains prior revisions and marks old replies historical. Unknown
+provider errors are sanitized and stop subsequent calls while retaining earlier
+results. See [evaluation preparation](evaluation-preparation.md) for case slices,
+report semantics and quota-limited commands. No system-prompt tuning or live
+model request was made for these additions.
 
 ## Offline provider verification
 
