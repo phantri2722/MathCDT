@@ -3,7 +3,7 @@
 Status: migration `002_create_tutoring_exchanges.sql`, domain models, and the
 owned repository are implemented and verified in `mathcdt_test`. Context
 assembly, publication policy, provider, and service are also implemented;
-HTTP routes and application wiring remain planned. No development database
+The HTTP router and application wiring are implemented. No development database
 migration was applied for these tasks.
 Read with the [workflow](v1.md), [operation contract](implementation-contract.md),
 and [assistance policy](assistance-policy.md).

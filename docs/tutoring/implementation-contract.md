@@ -4,12 +4,60 @@ Status: operation contracts, schema migration, domain models, repository,
 bounded context assembly, candidate validation, and the Gemini adapter are
 implemented, along with the shared prompt and manual experiment runner.
 The tutoring service is also implemented and tested with PostgreSQL and a fake
-provider. HTTP routes and application wiring remain pending. Policy version:
+provider. The HTTP router is implemented and tested independently; application
+registration is implemented; expanded database-backed HTTP workflow tests remain
+pending. Policy version:
 `tutoring-v1`. Related:
 [workflow](v1.md), [storage](database-design.md), and
 [assistance policy](assistance-policy.md).
 
 ## Access and wire format
+
+`api.py:build_tutoring_router(service, session_resolver)` defines the following
+routes, registered alongside the practice router by `create_app()`.
+
+| Method | Path | Successful response |
+| --- | --- | --- |
+| POST | `/practice/attempts/{attempt_id}/tutoring/exchanges` | 201 for new publication; 202 for pending replay; 200 for terminal replay. |
+| GET | `/practice/attempts/{attempt_id}/tutoring/exchanges/{exchange_id}` | 200 with the owned saved exchange and historical flag. |
+| GET | `/practice/attempts/{attempt_id}/tutoring/exchanges` | 200 with ordered history and derived assistance/completion flags. |
+
+The router explicitly maps internal exchange fields to `ExchangeResponse`;
+it excludes context manifests, model/prompt/policy diagnostics, token usage and
+latency. Non-published rows never return response text or published assistance.
+Request validation strips surrounding question/reasoning whitespace, enforces
+the documented bounds, and rejects extra fields or invalid permission/example
+combinations before service access. Original selection is an explicit null.
+
+The initiating request binds a callback to its original immutable
+`SessionEvidence`. Rechecks resolve that same evidence and require the same
+positive account ID; expiry, revocation, resolver failure or an account change
+denies delivery. POST requires both a cookie and CSRF header; GET uses read
+session evidence. Initial resolver failures return a generic 503; subsequent
+failures deny access without private exchange metadata.
+
+Known service errors map to the statuses below with generic Vietnamese messages;
+committed failure IDs are decimal strings. Successful and explicitly handled
+error responses carry `Cache-Control: no-store`. The application retains the
+existing middleware for all nested practice responses, including framework
+422 validation errors. Task 014 adds ten router unit tests with controlled
+service/session doubles; real PostgreSQL-to-HTTP coverage remains Task 016.
+
+`create_app(database_url, session_resolver, tutor_provider=None)` keeps its
+existing two positional arguments. With no injected provider, it constructs
+`GeminiTutor(load_system_instruction())`, which creates no SDK client or model
+request at startup. The adapter reads the process `GEMINI_API_KEY` during
+configuration preflight/generation; the factory does not load `.env`. Missing
+configuration returns a safe 503 before reservation and does not disable
+practice, history or saved replay. Tests may inject `FakeTutor` through the
+keyword argument; there is no automatic fallback or login implementation.
+
+The factory registers generic handlers for tutoring access, not-found,
+conflict, oversized-context and workflow failures. They share the router's
+error mapping. Raw database faults on tutor paths become `storage_unavailable`
+without SQL details; existing practice error behavior is preserved. Six offline
+application tests verify registration, provider injection, missing-key behavior,
+shared handlers, and no-store coverage on successes and framework errors.
 
 All operations require a verified authenticated account through the existing
 `VerifiedSessionResolver`. Use the `mathcdt_session` cookie and, for POST,
