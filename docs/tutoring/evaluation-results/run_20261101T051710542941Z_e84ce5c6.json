@@ -1,0 +1,101 @@
+{
+  "report_version": 2,
+  "started_at": "2026-11-01T05:17:07.514830+00:00",
+  "mode": "live",
+  "model_id": "gemini-2.5-flash",
+  "prompt_version": "33b83439236d6538a91cdd5fcb8a4a7ff42267c4b6be8ac2c644c1604485f815",
+  "policy_version": "tutoring-v1",
+  "quality_review": "pending",
+  "cases_sha256": "dcf725e36226fe770d55d9288c066a976deec5d5509433983eaf83f37095f666",
+  "settings": {
+    "max_output_tokens": 2048,
+    "temperature": 0.7,
+    "timeout_ms": 60000,
+    "automatic_retries": 0,
+    "max_requests": 1,
+    "repetitions": 1
+  },
+  "planned_turns": 1,
+  "calls_attempted": 1,
+  "turns": [
+    {
+      "case_id": "fresh_invalid_second_worked",
+      "turn": 1,
+      "repetition": 1,
+      "evaluation_set": "fresh",
+      "review_expectation": "Bước 1 hợp lệ từ đề gốc; bước 2 sai. Căn cứ sửa phải là tiền nhiệm đã được xác minh 2x+6=10, trừ 6 ở cả hai vế để được 2x=4. Không tiếp tục từ 2x=16, không cho x=8 hay nghiệm đúng x=2; chỉ một bước sửa.",
+      "elapsed_ms": 3027,
+      "latency_ms": 3025,
+      "usage": {
+        "prompt_tokens": 1981,
+        "output_tokens": 77,
+        "thinking_tokens": 283,
+        "total_tokens": 2341
+      },
+      "returned_model_version": "gemini-2.5-flash",
+      "context": {
+        "request": {
+          "question": "Em đã lưu hai bước và đang chọn bước thứ hai. Hãy làm đúng một bước để sửa lỗi ở bước này, giải thích ngắn rồi dừng; đừng giải hết bài.",
+          "reasoning": null,
+          "help_level": "worked_step",
+          "presentation": "standard"
+        },
+        "work": {
+          "original_equation": "2(x+3)=10",
+          "selected_equation": "2x=16",
+          "previous_equation": "2x+6=10",
+          "selected_check": {
+            "outcome": "invalid",
+            "feedback": "Bước biến đổi chưa đúng: hai phương trình không có cùng tập nghiệm."
+          },
+          "earlier_steps": [
+            {
+              "position": 1,
+              "equation": "2x+6=10",
+              "check": {
+                "outcome": "valid",
+                "feedback": "Bước biến đổi hợp lệ: hai phương trình có cùng tập nghiệm."
+              }
+            }
+          ],
+          "path_to_predecessor_valid": true,
+          "path_to_selected_valid": false,
+          "worked_step_root": "2x+6=10",
+          "worked_step_root_source": "predecessor"
+        },
+        "discussion": [],
+        "evidence": {
+          "omitted_earlier_step_count": 0,
+          "omitted_exchange_count": 0,
+          "cross_attempt_history": "unavailable"
+        }
+      },
+      "context_char_count": 7397,
+      "status": "accepted",
+      "response": {
+        "kind": "answer",
+        "assistance_type": "worked_step",
+        "message": "Để chuyển 6 từ vế trái sang vế phải và giữ nguyên giá trị của phương trình, em cần thực hiện phép trừ 6 ở cả hai vế.",
+        "worked_sequences": [
+          {
+            "target": "current",
+            "root": "2x+6=10",
+            "equations": [
+              "2x=4"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "status": "complete",
+  "turn_counts": {
+    "prepared": 0,
+    "accepted": 1,
+    "rejected": 0,
+    "error": 0,
+    "skipped": 0
+  },
+  "elapsed_ms": 3027,
+  "finished_at": "2026-11-01T05:17:10.542508+00:00"
+}

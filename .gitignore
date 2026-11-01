@@ -221,6 +221,8 @@ __marimo__/
 
 plan/
 
+# Local manual tutor experiment reports; keep the original reviewed results.
+server/src/modules/tutoring/llm_test/results/
 # macOS
 .DS_Store
 
@@ -231,5 +233,3 @@ plan/
 /pixi.lock
 /.pixi/
 /.gitattributes
-
-server/src/modules/tutoring/llm_test/results/

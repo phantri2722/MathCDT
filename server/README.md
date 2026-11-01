@@ -83,6 +83,63 @@ python -m unittest discover -s tests/integration -v
 The suite refuses to reset any database not named `mathcdt_test`, then rebuilds
 that database's `public` schema from the migration before testing it.
 
+## Application factory and tutoring
+
+`server.src.app.create_app(database_url, secret_key)` registers accounts,
+practice, tutoring, and recommendations with signed session verification.
+The secret must contain at least 32 bytes. Tests can inject `session_resolver`
+and a deterministic `tutor_provider`.
+
+Tutoring routes are:
+
+- `POST /practice/attempts/{attempt_id}/tutoring/exchanges`
+- `GET /practice/attempts/{attempt_id}/tutoring/exchanges/{exchange_id}`
+- `GET /practice/attempts/{attempt_id}/tutoring/exchanges`
+
+Without injection, the factory uses the shared prompt and `gemini-2.5-flash`
+adapter. Creating the app makes no model request and creates no SDK client.
+Live generation reads `GEMINI_API_KEY` from the process environment; the factory
+does not load `.env` itself. A missing/blank key returns 503 with
+`provider_configuration` before reserving a new exchange. Ordinary practice,
+saved tutor history, and saved request replay remain available without a key.
+There is no automatic retry or model fallback.
+
+Tutoring storage requires migrations 001 and 002, applied in order and only
+once. On the dedicated test database, after migration 001:
+
+```powershell
+Get-Content server/migrations/002_create_tutoring_exchanges.sql -Raw |
+    docker compose exec -T postgres-test psql -U mathcdt_test -d mathcdt_test -v ON_ERROR_STOP=1
+```
+
+The integration suites apply missing tutoring migrations to `mathcdt_test`;
+the application factory does not migrate a database automatically. No
+development migration is implied by running tests or creating the app.
+
+Tutor business/database errors use sanitized responses. All `/practice`
+responses, including tutor validation/authentication errors, carry
+`Cache-Control: no-store`. See the [tutoring contract](../docs/tutoring/implementation-contract.md)
+for request bodies, replay status codes and history behavior. The wiring has
+offline factory/router tests and PostgreSQL-backed HTTP workflow tests. Run the
+tutor service/API suites without a Gemini key:
+
+```powershell
+python -m unittest tests.integration.test_tutoring_service tests.integration.test_tutoring_api -v
+```
+
+They use finite fake responses and event-controlled generation. The API suite
+forbids live SDK access, applies missing migrations 001/002 only in `mathcdt_test`,
+and cleans its own fixture rows. Shared fixtures live in
+`tests/integration/tutoring_support.py`. Task 017 verification: 144 unit tests
+pass; the last database regression (Task 016) passed 91 integration tests.
+Live model quality review remains pending.
+
+Task 017 prepares 29 evaluation cases / 34 turns, preserving the original set
+and prompt. The runner supports original/fresh subsets, bounded repetitions,
+same-attempt corrections and versioned reports with timing/token metadata.
+See [evaluation preparation](../docs/tutoring/evaluation-preparation.md) for
+offline preview and explicitly limited live commands. No live request is part
+of automated tests; a completed run still requires human quality review.
 ## Run the development server
 
 1. Reset note: a dev database created before migration 002 must be reset (`docker compose exec -T postgres-dev psql -U mathcdt -d mathcdt_dev -c "drop schema public cascade; create schema public;"`), which deletes dev data.
@@ -139,43 +196,43 @@ curl -i http://127.0.0.1:8000/auth/me \
 5. Practice flow:
 ```bash
 # Create attempt
-curl -X POST http://127.0.0.1:8000/practice/attempts \
+curl -X POST http://127.0.0.1:8000/attempts \
   -H "Content-Type: application/json" \
   -H "X-CSRF-Token: <csrf>" \
   -b "mathcdt_session=<value>" \
   -d '{"exercise_id":"1","client_attempt_key":"c0a80101-0000-0000-0000-000000000001"}'
 
 # Submit step 1 (2x+6=10)
-curl -X POST http://127.0.0.1:8000/practice/attempts/1/steps \
+curl -X POST http://127.0.0.1:8000/attempts/1/steps \
   -H "Content-Type: application/json" \
   -H "X-CSRF-Token: <csrf>" \
   -b "mathcdt_session=<value>" \
   -d '{"position":1,"equation_text":"2x+6=10","client_submission_key":"c0a80101-0000-0000-0000-000000000002","expected_state_version":"0"}'
 
 # Submit step 2 (2x=4)
-curl -X POST http://127.0.0.1:8000/practice/attempts/1/steps \
+curl -X POST http://127.0.0.1:8000/attempts/1/steps \
   -H "Content-Type: application/json" \
   -H "X-CSRF-Token: <csrf>" \
   -b "mathcdt_session=<value>" \
   -d '{"position":2,"equation_text":"2x=4","client_submission_key":"c0a80101-0000-0000-0000-000000000003","expected_state_version":"1"}'
 
 # Submit step 3 (x=2)
-curl -X POST http://127.0.0.1:8000/practice/attempts/1/steps \
+curl -X POST http://127.0.0.1:8000/attempts/1/steps \
   -H "Content-Type: application/json" \
   -H "X-CSRF-Token: <csrf>" \
   -b "mathcdt_session=<value>" \
   -d '{"position":3,"equation_text":"x=2","client_submission_key":"c0a80101-0000-0000-0000-000000000004","expected_state_version":"2"}'
 
 # Fetch attempt: shows "completed": true
-curl http://127.0.0.1:8000/practice/attempts/1 \
+curl http://127.0.0.1:8000/attempts/1 \
   -b "mathcdt_session=<value>"
 
 # List exercises (needs server/seeds/dev_exercises.sql)
-curl http://127.0.0.1:8000/practice/exercises \
+curl http://127.0.0.1:8000/exercises \
   -b "mathcdt_session=<value>"
 
 # List my attempts, most recently updated first
-curl http://127.0.0.1:8000/practice/attempts \
+curl http://127.0.0.1:8000/attempts \
   -b "mathcdt_session=<value>"
 ```
 Each step requires a fresh `client_submission_key` UUID and the latest `state_version` from the previous response.
@@ -250,11 +307,10 @@ All practice routes need a verified session cookie; `POST` routes also need `X-C
 
 | Route | Purpose |
 | --- | --- |
-| `GET /practice/exercises` | List reviewed, non-retired exercises with this account's `has_attempt` and `completed` |
-| `POST /practice/attempts` | Start an attempt; resending the same `client_attempt_key` returns the same attempt |
-| `GET /practice/attempts` | List this account's attempts, most recently updated first |
-| `GET /practice/attempts/{attempt_id}` | Resume an attempt with its steps, checks, and current path |
-| `POST /practice/attempts/{attempt_id}/steps` | Submit or revise a step (201); needs a fresh `client_submission_key`, the latest `expected_state_version`, and `equation_text` of at most 1024 characters |
-| `POST /practice/attempts/{attempt_id}/checks` | Re-check a step whose current check is `check_failed` (201); body `{step_id, expected_state_version}` |
+| `GET /exercises` | List reviewed, non-retired exercises with this account's `has_attempt` and `completed` |
+| `POST /attempts` | Start an attempt; resending the same `client_attempt_key` returns the same attempt |
+| `GET /attempts` | List this account's attempts, most recently updated first |
+| `GET /attempts/{attempt_id}` | Resume an attempt with its steps, checks, and current path |
+| `POST /attempts/{attempt_id}/steps` | Submit or revise a step (201); needs a fresh `client_submission_key`, the latest `expected_state_version`, and `equation_text` of at most 1024 characters |
 
 Interactive API docs: `http://127.0.0.1:8000/docs`.
