@@ -45,13 +45,8 @@ class CreateAttemptRequest(RequestModel):
 
 class SubmitStepRequest(RequestModel):
     position: StepPosition
-    equation_text: Annotated[str, StringConstraints(max_length=1024)]
+    equation_text: str
     client_submission_key: UUID
-    expected_state_version: StateVersion
-
-
-class CreateCheckRequest(RequestModel):
-    step_id: PositiveId
     expected_state_version: StateVersion
 
 
@@ -76,7 +71,7 @@ class CurrentPathResponse(BaseModel):
 
 
 class AttemptResponse(BaseModel):
-    id: str
+    attempt_id: str
     original_equation: str
     state_version: str
     completed: bool
@@ -93,7 +88,7 @@ class ExerciseResponse(BaseModel):
 
 
 class AttemptSummaryResponse(BaseModel):
-    id: str
+    attempt_id: str
     exercise_id: str
     original_equation: str
     state_version: str
@@ -103,7 +98,7 @@ class AttemptSummaryResponse(BaseModel):
 def build_practice_router(
     service: PracticeService, session_resolver: VerifiedSessionResolver
 ) -> APIRouter:
-    router = APIRouter(prefix="/practice", tags=["practice"])
+    router = APIRouter(tags=["practice"])
 
     def require_account(
         method: str,
@@ -144,9 +139,7 @@ def build_practice_router(
         )
 
     @router.post(
-        "/attempts/{attempt_id}/steps",
-        response_model=AttemptResponse,
-        status_code=201,
+        "/attempts/{attempt_id}/steps", response_model=AttemptResponse
     )
     def submit_step(
         attempt_id: PositiveId,
@@ -160,25 +153,6 @@ def build_practice_router(
                 request.position,
                 request.equation_text,
                 request.client_submission_key,
-                int(request.expected_state_version),
-            )
-        )
-
-    @router.post(
-        "/attempts/{attempt_id}/checks",
-        response_model=AttemptResponse,
-        status_code=201,
-    )
-    def create_check(
-        attempt_id: PositiveId,
-        request: CreateCheckRequest,
-        owner_id: Annotated[int, Depends(write_account)],
-    ) -> AttemptResponse:
-        return _attempt_response(
-            service.retry_check(
-                owner_id,
-                int(attempt_id),
-                int(request.step_id),
                 int(request.expected_state_version),
             )
         )
@@ -234,7 +208,7 @@ def _check_response(check: PathCheck) -> CheckResponse:
 
 def _attempt_response(state: AttemptState) -> AttemptResponse:
     return AttemptResponse(
-        id=str(state.id),
+        attempt_id=str(state.id),
         original_equation=state.original_equation,
         state_version=str(state.state_version),
         completed=state.completed,
@@ -260,7 +234,7 @@ def _attempt_summary_response(
     attempt: PracticeAttempt,
 ) -> AttemptSummaryResponse:
     return AttemptSummaryResponse(
-        id=str(attempt.id),
+        attempt_id=str(attempt.id),
         exercise_id=str(attempt.exercise_id),
         original_equation=attempt.original_equation,
         state_version=str(attempt.state_version),

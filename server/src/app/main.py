@@ -40,7 +40,7 @@ def create_app(
     @app.middleware("http")
     async def prevent_private_caching(request: Request, call_next):
         response = await call_next(request)
-        if request.url.path.startswith("/practice") or request.url.path.startswith("/auth"):
+        if request.url.path.startswith(("/auth", "/attempts", "/exercises")):
             response.headers["Cache-Control"] = "no-store"
         return response
 
