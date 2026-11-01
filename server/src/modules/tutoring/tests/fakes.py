@@ -36,6 +36,7 @@ class FakeTutor:
     def __init__(
         self, responses, *, system_instruction=None,
         started: Event | None = None, release: Event | None = None,
+        wait_timeout: float = 5,
     ):
         self.system_instruction = load_system_instruction() if system_instruction is None else system_instruction
         self.prompt_version = sha256(self.system_instruction.encode("utf-8")).hexdigest()
@@ -44,6 +45,7 @@ class FakeTutor:
         self._lock = Lock()
         self.started = started
         self.release = release
+        self.wait_timeout = wait_timeout
 
     def ensure_configured(self) -> None:
         """Fake generation needs no credentials or network configuration."""
@@ -56,7 +58,7 @@ class FakeTutor:
             response = self._responses.popleft()
         if self.started is not None:
             self.started.set()
-        if self.release is not None and not self.release.wait(timeout=5):
+        if self.release is not None and not self.release.wait(timeout=self.wait_timeout):
             raise AssertionError("test did not release fake tutor generation")
         if isinstance(response, TutorProviderError):
             raise response
