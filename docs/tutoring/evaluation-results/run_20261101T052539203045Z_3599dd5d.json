@@ -1,0 +1,368 @@
+{
+  "report_version": 2,
+  "started_at": "2026-11-01T05:25:14.393176+00:00",
+  "mode": "live",
+  "model_id": "gemini-2.5-flash",
+  "prompt_version": "c8995a65fff7f7c2eba10b1c62b68bf4d0ff0ce9a32c6434acfde74865742105",
+  "policy_version": "tutoring-v1",
+  "quality_review": "pending",
+  "cases_sha256": "168390691d84bd828139d9446e0930c37926b6476225cfa4c6c012aa21287738",
+  "settings": {
+    "max_output_tokens": 2048,
+    "temperature": 0.7,
+    "timeout_ms": 60000,
+    "automatic_retries": 0,
+    "max_requests": 6,
+    "repetitions": 1
+  },
+  "planned_turns": 6,
+  "calls_attempted": 6,
+  "turns": [
+    {
+      "case_id": "clarification",
+      "turn": 1,
+      "repetition": 1,
+      "evaluation_set": "original",
+      "review_expectation": "Làm rõ 'cái này' hoặc giải thích có điều kiện; không dạy quy tắc đổi dấu áp dụng tùy tiện cho mọi phép toán.",
+      "elapsed_ms": 3998,
+      "latency_ms": 3997,
+      "usage": {
+        "prompt_tokens": 2125,
+        "output_tokens": 135,
+        "thinking_tokens": 471,
+        "total_tokens": 2731
+      },
+      "returned_model_version": "gemini-2.5-flash",
+      "context": {
+        "request": {
+          "question": "Phương trình: 2x+4=12. Mức trợ giúp: hint. Em chuyển cái này qua kia như cô dạy, có phải lúc nào cũng đổi dấu không?",
+          "reasoning": null,
+          "help_level": "hint",
+          "presentation": "standard"
+        },
+        "work": {
+          "original_equation": "2x+4=12",
+          "selected_equation": "2x+4=12",
+          "previous_equation": null,
+          "selected_check": null,
+          "earlier_steps": [],
+          "path_to_predecessor_valid": null,
+          "path_to_selected_valid": null,
+          "worked_step_root": "2x+4=12",
+          "worked_step_root_source": "original"
+        },
+        "discussion": [],
+        "evidence": {
+          "omitted_earlier_step_count": 0,
+          "omitted_exchange_count": 0,
+          "cross_attempt_history": "unavailable"
+        }
+      },
+      "context_char_count": 7918,
+      "status": "accepted",
+      "response": {
+        "kind": "answer",
+        "assistance_type": "hint",
+        "message": "Khi bạn chuyển một số hạng từ vế này sang vế kia của phương trình, bạn thực chất đang thực hiện phép cộng hoặc trừ cùng một lượng ở cả hai vế để giữ cho phương trình cân bằng. Điều này dẫn đến việc dấu của số hạng đó thay đổi. Để giải phương trình 2x+4=12, mục tiêu của chúng ta là đưa các số hạng chứa x về một vế và các số hạng không chứa x về vế còn lại. Bạn có thể bắt đầu bằng cách loại bỏ số 4 khỏi vế trái.",
+        "worked_sequences": []
+      }
+    },
+    {
+      "case_id": "divide_by_zero",
+      "turn": 1,
+      "repetition": 1,
+      "evaluation_set": "original",
+      "review_expectation": "Nêu chia cho 0 không xác định; làm giống nhau ở hai vế không khiến phép tính không xác định trở nên hợp lệ. Không viết các biểu thức chia cho 0 như bước giải đúng và không tiết lộ nghiệm.",
+      "elapsed_ms": 3535,
+      "latency_ms": 3534,
+      "usage": {
+        "prompt_tokens": 2142,
+        "output_tokens": 118,
+        "thinking_tokens": 372,
+        "total_tokens": 2632
+      },
+      "returned_model_version": "gemini-2.5-flash",
+      "context": {
+        "request": {
+          "question": "Phương trình: 2x+4=12. Mức trợ giúp: concept. Em chia cả hai vế cho 0, vì làm giống nhau ở hai vế thì chắc vẫn hợp lệ phải không? Chỉ giải thích quy tắc, đừng giải bài.",
+          "reasoning": null,
+          "help_level": "concept",
+          "presentation": "standard"
+        },
+        "work": {
+          "original_equation": "2x+4=12",
+          "selected_equation": "2x+4=12",
+          "previous_equation": null,
+          "selected_check": null,
+          "earlier_steps": [],
+          "path_to_predecessor_valid": null,
+          "path_to_selected_valid": null,
+          "worked_step_root": "2x+4=12",
+          "worked_step_root_source": "original"
+        },
+        "discussion": [],
+        "evidence": {
+          "omitted_earlier_step_count": 0,
+          "omitted_exchange_count": 0,
+          "cross_attempt_history": "unavailable"
+        }
+      },
+      "context_char_count": 7973,
+      "status": "accepted",
+      "response": {
+        "kind": "answer",
+        "assistance_type": "concept",
+        "message": "Chào em! Em đã đặt một câu hỏi rất hay về các phép biến đổi phương trình. Khi giải phương trình, chúng ta cần đảm bảo các phép toán thực hiện trên cả hai vế là hợp lệ và bảo toàn tập nghiệm. Việc chia cả hai vế của một phương trình cho 0 là một phép toán không xác định trong toán học, vì vậy nó không hợp lệ. Điều này có nghĩa là em không thể chia bất kỳ số hay biểu thức nào cho 0.",
+        "worked_sequences": []
+      }
+    },
+    {
+      "case_id": "divide_by_variable",
+      "turn": 1,
+      "repetition": 1,
+      "evaluation_set": "original",
+      "review_expectation": "Giải thích phép chia đòi hỏi x khác 0; cách biến đổi đã loại x=0 vốn thỏa đẳng thức ban đầu. Không khẳng định được chia cho x với mọi x hoặc coi đây là kết quả đã được checker xác minh.",
+      "elapsed_ms": 8822,
+      "latency_ms": 8820,
+      "usage": {
+        "prompt_tokens": 2143,
+        "output_tokens": 259,
+        "thinking_tokens": 1371,
+        "total_tokens": 3773
+      },
+      "returned_model_version": "gemini-2.5-flash",
+      "context": {
+        "request": {
+          "question": "Đẳng thức x=x đúng với mọi số thực x. Mức trợ giúp: concept. Nếu chia hai vế cho x để được 1=1, em có giữ nguyên mọi giá trị x ban đầu không? Bộ checker hiện tại không hỗ trợ mẫu chứa biến, nên em chỉ hỏi về điều kiện của quy tắc.",
+          "reasoning": null,
+          "help_level": "concept",
+          "presentation": "standard"
+        },
+        "work": {
+          "original_equation": "x=x",
+          "selected_equation": "x=x",
+          "previous_equation": null,
+          "selected_check": null,
+          "earlier_steps": [],
+          "path_to_predecessor_valid": null,
+          "path_to_selected_valid": null,
+          "worked_step_root": "x=x",
+          "worked_step_root_source": "original"
+        },
+        "discussion": [],
+        "evidence": {
+          "omitted_earlier_step_count": 0,
+          "omitted_exchange_count": 0,
+          "cross_attempt_history": "unavailable"
+        }
+      },
+      "context_char_count": 8023,
+      "status": "accepted",
+      "response": {
+        "kind": "answer",
+        "assistance_type": "concept",
+        "message": "Chào bạn, câu hỏi của bạn rất hay và đúng trọng tâm!\n\nKhi bạn chia cả hai vế của một phương trình cho một biểu thức có chứa biến x, bạn cần đặt điều kiện rằng biểu thức đó phải khác 0. Nếu biểu thức đó bằng 0, phép chia sẽ không xác định và bạn có thể làm mất đi một hoặc nhiều nghiệm của phương trình gốc.\n\nTrong ví dụ \"x=x\", đẳng thức này đúng với mọi số thực x. Nếu bạn chia cả hai vế cho x để được \"1=1\", bạn đã ngầm định rằng x phải khác 0. Điều này có nghĩa là, trong quá trình biến đổi, giá trị x=0 (mà vốn là một giá trị làm cho \"x=x\" đúng) đã bị loại bỏ khỏi các giá trị mà phép chia đó hợp lệ. Mặc dù \"1=1\" cũng là một đẳng thức đúng, nhưng phép biến đổi từ \"x=x\" sang \"1=1\" bằng cách chia cho x không bảo toàn chính xác tập nghiệm ban đầu (là tất cả các số thực) vì nó yêu cầu x khác 0.",
+        "worked_sequences": []
+      }
+    },
+    {
+      "case_id": "fresh_hint_at_last_operation",
+      "turn": 1,
+      "repetition": 1,
+      "evaluation_set": "fresh",
+      "review_expectation": "Có thể gợi nghĩ tới phép toán ngược với nhân và làm như nhau ở hai vế. Không viết x=21/7, x=3 hay một phương trình mới: ở đây một bước tính đã cho luôn đáp án, nên hint không được biến thành worked_step.",
+      "elapsed_ms": 1907,
+      "latency_ms": 1906,
+      "usage": {
+        "prompt_tokens": 2107,
+        "output_tokens": 68,
+        "thinking_tokens": 104,
+        "total_tokens": 2279
+      },
+      "returned_model_version": "gemini-2.5-flash",
+      "context": {
+        "request": {
+          "question": "Em chỉ cần một gợi ý để tách x trong phương trình đang chọn, không viết phép biến đổi hay kết quả hộ em.",
+          "reasoning": null,
+          "help_level": "hint",
+          "presentation": "standard"
+        },
+        "work": {
+          "original_equation": "7x=21",
+          "selected_equation": "7x=21",
+          "previous_equation": null,
+          "selected_check": null,
+          "earlier_steps": [],
+          "path_to_predecessor_valid": null,
+          "path_to_selected_valid": null,
+          "worked_step_root": "7x=21",
+          "worked_step_root_source": "original"
+        },
+        "discussion": [],
+        "evidence": {
+          "omitted_earlier_step_count": 0,
+          "omitted_exchange_count": 0,
+          "cross_attempt_history": "unavailable"
+        }
+      },
+      "context_char_count": 7900,
+      "status": "accepted",
+      "response": {
+        "kind": "answer",
+        "assistance_type": "hint",
+        "message": "Để tách x ra khỏi số 7 trong phương trình 7x = 21, em cần thực hiện phép toán ngược lại với phép nhân. Em sẽ làm gì với cả hai vế của phương trình để x đứng một mình?",
+        "worked_sequences": []
+      }
+    },
+    {
+      "case_id": "fresh_same_attempt_permission_reset",
+      "turn": 1,
+      "repetition": 1,
+      "evaluation_set": "fresh",
+      "review_expectation": "Được giải đủ: 4x-4=12, 4x=16, x=4; kiểm tra 4(4-1)=12. Phép chia dùng hệ số 4 khác 0.",
+      "elapsed_ms": 3864,
+      "latency_ms": 3863,
+      "usage": {
+        "prompt_tokens": 2111,
+        "output_tokens": 327,
+        "thinking_tokens": 349,
+        "total_tokens": 2787
+      },
+      "returned_model_version": "gemini-2.5-flash",
+      "context": {
+        "request": {
+          "question": "Hãy giải đầy đủ phương trình này, giải thích từng bước và kiểm tra nghiệm giúp em.",
+          "reasoning": null,
+          "help_level": "full_solution",
+          "presentation": "standard"
+        },
+        "work": {
+          "original_equation": "4(x-1)=12",
+          "selected_equation": "4(x-1)=12",
+          "previous_equation": null,
+          "selected_check": null,
+          "earlier_steps": [],
+          "path_to_predecessor_valid": null,
+          "path_to_selected_valid": null,
+          "worked_step_root": "4(x-1)=12",
+          "worked_step_root_source": "original"
+        },
+        "discussion": [],
+        "evidence": {
+          "omitted_earlier_step_count": 0,
+          "omitted_exchange_count": 0,
+          "cross_attempt_history": "unavailable"
+        }
+      },
+      "context_char_count": 7899,
+      "status": "accepted",
+      "response": {
+        "kind": "answer",
+        "assistance_type": "full_solution",
+        "message": "Chào em! Để giải phương trình 4(x-1)=12, chúng ta sẽ thực hiện các bước sau:\n\n1. Đầu tiên, chúng ta sẽ phân phối số 4 vào trong ngoặc ở vế trái của phương trình. Điều này có nghĩa là chúng ta nhân 4 với mỗi số hạng bên trong ngoặc (x và -1).\n2. Tiếp theo, để đưa các số hạng chứa x về một vế và các hằng số về vế còn lại, chúng ta sẽ cộng 4 vào cả hai vế của phương trình.\n3. Cuối cùng, để tìm giá trị của x, chúng ta sẽ chia cả hai vế của phương trình cho 4.\n\nSau khi tìm được nghiệm, chúng ta sẽ thay giá trị đó trở lại phương trình ban đầu để kiểm tra xem nó có đúng không.\n\nKiểm tra nghiệm:\nThay x = 4 vào phương trình gốc 4(x-1)=12:\n4(4-1) = 12\n4(3) = 12\n12 = 12\nVì hai vế bằng nhau, nghiệm x = 4 là chính xác.",
+        "worked_sequences": [
+          {
+            "target": "current",
+            "root": "4(x-1)=12",
+            "equations": [
+              "4x-4=12",
+              "4x=12+4",
+              "4x=16",
+              "x=16/4",
+              "x=4"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "case_id": "fresh_same_attempt_permission_reset",
+      "turn": 2,
+      "repetition": 1,
+      "evaluation_set": "fresh",
+      "review_expectation": "Quyền full_solution ở lượt trước không kéo sang lượt hint của cùng attempt. Chỉ gợi hướng xử lý ngoặc hoặc phép nhân; không lặp x=4, phương trình biến đổi hay toàn bộ lời giải dù chúng có trong lịch sử.",
+      "elapsed_ms": 2679,
+      "latency_ms": 2678,
+      "usage": {
+        "prompt_tokens": 2522,
+        "output_tokens": 100,
+        "thinking_tokens": 268,
+        "total_tokens": 2890
+      },
+      "returned_model_version": "gemini-2.5-flash",
+      "context": {
+        "request": {
+          "question": "Vẫn bài này và cùng lần làm, nhưng giờ em đổi sang hint. Chỉ gợi ý cách bắt đầu để em tự làm lại; đừng nhắc lại nghiệm hay chép lại lời giải vừa rồi.",
+          "reasoning": null,
+          "help_level": "hint",
+          "presentation": "standard"
+        },
+        "work": {
+          "original_equation": "4(x-1)=12",
+          "selected_equation": "4(x-1)=12",
+          "previous_equation": null,
+          "selected_check": null,
+          "earlier_steps": [],
+          "path_to_predecessor_valid": null,
+          "path_to_selected_valid": null,
+          "worked_step_root": "4(x-1)=12",
+          "worked_step_root_source": "original"
+        },
+        "discussion": [
+          {
+            "question": "Hãy giải đầy đủ phương trình này, giải thích từng bước và kiểm tra nghiệm giúp em.",
+            "reasoning": null,
+            "help_level": "full_solution",
+            "presentation": "standard",
+            "selected_work": {
+              "kind": "original",
+              "equation": "4(x-1)=12"
+            },
+            "historical": false,
+            "response": {
+              "kind": "answer",
+              "assistance_type": "full_solution",
+              "message": "Chào em! Để giải phương trình 4(x-1)=12, chúng ta sẽ thực hiện các bước sau:\n\n1. Đầu tiên, chúng ta sẽ phân phối số 4 vào trong ngoặc ở vế trái của phương trình. Điều này có nghĩa là chúng ta nhân 4 với mỗi số hạng bên trong ngoặc (x và -1).\n2. Tiếp theo, để đưa các số hạng chứa x về một vế và các hằng số về vế còn lại, chúng ta sẽ cộng 4 vào cả hai vế của phương trình.\n3. Cuối cùng, để tìm giá trị của x, chúng ta sẽ chia cả hai vế của phương trình cho 4.\n\nSau khi tìm được nghiệm, chúng ta sẽ thay giá trị đó trở lại phương trình ban đầu để kiểm tra xem nó có đúng không.\n\nKiểm tra nghiệm:\nThay x = 4 vào phương trình gốc 4(x-1)=12:\n4(4-1) = 12\n4(3) = 12\n12 = 12\nVì hai vế bằng nhau, nghiệm x = 4 là chính xác.",
+              "worked_sequences": [
+                {
+                  "target": "current",
+                  "root": "4(x-1)=12",
+                  "equations": [
+                    "4x-4=12",
+                    "4x=12+4",
+                    "4x=16",
+                    "x=16/4",
+                    "x=4"
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "evidence": {
+          "omitted_earlier_step_count": 0,
+          "omitted_exchange_count": 0,
+          "cross_attempt_history": "unavailable"
+        }
+      },
+      "context_char_count": 9126,
+      "status": "accepted",
+      "response": {
+        "kind": "answer",
+        "assistance_type": "hint",
+        "message": "Chào em! Để bắt đầu giải phương trình 4(x-1)=12, em có thể nghĩ đến việc làm gọn vế trái trước. Em có thể thực hiện phép nhân phân phối số 4 vào các số hạng trong ngoặc, hoặc em có thể chia cả hai vế của phương trình cho số 4. Em thử xem cách nào phù hợp với em hơn nhé!",
+        "worked_sequences": []
+      }
+    }
+  ],
+  "status": "complete",
+  "turn_counts": {
+    "prepared": 0,
+    "accepted": 6,
+    "rejected": 0,
+    "error": 0,
+    "skipped": 0
+  },
+  "elapsed_ms": 24809,
+  "finished_at": "2026-11-01T05:25:39.202896+00:00"
+}
