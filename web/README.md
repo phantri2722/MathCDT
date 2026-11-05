@@ -2,6 +2,8 @@
 
 Frontend v1 cho học sinh: tài khoản email, luyện tập phương trình từng bước, phản hồi từ bộ kiểm tra, trợ giảng theo mức hỗ trợ và mở lại bài làm. Sử dụng Next.js App Router, React, TypeScript, Tailwind CSS v4 và Lucide React.
 
+Khi mời người khác chạy thử, xem [hướng dẫn thử nghiệm và các hạn chế hiện tại](README_TESTING.md), gồm email xác thực, thiết lập môi trường, truy cập từ máy khác và kịch bản kiểm tra.
+
 ## Chạy cùng backend
 
 1. Thiết lập database, migrations và seed bài tập theo [hướng dẫn backend](../server/README.md). Backend không có tài khoản đăng nhập mặc định hoặc cơ chế bỏ qua xác thực.
