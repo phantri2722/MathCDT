@@ -139,43 +139,43 @@ curl -i http://127.0.0.1:8000/auth/me \
 5. Practice flow:
 ```bash
 # Create attempt
-curl -X POST http://127.0.0.1:8000/practice/attempts \
+curl -X POST http://127.0.0.1:8000/attempts \
   -H "Content-Type: application/json" \
   -H "X-CSRF-Token: <csrf>" \
   -b "mathcdt_session=<value>" \
   -d '{"exercise_id":"1","client_attempt_key":"c0a80101-0000-0000-0000-000000000001"}'
 
 # Submit step 1 (2x+6=10)
-curl -X POST http://127.0.0.1:8000/practice/attempts/1/steps \
+curl -X POST http://127.0.0.1:8000/attempts/1/steps \
   -H "Content-Type: application/json" \
   -H "X-CSRF-Token: <csrf>" \
   -b "mathcdt_session=<value>" \
   -d '{"position":1,"equation_text":"2x+6=10","client_submission_key":"c0a80101-0000-0000-0000-000000000002","expected_state_version":"0"}'
 
 # Submit step 2 (2x=4)
-curl -X POST http://127.0.0.1:8000/practice/attempts/1/steps \
+curl -X POST http://127.0.0.1:8000/attempts/1/steps \
   -H "Content-Type: application/json" \
   -H "X-CSRF-Token: <csrf>" \
   -b "mathcdt_session=<value>" \
   -d '{"position":2,"equation_text":"2x=4","client_submission_key":"c0a80101-0000-0000-0000-000000000003","expected_state_version":"1"}'
 
 # Submit step 3 (x=2)
-curl -X POST http://127.0.0.1:8000/practice/attempts/1/steps \
+curl -X POST http://127.0.0.1:8000/attempts/1/steps \
   -H "Content-Type: application/json" \
   -H "X-CSRF-Token: <csrf>" \
   -b "mathcdt_session=<value>" \
   -d '{"position":3,"equation_text":"x=2","client_submission_key":"c0a80101-0000-0000-0000-000000000004","expected_state_version":"2"}'
 
 # Fetch attempt: shows "completed": true
-curl http://127.0.0.1:8000/practice/attempts/1 \
+curl http://127.0.0.1:8000/attempts/1 \
   -b "mathcdt_session=<value>"
 
 # List exercises (needs server/seeds/dev_exercises.sql)
-curl http://127.0.0.1:8000/practice/exercises \
+curl http://127.0.0.1:8000/exercises \
   -b "mathcdt_session=<value>"
 
 # List my attempts, most recently updated first
-curl http://127.0.0.1:8000/practice/attempts \
+curl http://127.0.0.1:8000/attempts \
   -b "mathcdt_session=<value>"
 ```
 Each step requires a fresh `client_submission_key` UUID and the latest `state_version` from the previous response.
@@ -250,11 +250,10 @@ All practice routes need a verified session cookie; `POST` routes also need `X-C
 
 | Route | Purpose |
 | --- | --- |
-| `GET /practice/exercises` | List reviewed, non-retired exercises with this account's `has_attempt` and `completed` |
-| `POST /practice/attempts` | Start an attempt; resending the same `client_attempt_key` returns the same attempt |
-| `GET /practice/attempts` | List this account's attempts, most recently updated first |
-| `GET /practice/attempts/{attempt_id}` | Resume an attempt with its steps, checks, and current path |
-| `POST /practice/attempts/{attempt_id}/steps` | Submit or revise a step (201); needs a fresh `client_submission_key`, the latest `expected_state_version`, and `equation_text` of at most 1024 characters |
-| `POST /practice/attempts/{attempt_id}/checks` | Re-check a step whose current check is `check_failed` (201); body `{step_id, expected_state_version}` |
+| `GET /exercises` | List reviewed, non-retired exercises with this account's `has_attempt` and `completed` |
+| `POST /attempts` | Start an attempt; resending the same `client_attempt_key` returns the same attempt |
+| `GET /attempts` | List this account's attempts, most recently updated first |
+| `GET /attempts/{attempt_id}` | Resume an attempt with its steps, checks, and current path |
+| `POST /attempts/{attempt_id}/steps` | Submit or revise a step (200); needs a fresh `client_submission_key`, the latest `expected_state_version`, and `equation_text` |
 
 Interactive API docs: `http://127.0.0.1:8000/docs`.

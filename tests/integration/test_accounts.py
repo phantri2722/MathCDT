@@ -190,7 +190,7 @@ class AccountsApiTests(unittest.TestCase):
         self.assertEqual(len(self.mails), 2)
 
         attempt = self.client.post(
-            "/practice/attempts",
+            "/attempts",
             json={
                 "exercise_id": str(self.exercise_id),
                 "client_attempt_key": str(uuid4()),
@@ -242,7 +242,7 @@ class AccountsApiTests(unittest.TestCase):
         self.assertEqual(data["csrf_token"], csrf)
 
         valid_attempt = self.client.post(
-            "/practice/attempts",
+            "/attempts",
             headers=self._auth(cookie, csrf),
             json={
                 "exercise_id": str(self.exercise_id),
@@ -252,7 +252,7 @@ class AccountsApiTests(unittest.TestCase):
         self.assertEqual(valid_attempt.status_code, 201)
 
         no_csrf_attempt = self.client.post(
-            "/practice/attempts",
+            "/attempts",
             headers=self._auth(cookie),
             json={
                 "exercise_id": str(self.exercise_id),
@@ -262,7 +262,7 @@ class AccountsApiTests(unittest.TestCase):
         self.assertEqual(no_csrf_attempt.status_code, 403)
 
         wrong_csrf_attempt = self.client.post(
-            "/practice/attempts",
+            "/attempts",
             headers=self._auth(cookie, "wrong-csrf-token"),
             json={
                 "exercise_id": str(self.exercise_id),
@@ -320,7 +320,7 @@ class AccountsApiTests(unittest.TestCase):
         cookie1, csrf1 = self._login("user@example.test", "password123")
 
         attempt_resp = self.client.post(
-            "/practice/attempts",
+            "/attempts",
             headers=self._auth(cookie1, csrf1),
             json={
                 "exercise_id": str(self.exercise_id),
@@ -328,7 +328,7 @@ class AccountsApiTests(unittest.TestCase):
             },
         )
         self.assertEqual(attempt_resp.status_code, 201)
-        attempt_id = attempt_resp.json()["id"]
+        attempt_id = attempt_resp.json()["attempt_id"]
 
         cookie2, _ = self._login("user@example.test", "password123")
 
@@ -345,7 +345,7 @@ class AccountsApiTests(unittest.TestCase):
         self.assertEqual(me_resp1.status_code, 403)
 
         attempt_get = self.client.get(
-            f"/practice/attempts/{attempt_id}", headers=self._auth(cookie1)
+            f"/attempts/{attempt_id}", headers=self._auth(cookie1)
         )
         self.assertEqual(attempt_get.status_code, 403)
 
