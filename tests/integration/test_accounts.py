@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient
 import psycopg
 
 from server.src.app import create_app
+from server.src.modules.tutoring.tests.fakes import FakeTutor, candidate_response
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -161,6 +162,61 @@ class AccountsApiTests(unittest.TestCase):
         self.assertEqual(duplicate.status_code, 202)
         self.assertEqual(duplicate.json(), response.json())
         self.assertEqual(len(self.mails), 1)
+
+    def test_signed_session_practice_checker_and_tutor_work_together(self) -> None:
+        provider = FakeTutor([candidate_response()])
+        client = TestClient(create_app(self.database_url, b"k" * 32, tutor_provider=provider))
+        self.addCleanup(client.close)
+        self._register_and_verify("pipeline@example.test", "password123")
+        cookie, csrf = self._login("pipeline@example.test", "password123")
+        headers = self._auth(cookie, csrf)
+        with patch("server.src.modules.tutoring.provider.genai.Client") as sdk:
+            exercises = client.get("/exercises", headers=headers)
+            self.assertEqual(exercises.status_code, 200)
+            self.assertEqual(exercises.json()[0]["id"], str(self.exercise_id))
+            created = client.post("/attempts", headers=headers, json={
+                "exercise_id": str(self.exercise_id), "client_attempt_key": str(uuid4()),
+            })
+            self.assertEqual(created.status_code, 201, created.text)
+            attempt = created.json()["id"]
+            recommendation = client.get("/recommendations", headers=headers)
+            self.assertEqual(recommendation.status_code, 200, recommendation.text)
+            self.assertEqual(recommendation.json()["reason_code"], "all_attempted")
+            self.assertEqual(recommendation.headers["Cache-Control"], "no-store")
+            submitted = client.post(f"/attempts/{attempt}/steps", headers=headers, json={
+                "position": 1, "equation_text": "2x+6=16",
+                "client_submission_key": str(uuid4()), "expected_state_version": "0",
+            })
+            self.assertEqual(submitted.status_code, 201, submitted.text)
+            state = submitted.json()
+            self.assertEqual(state["checks"][0]["outcome"], "invalid")
+            base = f"/practice/attempts/{attempt}/tutoring/exchanges"
+            body = {"selected_step_id": state["current_path"]["step_ids"][0],
+                    "question": "Why is this step wrong?", "help_level": "hint",
+                    "expected_state_version": state["state_version"],
+                    "client_request_key": str(uuid4())}
+            denied = client.post(base, headers=self._auth(cookie), json=body)
+            self.assertEqual(denied.status_code, 403)
+            self.assertEqual(len(provider.contexts), 0)
+            reply = client.post(base, headers=headers, json=body)
+            self.assertEqual(reply.status_code, 201, reply.text)
+            self.assertEqual(reply.json()["status"], "published")
+            self.assertEqual(len(provider.contexts), 1)
+            work = provider.contexts[0].provider_context["work"]
+            self.assertEqual(work["previous_equation"], "2(x+3)=10")
+            self.assertEqual(work["selected_equation"], "2x+6=16")
+            self.assertEqual(client.get(f"/attempts/{attempt}", headers=headers).json(), state)
+            history = client.get(base, headers=headers)
+            self.assertEqual(history.status_code, 200)
+            self.assertEqual(history.json()["exchanges"], [reply.json()])
+            self.assertEqual(reply.headers["Cache-Control"], "no-store")
+            self.assertEqual(client.post("/auth/logout", headers=headers).status_code, 204)
+            self.assertEqual(client.get(f"/attempts/{attempt}", headers=headers).status_code, 403)
+            self.assertEqual(client.get(base, headers=headers).status_code, 403)
+            self.assertEqual(client.get("/recommendations", headers=headers).status_code, 403)
+            self.assertEqual(client.post(base, headers=headers, json=body).status_code, 403)
+            self.assertEqual(len(provider.contexts), 1)
+        sdk.assert_not_called()
 
     def test_register_validates_password_length_and_email_format(self) -> None:
         short = self.client.post(
@@ -328,7 +384,7 @@ class AccountsApiTests(unittest.TestCase):
             },
         )
         self.assertEqual(attempt_resp.status_code, 201)
-        attempt_id = attempt_resp.json()["attempt_id"]
+        attempt_id = attempt_resp.json()["id"]
 
         cookie2, _ = self._login("user@example.test", "password123")
 

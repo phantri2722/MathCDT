@@ -24,6 +24,11 @@ from server.src.modules.practice import (
 from server.src.modules.practice.api import build_practice_router
 from server.src.modules.recommendations.api import build_recommendation_router
 from server.src.modules.recommendations.service import RecommendationService
+from server.src.modules.tutoring import (
+    GeminiTutor, TutoringAccessDenied, TutoringConflict, TutoringContextTooLarge,
+    TutoringFailure, TutoringNotFound, TutoringRepository, TutoringService,
+    build_tutoring_router, load_system_instruction, tutoring_exception_handler,
+)
 
 
 def create_app(
@@ -31,22 +36,26 @@ def create_app(
     secret_key: bytes,
     session_resolver: VerifiedSessionResolver | None = None,
     base_url: str = "http://127.0.0.1:8000",
+    *,
+    tutor_provider: GeminiTutor | None = None,
 ) -> FastAPI:
     app = FastAPI(title="MathCDT API")
     accounts = AccountService(database_url, secret_key, base_url)
     resolver = session_resolver or SignedSessionResolver(accounts)
     service = PracticeService(PracticeRepository(database_url))
-    recommendations = RecommendationService(service)
+    provider = tutor_provider if tutor_provider is not None else GeminiTutor(load_system_instruction())
+    tutor_service = TutoringService(TutoringRepository(database_url), provider)
+    app.include_router(build_tutoring_router(tutor_service, resolver))
+    for error_type in (TutoringAccessDenied, TutoringNotFound, TutoringConflict, TutoringContextTooLarge, TutoringFailure):
+        app.add_exception_handler(error_type, tutoring_exception_handler)
     app.include_router(build_accounts_router(accounts, resolver))
     app.include_router(build_practice_router(service, resolver))
-    app.include_router(build_recommendation_router(recommendations, resolver))
+    app.include_router(build_recommendation_router(RecommendationService(service), resolver))
 
     @app.middleware("http")
     async def prevent_private_caching(request: Request, call_next):
         response = await call_next(request)
-        if request.url.path.startswith(
-            ("/auth", "/attempts", "/exercises", "/recommendations")
-        ):
+        if request.url.path.startswith(("/attempts", "/exercises", "/practice/", "/auth", "/recommendations")):
             response.headers["Cache-Control"] = "no-store"
         return response
 
@@ -92,7 +101,9 @@ def create_app(
         return JSONResponse(status_code=422, content={"detail": str(error)})
 
     @app.exception_handler(psycopg.Error)
-    async def database_failure(_request: Request, _error: psycopg.Error):
+    async def database_failure(request: Request, _error: psycopg.Error):
+        if "/tutoring/exchanges" in request.url.path:
+            return await tutoring_exception_handler(request, TutoringFailure("storage_unavailable"))
         return JSONResponse(
             status_code=503,
             content={"detail": "Practice storage is temporarily unavailable"},

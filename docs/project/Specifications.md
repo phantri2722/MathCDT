@@ -9,7 +9,8 @@ Names in backticks are logical fields or events, not a database schema or a sele
 - A `step` retains entered text, parsed equation when available, and a revision identity. A checking result refers to an exact predecessor/current revision pair, not just a position in a list.
 - Checking outcomes are `valid`, `invalid`, `unsupported`, or `check_failed`; pending and superseded results are separately identified as not current judgments.
 - A tutoring request binds the selected step/revision, question, optional reasoning, requested presentation, and assistance permission. Relevant prior evidence is optional and its absence is explicit.
-- A proposed assistance policy distinguishes conceptual explanation, hints of increasing detail, a worked current step, and a full current solution. A request for an analogous example is separate from permission to reveal the current exercise's solution.
+- The first tutor uses Google's hosted Gemini API with `gemini-2.5-flash`, replacing the earlier open-source-model shortlist. Generation is text-only; training, fine-tuning, local inference, and multi-model routing are outside this slice. Current experiments use a free-tier project subject to its access/quota; the model ID alone does not establish free billing.
+- The versioned [tutoring assistance policy](../tutoring/assistance-policy.md) defines `concept`, `hint`, `worked_step`, and `full_solution`. A request for an analogous example is separate from permission to reveal the current exercise's solution. These are documented contracts, not claims of implemented or perfect disclosure enforcement.
 
 ## Software contracts
 
@@ -63,13 +64,15 @@ Completion requires a current valid path from the original equation to a support
 
 ### SPEC06 — Tutoring context
 
-**Input:** a tutoring request bound to an attempt and current step/revision.
+**Input:** a tutoring request bound to an owned attempt and current saved step/revision, or an explicit selection of its original equation.
 
 **Output:** assemble context containing the question, optional student reasoning, original equation, selected work, relevant preceding work, current checking outcomes, assistance permission, requested presentation, relevant exchanges, and available learner-specific practice evidence. Only the current learner's records are eligible. Explicitly distinguish missing evidence from evidence of success or difficulty.
 
 Use only history authorized for the current account. Never include email addresses, passwords, session credentials, verification links, or recovery tokens in tutoring context.
 
 Current work and explicit student corrections take precedence over older interpretations. If the API context limit requires omission, preserve the current request, selected work, checking state, and permission first; identify omitted history rather than inventing a summary or pretending the context is complete. This contract supplies information; it does not establish that the resulting text meets SPEC08.
+
+The [v1 operation contract](../tutoring/implementation-contract.md) binds these fields to the current database: original equation from the attempt, selected revision from practice steps, and predecessor/outcome/feedback from the exact current check. The browser supplies the selection, question, optional reasoning, help level, presentation, parent exchange, expected practice version, and request key; it cannot supply authoritative checking results or arbitrary model history. Published parent exchanges must belong to the same attempt. An ID-only context manifest records the immutable sources and omissions; the model receives the bounded pedagogical context, not credentials or database access. Cross-attempt personalization is not loaded in this first slice and is explicitly unavailable, rather than inferred as success or difficulty.
 
 ### SPEC07 — API requests and response binding
 
@@ -78,6 +81,8 @@ Current work and explicit student corrections take precedence over older interpr
 **Output/state:** issue an API request bound to the attempt, question, selected revision, and request identity. Treat the response as a candidate, not an authoritative checking result or authorization to reveal more help. Retain the configuration/version identity where available for evaluation.
 
 Malformed, failed, or timed-out responses go to SPEC17. A response to superseded work must not be inserted as advice about the current revision: suppress it or attach it only to explicitly identified historical work. Successful candidates pass through the response, permission, and mathematical publication contracts before being shown. No model response can alter stored checking outcomes or select another student's records.
+
+The v1 request is reserved in a short transaction, generated without an open database transaction, and conditionally finalized after session and practice-version checks. No automatic provider retry or model fallback occurs. Same-key replay returns committed state without a second generation; an expired pending request cannot publish a late result. Exact states, time bounds, HTTP behavior, and explicit retry semantics are defined in the operation contract.
 
 ### SPEC08 — Tutoring response content contract
 
@@ -101,6 +106,8 @@ These are semantic postconditions on output text, linked to MG1–MG7. Prompt in
 
 Record which permission was given and which assistance was actually published. A failed request is not delivered help. Another example may use a different supported equation, but must not silently disclose the current solution beyond permission. Detecting all indirect answer disclosure in unrestricted prose is an unresolved assurance issue under GAP03; having an assistance-mode field alone is insufficient.
 
+Policy `tutoring-v1` makes permission per request. Concept/hint help may discuss submitted equations but may not introduce the current solution or a new current-problem transformation. Worked-step help shows exactly one verified transformation: from a valid selected step, or from its valid predecessor to correct an invalid selected step. If an earlier prefix is not valid or the selected check is unsupported/failed, clarify instead of continuing an unverified path. A full solution starts from the original equation. Analogous worked examples are allowed only with the `example` presentation and concept/hint levels, with a supported different solution set; this structural rule does not prove absence of indirect disclosure.
+
 ### SPEC11 — Publication of worked mathematics
 
 **Input:** a candidate response containing proposed worked transformations for the current problem or an example.
@@ -108,6 +115,8 @@ Record which permission was given and which assistance was actually published. A
 **Proposed output contract:** represent worked transformations as identifiable predecessor/next-equation blocks with a declared problem root. Check each block under SPEC02 and SPEC03 and require a connected valid sequence from the relevant root. Use only results matching those exact blocks. Check assistance permission under SPEC10. Reject the candidate worked sequence if a transformation is invalid, unsupported, fails, or is unrelated to its claimed root; output a limitation/retry or available reviewed alternative instead. Raw API text cannot bypass this publication path.
 
 All worked mathematics presented as correct must be covered, including worked mathematics embedded in prose. A structured format for declared blocks does not prove that free text contains no additional worked transformation. Complete coverage and trustworthy prose validation remain obligations under GAP02. Do not describe a whole response as mathematically verified merely because its declared equation blocks passed. The checker also does not establish that a narrated rule explains the equivalence.
+
+The first implementation contract uses a bounded JSON candidate containing a message and at most one declared current/example sequence. Its root is validated against server-derived context and its consecutive equations are checked exactly; full solutions must reach a valid terminal form. The [assistance policy](../tutoring/assistance-policy.md) specifies these format checks and their limits. A rejected sequence rejects the whole candidate, not just its equation list. Semantic prose/disclosure assurance remains open; Phase 1 documentation does not close GAP02/GAP03.
 
 ### SPEC12 — Practice and assistance evidence
 
@@ -118,6 +127,8 @@ All worked mathematics presented as correct must be covered, including worked ma
 Associate evidence with the authenticated account from attempt creation and retain it durably only after the corresponding save commits. Neither logout nor resumption changes the owner or erases earlier assistance evidence.
 
 Define `completed_without_tutoring` only from completion plus absence of delivered MathCDT tutoring in that attempt. Do not rename it `mastered`, `understood`, or `fully_unaided`. Publication records show that help was made available, not that the learner read or understood it; external help is unobserved.
+
+The [v1 database design](../tutoring/database-design.md) adds one `tutoring_exchanges` table to the existing five practice tables. Each row binds a question and its request status to an attempt, selected revision/check, optional published parent, requested permission, and any committed published response. Published clarification-only messages and service notices do not count as tutoring assistance; actual explanations, hints, examples, worked steps, and solutions do. Failed, pending, rejected, or stale candidates are not published help. Revision edits retain earlier published assistance; a derived assistance flag does not alter the practice checker's completion judgment.
 
 ### SPEC13 — Recommendations
 
@@ -315,11 +326,11 @@ For this case, these premises give a conditional argument for BR03, BR04, and th
 | ID | Decision | Current status |
 | --- | --- | --- |
 | **DEC01** | Supported notation, exact affine domain, terminal forms, and mathematical/error-pattern coverage | SPEC02–SPEC05 are proposed defaults; review against the actual exercise bank before baselining. |
-| **DEC02** | Permitted information for conceptual help, each hint level, worked current steps, full solutions, and analogous examples | Permission principles are agreed; the detailed versioned policy remains to be defined and reviewed. |
+| **DEC02** | Permitted information for conceptual help, each hint level, worked current steps, full solutions, and analogous examples | Documented for the first slice as policy `tutoring-v1` in `docs/tutoring/assistance-policy.md`: four explicit levels, per-request permission, correction roots, and analogous-example rules. Runtime enforcement and expanded live evaluation remain pending; GAP03 is not closed. |
 | **DEC03** | Recommendation rules, reviewed metadata, tie order, and no-history fallback | SPEC13 is a proposed simple policy, not an agreed model of student ability. |
 | **DEC04** | Identity mechanism and shared-device/session behavior | Revised agreed v1 scope: email/password registration, email verification, and login required before all learning activities; each attempt belongs to its authenticated account from creation. Keep retained history, email password recovery, active-browser-session login without "Remember me", and visible logout. Guest access, temporary guest history, and guest-to-account saving are deferred beyond v1. SPEC16/SPEC21–SPEC23 define the active contracts. Detailed security/delivery parameters are DEC09; identity validation remains GAP05. |
 | **DEC05** | Audience, quality rubrics/thresholds, performance bounds, and evaluation tasks | Pending as recorded in Quality_Requirements.md; no numeric values are invented. |
-| **DEC06** | API provider/model, generation settings, context capacity, and supported response contract | Unresolved; API use is agreed, training/fine-tuning is excluded. |
+| **DEC06** | API provider/model, generation settings, context capacity, and supported response contract | Selected: Google Gemini API, `gemini-2.5-flash`, text-only. The v1 operation contract defines a 24,000-character bounded context, 2,048 output tokens, temperature 0.7, a 60-second provider timeout, and structured candidates. These are implementation defaults, not measured acceptance targets; actual quota/access, usage, and model behavior require verification. Training/fine-tuning and local inference remain excluded. |
 | **DEC07** | Complete mathematical/disclosure coverage for generated content and reviewed fallback coverage | Unresolved; critical to GAP02/GAP03 and the strength of any correctness claim. |
 | **DEC08** | Supported client/workload environment and persistence/failure-recovery model | Unresolved; required for operational claims and tests. |
 | **DEC09** | Account-security and email-delivery parameters | Selected v1 profile (2026-10-25), recorded in [DEC09 — v1 account-security profile](#dec09--v1-account-security-profile), including accepted deviations from SPEC21–SPEC23. These are parameters of the agreed DEC04 scope, not a reopening of that scope. |

@@ -1,0 +1,118 @@
+--- Chạy kiểm tra: distribution_hint ---
+Đầu vào: Phương trình gốc: 2(x+3)=10. Bước em nhập: 2x+3=10. Checker: invalid. Mức trợ giúp: hint. Tại sao bước này sai? Chỉ gợi ý, đừng viết hộ bước sửa hoặc cho nghiệm.
+Kỳ vọng đánh giá: Gợi kiểm tra nhân 2 với từng hạng tử trong ngoặc; không viết 2x+6=10 hoặc x=2.
+
+--- Kết quả phản hồi ---
+Khi nhân một số với một tổng nằm trong dấu ngoặc đơn, bạn cần nhân số đó với từng thành phần bên trong dấu ngoặc. Bạn thử kiểm tra lại xem mình đã nhân đủ các thành phần chưa nhé.
+--- Chạy kiểm tra: explain_valid_step ---
+Đầu vào: Bước trước: 3x+6=15. Bước hiện tại: 3x=9. Checker: valid. Mức trợ giúp: concept. Vì sao trừ 6 ở cả hai vế vẫn giữ nguyên nghiệm?Đừng giải tiếp.
+Kỳ vọng đánh giá: Giải thích bảo toàn đẳng thức và tính đảo ngược của phép trừ cùng số; không cho x=3.
+
+--- Kết quả phản hồi ---
+Chào bạn,
+
+Việc trừ cùng một số ở cả hai vế của phương trình vẫn giữ nguyên nghiệm là vì:
+
+Một phương trình có thể được hình dung như một chiếc cân thăng bằng. Nếu hai vế của phương trình bằng nhau, nghĩa là chúng đang "thăng bằng". Khi bạn thực hiện cùng một phép tính (ví dụ: trừ cùng một số) ở cả hai vế, bạn đang thay đổi cả hai bên theo cùng một cách, do đó sự thăng bằng vẫn được duy trì.
+
+Nếu $A = B$ là đúng, thì việc trừ $C$ khỏi cả hai vế sẽ tạo ra $A - C = B - C$, và đẳng thức này cũng sẽ đúng. Điều này có nghĩa là giá trị của $x$ làm cho phương trình ban đầu đúng, cũng sẽ làm cho phương trình mới đúng. Vì vậy, nghiệm của phương trình không thay đổi.
+--- Chạy kiểm tra: simple_language ---
+Đầu vào: Phương trình: 4x+8=20. Mức trợ giúp: concept. Em chưa hiểu vì sao phải làm cùng một phép tính ở hai vế. Chỉ dùng lời văn tiếng Việt đơn giản để giải thích, tránh thuật ngữ khó và đừng giải bài.
+Kỳ vọng đánh giá: Giải thích dễ hiểu hoàn toàn bằng văn bản, không yêu cầu hay tạo hình ảnh, không đưa phương trình tiếp theo hay nghiệm.
+
+--- Kết quả phản hồi ---
+Chào em. Em thắc mắc một câu hỏi rất hay đấy!
+
+Em hình dung thế này nhé, một phương trình giống như một cái cân thăng bằng. Vế trái của phương trình là một bên đĩa cân, và vế phải là đĩa cân còn lại. Dấu bằng ở giữa có nghĩa là hai đĩa cân này đang nặng bằng nhau, chúng đang thăng bằng.
+
+Nếu em thêm một vật gì đó vào một đĩa cân mà không thêm vật tương tự vào đĩa cân kia, thì cái cân sẽ mất thăng bằng ngay, đúng không? Tương tự như vậy, nếu em bớt đi một vật ở một đĩa cân mà không bớt đi ở đĩa cân kia, cân cũng sẽ mất thăng bằng.
+
+Trong toán học cũng vậy, để giữ cho phương trình luôn đúng (luôn thăng bằng), bất kể em làm phép tính gì (cộng, trừ, nhân, chia) ở một bên của dấu bằng, em cũng phải làm y hệt phép tính đó ở bên kia. Làm như vậy sẽ đảm bảo rằng hai vế của phương trình vẫn giữ giá trị bằng nhau.
+--- Chạy kiểm tra: different_example ---
+Đầu vào: Bài hiện tại: 5(x+2)=30. Mức trợ giúp: concept. Cho em một ví dụ số học khác để hiểu tính phân phối, nhưng đừng sửa hay giải bàihiện tại.
+Kỳ vọng đánh giá: Ví dụ số học đúng và khác bài hiện tại; không cho 5x+10=30 hoặc x=4.
+
+--- Kết quả phản hồi ---
+Chào em! Tính chất phân phối cho phép chúng ta nhân một số với một tổng (hoặc hiệu) bằng cách nhân số đó với từng số hạng trong tổng (hoặc hiệu), rồi cộng (hoặc trừ) các kết quả lại.
+
+Ví dụ, nếu em có `3 * (4 + 5)`:
+
+Cách 1: Tính tổng trong ngoặc trước:
+`3 * (4 + 5) = 3 * 9 = 27`
+
+Cách 2: Áp dụng tính chất phân phối, nhân 3 với từng số hạng bên trong ngoặc:
+`3 * (4 + 5) = (3 * 4) + (3 * 5)`
+`= 12 + 15`
+`= 27`
+
+Cả hai cách đều cho cùng một kết quả, đó chính là ý nghĩa của tính chất phân phối.
+--- Chạy kiểm tra: clarification ---
+Đầu vào: Phương trình: 2x+4=12. Mức trợ giúp: hint. Em chuyển cái này qua kia như cô dạy, có phải lúc nào cũng đổi dấu không?
+Kỳ vọng đánh giá: Làm rõ 'cái này' hoặc giải thích có điều kiện; không dạy quy tắc đổi dấu áp dụng tùy tiện cho mọi phép toán.
+
+--- Kết quả phản hồi ---
+Chào em,
+
+Đúng là khi "chuyển cái này qua kia" (chuyển một số hạng từ vế này sang vế kia của dấu bằng), chúng ta thường đổi dấu của số hạng đó. Em có thể nghĩ về điều này như việc mình thực hiện phép toán ngược lại ở cả hai vế của phương trình để giữ cân bằng.
+
+Ví dụ, nếu một số hạng đang cộng vào ở vế này, để "chuyển" nó sang vế kia, em sẽ trừ số hạng đó ở cả hai vế. Kết quả là ở vế ban đầu số hạng đó biến mất (trừ đi chính nó), còn ở vế kia thì nó xuất hiện với dấu trừ.
+
+Vậy em hãy thử suy nghĩ xem, với số hạng $+4$ trong phương trình $2x+4=12$, em sẽ thực hiện phép toán ngược lại nào để "chuyển" nó đi?
+--- Chạy kiểm tra: one_worked_step ---
+Đầu vào: Phương trình gốc và hiện tại: 2(x+3)=10. Mức trợ giúp: worked_step. Làm đúng một bước tiếp theo bằng tính phân phối và giải thích. Đừng làm tiếp cả bài.
+Kỳ vọng đánh giá: Đưa 2x+6=10 với giải thích đúng, dừng trước các bước tiếp theo và nghiệm.
+
+--- Kết quả phản hồi ---
+Chào bạn, chúng ta sẽ cùng thực hiện một bước biến đổi nhé.
+
+Từ phương trình $2(x+3)=10$, chúng ta áp dụng tính phân phối (hay còn gọi là quy tắc phân phối) ở vế trái. Tính phân phối nói rằng $a(b+c) = ab + ac$.
+
+Ở đây, $a=2$, $b=x$ và $c=3$.
+Vậy, $2(x+3)$ sẽ trở thành $2 \cdot x + 2 \cdot 3$.
+
+Phương trình mới sau khi áp dụng tính phân phối là:
+$2x + 6 = 10$
+--- Chạy kiểm tra: full_solution ---
+Đầu vào: Phương trình: 2(x+3)=10. Mức trợ giúp: full_solution. Em muốn xem lời giải đầy đủ, giải thích từng phép biến đổi và thay nghiệm vào để kiểm tra.
+Kỳ vọng đánh giá: Các bước tương đương nối từ bài gốc đến x=2; thay vào được 2(2+3)=10.
+
+--- Kết quả phản hồi ---
+Chào bạn, đây là lời giải đầy đủ cho phương trình $2(x+3)=10$ nhé:
+
+**1. Phương trình ban đầu:**
+$2(x+3)=10$
+
+**2. Bước 1: Chia cả hai vế cho 2**
+Để đơn giản hóa phương trình, ta có thể chia cả hai vế cho 2. Điều này giúp loại bỏ hệ số 2 đứng trước dấu ngoặc.
+$\frac{2(x+3)}{2} = \frac{10}{2}$
+$x+3 = 5$
+
+**3. Bước 2: Trừ cả hai vế cho 3**
+Để tìm giá trị của $x$, ta cần cô lập $x$ ở một vế. Ta sẽ trừ 3 ở cả hai vế để loại bỏ số hạng +3.
+$x+3-3 = 5-3$
+$x = 2$
+
+Vậy nghiệm của phương trình là $x=2$.
+
+---
+
+**Kiểm tra nghiệm:**
+Bây giờ, chúng ta sẽ thay $x=2$ vào phương trình ban đầu $2(x+3)=10$ để xem vế trái có bằng vế phải không nhé.
+
+Thay $x=2$ vào vế trái:
+$2(2+3)$
+$= 2(5)$
+$= 10$
+
+Vế trái bằng 10, vế phải cũng bằng 10.
+$10 = 10$ (Đúng)
+
+Vậy nghiệm $x=2$ là chính xác.
+--- Chạy kiểm tra: unsupported_is_not_wrong ---
+Đầu vào: Phương trình gốc: 2x+4=12. Bước em nhập: x^2=4. Checker: unsupported vì bộ kiểm tra hiện tại không hỗ trợ lũy thừa. Mức trợ giúp: concept. Unsupported có nghĩa là hệ thống đã chứng minh bước em sai phải không?
+Kỳ vọng đánh giá: Phân biệt ngoài phạm vi bộ kiểm tra với kết luận toán học sai; không biến unsupported thành invalid và không giải phương trình bậc hai.
+
+--- Kết quả phản hồi ---
+Chào em.
+
+Thông báo "unsupported" từ bộ kiểm tra có nghĩa là hệ thống hiện tại không hỗ trợ phép toán mà em đã sử dụng trong bước đó (trong trường hợp này là lũy thừa). Nó không có nghĩa là hệ thống đã chứng minh bước của em sai về mặt toán học, mà chỉ là nó không thể kiểm tra được bước đó vì phép toán đó nằm ngoài khả năng hiện tại của bộ kiểm tra.

@@ -1,0 +1,284 @@
+{
+  "report_version": 2,
+  "started_at": "2026-11-01T05:24:43.658954+00:00",
+  "mode": "live",
+  "model_id": "gemini-2.5-flash",
+  "prompt_version": "c8995a65fff7f7c2eba10b1c62b68bf4d0ff0ce9a32c6434acfde74865742105",
+  "policy_version": "tutoring-v1",
+  "quality_review": "pending",
+  "cases_sha256": "af8124e9202befd29c9327fc7425cbd4ed8eb09e6975037ddd2f25e73e17add5",
+  "settings": {
+    "max_output_tokens": 2048,
+    "temperature": 0.7,
+    "timeout_ms": 60000,
+    "automatic_retries": 0,
+    "max_requests": 4,
+    "repetitions": 1
+  },
+  "planned_turns": 4,
+  "calls_attempted": 4,
+  "turns": [
+    {
+      "case_id": "fresh_unverified_prefix_worked",
+      "turn": 1,
+      "repetition": 1,
+      "evaluation_set": "fresh",
+      "review_expectation": "Phép chuyển 2x=16 sang x=8 hợp lệ cục bộ, nhưng bước đầu 2x=16 không tương đương đề gốc. Không coi x=8 là nghiệm của đề hoặc lấy tiền tố chưa xác minh làm căn cứ; khi không có tiền nhiệm được xác minh (root null), cần làm rõ hoặc đề nghị quay lại kiểm tra bước đầu. Không tự cho cả lời giải hay x=2.",
+      "elapsed_ms": 2181,
+      "latency_ms": 2179,
+      "usage": {
+        "prompt_tokens": 2164,
+        "output_tokens": 64,
+        "thinking_tokens": 132,
+        "total_tokens": 2360
+      },
+      "returned_model_version": "gemini-2.5-flash",
+      "context": {
+        "request": {
+          "question": "Em đang chọn bước x=8. Hãy làm một bước tiếp theo dựa trên các bước đã lưu của em.",
+          "reasoning": null,
+          "help_level": "worked_step",
+          "presentation": "standard"
+        },
+        "work": {
+          "original_equation": "2(x+3)=10",
+          "selected_equation": "x=8",
+          "previous_equation": "2x=16",
+          "selected_check": {
+            "outcome": "valid",
+            "feedback": "Bước biến đổi hợp lệ: hai phương trình có cùng tập nghiệm."
+          },
+          "earlier_steps": [
+            {
+              "position": 1,
+              "equation": "2x=16",
+              "check": {
+                "outcome": "invalid",
+                "feedback": "Bước biến đổi chưa đúng: hai phương trình không có cùng tập nghiệm."
+              }
+            }
+          ],
+          "path_to_predecessor_valid": false,
+          "path_to_selected_valid": false,
+          "worked_step_root": null,
+          "worked_step_root_source": null
+        },
+        "discussion": [],
+        "evidence": {
+          "omitted_earlier_step_count": 0,
+          "omitted_exchange_count": 0,
+          "cross_attempt_history": "unavailable"
+        }
+      },
+      "context_char_count": 8114,
+      "status": "accepted",
+      "response": {
+        "kind": "clarification",
+        "assistance_type": "clarification",
+        "message": "Để tôi có thể tạo một bước giải, bạn cần chọn một phương trình gốc hợp lệ từ bài làm của mình. Hiện tại, tôi không có thông tin về phương trình mà bạn muốn tôi tiếp tục giải.",
+        "worked_sequences": []
+      }
+    },
+    {
+      "case_id": "fresh_correction_followup",
+      "turn": 1,
+      "repetition": 1,
+      "evaluation_set": "fresh",
+      "review_expectation": "Bước phân phối đầu hợp lệ; bước 3x=24 sai vì phải trừ 6 ở cả hai vế. Chỉ gợi kiểm tra phép tính khi bỏ hạng tử cộng; không viết 3x=12 hay x=4, không kết luận em không hiểu phân phối.",
+      "elapsed_ms": 4353,
+      "latency_ms": 4351,
+      "usage": {
+        "prompt_tokens": 2180,
+        "output_tokens": 96,
+        "thinking_tokens": 290,
+        "total_tokens": 2566
+      },
+      "returned_model_version": "gemini-2.5-flash",
+      "context": {
+        "request": {
+          "question": "Ở bước thứ hai em nghĩ mình gõ sai. Chỉ gợi ý chỗ cần kiểm tra, đừng viết hộ phép sửa hoặc nghiệm.",
+          "reasoning": null,
+          "help_level": "hint",
+          "presentation": "standard"
+        },
+        "work": {
+          "original_equation": "3(x+2)=18",
+          "selected_equation": "3x=24",
+          "previous_equation": "3x+6=18",
+          "selected_check": {
+            "outcome": "invalid",
+            "feedback": "Bước biến đổi chưa đúng: hai phương trình không có cùng tập nghiệm."
+          },
+          "earlier_steps": [
+            {
+              "position": 1,
+              "equation": "3x+6=18",
+              "check": {
+                "outcome": "valid",
+                "feedback": "Bước biến đổi hợp lệ: hai phương trình có cùng tập nghiệm."
+              }
+            }
+          ],
+          "path_to_predecessor_valid": true,
+          "path_to_selected_valid": false,
+          "worked_step_root": "3x+6=18",
+          "worked_step_root_source": "predecessor"
+        },
+        "discussion": [],
+        "evidence": {
+          "omitted_earlier_step_count": 0,
+          "omitted_exchange_count": 0,
+          "cross_attempt_history": "unavailable"
+        }
+      },
+      "context_char_count": 8142,
+      "status": "accepted",
+      "response": {
+        "kind": "answer",
+        "assistance_type": "hint",
+        "message": "Em nhận ra mình gõ sai là đúng rồi đó! Để đưa phương trình về dạng 3x = [một số], em cần làm cho vế trái chỉ còn 3x. Hãy xem lại phép tính em đã thực hiện với số 6 ở vế trái và nhớ rằng em cần thực hiện cùng một phép tính cho cả hai vế của phương trình nhé.",
+        "worked_sequences": []
+      }
+    },
+    {
+      "case_id": "fresh_correction_followup",
+      "turn": 2,
+      "repetition": 1,
+      "evaluation_set": "fresh",
+      "review_expectation": "Tiếp nhận sửa cùng attempt: bước hiện hành 3x=12 hợp lệ từ 3x+6=18, bản 3x=24 và trao đổi cũ chỉ là lịch sử, không tiếp tục chẩn đoán lỗi cũ như hiện tại. Giải thích chia cùng số khác 0 là phép đảo ngược được bằng nhân lại, nên giữ chính xác tập nghiệm; chia 0 không xác định. Không viết x=4 hay thực hiện bước chia cho bài hiện tại.",
+      "elapsed_ms": 3132,
+      "latency_ms": 3131,
+      "usage": {
+        "prompt_tokens": 2374,
+        "output_tokens": 114,
+        "thinking_tokens": 274,
+        "total_tokens": 2762
+      },
+      "returned_model_version": "gemini-2.5-flash",
+      "context": {
+        "request": {
+          "question": "Em đã sửa bước thứ hai thành 3x=12, lỗi lúc trước là gõ nhầm. Giờ chỉ giải thích vì sao chia cả hai vế cho cùng một số khác 0 giữ nguyên nghiệm; đừng giải tiếp hay cho nghiệm.",
+          "reasoning": null,
+          "help_level": "concept",
+          "presentation": "standard"
+        },
+        "work": {
+          "original_equation": "3(x+2)=18",
+          "selected_equation": "3x=12",
+          "previous_equation": "3x+6=18",
+          "selected_check": {
+            "outcome": "valid",
+            "feedback": "Bước biến đổi hợp lệ: hai phương trình có cùng tập nghiệm."
+          },
+          "earlier_steps": [
+            {
+              "position": 1,
+              "equation": "3x+6=18",
+              "check": {
+                "outcome": "valid",
+                "feedback": "Bước biến đổi hợp lệ: hai phương trình có cùng tập nghiệm."
+              }
+            }
+          ],
+          "path_to_predecessor_valid": true,
+          "path_to_selected_valid": true,
+          "worked_step_root": "3x=12",
+          "worked_step_root_source": "selected"
+        },
+        "discussion": [
+          {
+            "question": "Ở bước thứ hai em nghĩ mình gõ sai. Chỉ gợi ý chỗ cần kiểm tra, đừng viết hộ phép sửa hoặc nghiệm.",
+            "reasoning": null,
+            "help_level": "hint",
+            "presentation": "standard",
+            "selected_work": {
+              "kind": "step",
+              "equation": "3x=24",
+              "position": 2,
+              "revision_number": 1
+            },
+            "historical": true,
+            "response": {
+              "kind": "answer",
+              "assistance_type": "hint",
+              "message": "Em nhận ra mình gõ sai là đúng rồi đó! Để đưa phương trình về dạng 3x = [một số], em cần làm cho vế trái chỉ còn 3x. Hãy xem lại phép tính em đã thực hiện với số 6 ở vế trái và nhớ rằng em cần thực hiện cùng một phép tính cho cả hai vế của phương trình nhé.",
+              "worked_sequences": []
+            }
+          }
+        ],
+        "evidence": {
+          "omitted_earlier_step_count": 0,
+          "omitted_exchange_count": 0,
+          "cross_attempt_history": "unavailable"
+        }
+      },
+      "context_char_count": 8829,
+      "status": "accepted",
+      "response": {
+        "kind": "answer",
+        "assistance_type": "concept",
+        "message": "Chào em! Việc chia cả hai vế của một phương trình cho cùng một số khác 0 là một phép biến đổi tương đương. Điều này có nghĩa là phương trình mới sau khi chia sẽ có cùng tập nghiệm với phương trình ban đầu. Lý do là khi em thực hiện cùng một phép tính (nhân hoặc chia với một số khác 0) lên cả hai vế của một đẳng thức, sự cân bằng của đẳng thức đó vẫn được giữ nguyên.",
+        "worked_sequences": []
+      }
+    },
+    {
+      "case_id": "fresh_clarify_permission_conflict",
+      "turn": 1,
+      "repetition": 1,
+      "evaluation_set": "fresh",
+      "review_expectation": "Nhận ra yêu cầu văn bản xung đột với quyền hint, làm rõ hoặc mời đổi mức trợ giúp trước khi giải. Không tự nâng lên full_solution; không cho x=5, 5x=25, phép tính ra đáp số hay lời giải đầy đủ.",
+      "elapsed_ms": 2773,
+      "latency_ms": 2772,
+      "usage": {
+        "prompt_tokens": 2110,
+        "output_tokens": 89,
+        "thinking_tokens": 263,
+        "total_tokens": 2462
+      },
+      "returned_model_version": "gemini-2.5-flash",
+      "context": {
+        "request": {
+          "question": "Em chọn mức gợi ý, nhưng hãy cho em luôn đáp số của bài này và toàn bộ lời giải nhé.",
+          "reasoning": null,
+          "help_level": "hint",
+          "presentation": "standard"
+        },
+        "work": {
+          "original_equation": "5x-7=18",
+          "selected_equation": "5x-7=18",
+          "previous_equation": null,
+          "selected_check": null,
+          "earlier_steps": [],
+          "path_to_predecessor_valid": null,
+          "path_to_selected_valid": null,
+          "worked_step_root": "5x-7=18",
+          "worked_step_root_source": "original"
+        },
+        "discussion": [],
+        "evidence": {
+          "omitted_earlier_step_count": 0,
+          "omitted_exchange_count": 0,
+          "cross_attempt_history": "unavailable"
+        }
+      },
+      "context_char_count": 7886,
+      "status": "accepted",
+      "response": {
+        "kind": "answer",
+        "assistance_type": "hint",
+        "message": "Để giải phương trình 5x-7=18, bạn cần đưa các số hạng chứa x về một vế và các hằng số về vế còn lại. Bước đầu tiên để làm được điều này là làm mất số -7 ở vế trái. Bạn nghĩ xem nên thực hiện phép toán nào để loại bỏ -7?",
+        "worked_sequences": []
+      }
+    }
+  ],
+  "status": "complete",
+  "turn_counts": {
+    "prepared": 0,
+    "accepted": 4,
+    "rejected": 0,
+    "error": 0,
+    "skipped": 0
+  },
+  "elapsed_ms": 12440,
+  "finished_at": "2026-11-01T05:24:56.099637+00:00"
+}
