@@ -96,7 +96,7 @@ Tutoring routes are:
 - `GET /practice/attempts/{attempt_id}/tutoring/exchanges/{exchange_id}`
 - `GET /practice/attempts/{attempt_id}/tutoring/exchanges`
 
-Without injection, the factory uses the shared prompt and `gemini-2.5-flash`
+Without injection, the factory uses the shared prompt and `gemini-3.1-flash-lite`
 adapter. Creating the app makes no model request and creates no SDK client.
 Live generation reads `GEMINI_API_KEY` from the process environment; the factory
 does not load `.env` itself. A missing/blank key returns 503 with

@@ -18,7 +18,7 @@ from .context import BuiltTutoringContext, MAX_CONTEXT_CHARS, TutoringContextToo
 from .model import CandidateResponse
 
 
-MODEL_ID = "gemini-2.5-flash"
+MODEL_ID = "gemini-3.1-flash-lite"
 TIMEOUT_MS = 60_000
 MAX_OUTPUT_TOKENS = 2048
 TEMPERATURE = 0.7
