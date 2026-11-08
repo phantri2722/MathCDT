@@ -22,4 +22,6 @@
 
 Guest access to exercises, practice, checking, tutoring, and recommendations; temporary guest attempts/history; guest-specific expiry, cleanup, and notices; guest/account switching; and explicit saving or transfer of guest work into an account are outside v1. They are future scope, not implementation or acceptance obligations for this version.
 
+Admin and Teacher roles are likewise outside v1; they are defined in [v2_scope.md](v2_scope.md).
+
 The v1 workflow is: **register → verify email → log in → practise and receive tutoring → save/resume → log out**. Returning students start at login. Registration/email access is a potential barrier under OG1 and must be included in usability and successful-access evaluation.

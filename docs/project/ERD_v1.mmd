@@ -8,7 +8,7 @@ erDiagram
     %% Signed sessions and email tokens also have no dedicated tables.
     %% PK = primary key; FK = foreign key; UK = single-column unique key.
     %% Columns are NOT NULL unless marked nullable. Identity IDs are BIGINT.
-    %% Every foreign key uses ON DELETE RESTRICT.
+    %% Every foreign key uses ON DELETE RESTRICT (v1; v2_scope.md SPEC29 changes the ownership chain to CASCADE).
 
     accounts ||..o{ practice_attempts : "owner_id"
     exercises ||..o{ practice_attempts : "exercise_id"

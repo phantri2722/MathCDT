@@ -334,6 +334,7 @@ For this case, these premises give a conditional argument for BR03, BR04, and th
 | **DEC07** | Complete mathematical/disclosure coverage for generated content and reviewed fallback coverage | Unresolved; critical to GAP02/GAP03 and the strength of any correctness claim. |
 | **DEC08** | Supported client/workload environment and persistence/failure-recovery model | Unresolved; required for operational claims and tests. |
 | **DEC09** | Account-security and email-delivery parameters | Selected v1 profile (2026-10-25), recorded in [DEC09 — v1 account-security profile](#dec09--v1-account-security-profile), including accepted deviations from SPEC21–SPEC23. These are parameters of the agreed DEC04 scope, not a reopening of that scope. |
+| **DEC10–DEC13** | Admin and Teacher roles: record visibility, consent for minors, account deletion, staff session parameters | Defined for v2 in [v2_scope.md](v2_scope.md) with SPEC25–SPEC29; DEC11 remains open. No v1 obligation. |
 
 ### DEC09 — v1 account-security profile
 
