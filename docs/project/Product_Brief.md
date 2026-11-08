@@ -17,7 +17,7 @@ The system aims to close the gap between receiving a mathematical answer and rec
 | **Interpretation of expressed reasoning** | The tutor considers why the student says they chose an operation and asks clarifying questions | Feedback can address the reasoning behind an  action as well as the written result. |
 
 ## Users 
-Students are the only application users in the first version.
+Students are the only application users in the first version. Admin and Teacher roles are defined for the next version in [v2_scope.md](v2_scope.md).
 
 V1 requires an account with verified email and email/password login before accessing exercises, practice, or tutoring. Accounts retain personal history across visits or devices and support email-based password recovery. Sessions have no "Remember me" feature and provide visible logout. Guest access, temporary guest history, and guest-to-account saving are deferred to a later version. The detailed boundaries are recorded in [v1_scope.md](v1_scope.md).
 

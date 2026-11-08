@@ -1,0 +1,121 @@
+erDiagram
+    %% MathCDT database v1: current schema on main.
+    %% Sources: server/migrations/001_create_practice_schema.sql,
+    %% server/migrations/002_add_account_credentials.sql,
+    %% server/migrations/002_create_tutoring_exchanges.sql.
+    %% Recommendations are computed from exercises and the account's attempts;
+    %% the recommendations module adds no database table.
+    %% Signed sessions and email tokens also have no dedicated tables.
+    %% PK = primary key; FK = foreign key; UK = single-column unique key.
+    %% Columns are NOT NULL unless marked nullable. Identity IDs are BIGINT.
+    %% Every foreign key uses ON DELETE RESTRICT (v1; v2_scope.md SPEC29 changes the ownership chain to CASCADE).
+
+    accounts ||..o{ practice_attempts : "owner_id"
+    exercises ||..o{ practice_attempts : "exercise_id"
+    practice_attempts ||..o{ practice_steps : "attempt_id"
+    practice_steps ||..o{ practice_checks : "assessed step"
+    practice_steps |o..o{ practice_checks : "optional predecessor"
+    practice_attempts ||..o{ tutoring_exchanges : "attempt_id"
+    practice_steps |o..o{ tutoring_exchanges : "optional selected revision"
+    practice_checks |o..o{ tutoring_exchanges : "optional exact check"
+    tutoring_exchanges |o..o{ tutoring_exchanges : "optional parent exchange"
+
+    accounts {
+        bigint id PK
+        timestamptz created_at
+        text email UK "normalized lowercase; not blank"
+        text password_hash "not blank"
+        timestamptz verified_at "nullable; null means unverified"
+        integer session_epoch "nonnegative; default 0; invalidates older sessions"
+    }
+
+    exercises {
+        bigint id PK
+        text exercise_key UK
+        text equation_text
+        timestamptz reviewed_at "nullable"
+        timestamptz retired_at "nullable"
+    }
+
+    practice_attempts {
+        bigint id PK
+        bigint owner_id FK
+        bigint exercise_id FK
+        text original_equation
+        uuid client_attempt_key
+        bigint state_version
+        boolean completed
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    practice_steps {
+        bigint id PK
+        bigint attempt_id FK
+        integer position
+        integer revision_number
+        uuid client_submission_key
+        text equation_text
+        timestamptz submitted_at
+    }
+
+    practice_checks {
+        bigint id PK
+        bigint attempt_id FK "part of composite step references"
+        bigint step_id FK
+        bigint predecessor_step_id FK "nullable; null means original equation"
+        text outcome "valid, invalid, unsupported, check_failed"
+        text feedback
+        timestamptz checked_at
+    }
+
+    tutoring_exchanges {
+        bigint id PK
+        bigint attempt_id FK
+        uuid client_request_key
+        bigint selected_step_id FK "nullable; null selects original equation"
+        bigint check_id FK "nullable; paired with selected_step_id"
+        bigint parent_exchange_id FK "nullable; parent ID must be smaller"
+        bigint attempt_state_version
+        jsonb context_manifest
+        text question
+        text student_reasoning "nullable"
+        text help_level "concept, hint, worked_step, full_solution"
+        text presentation "standard, simpler, different_explanation, example"
+        text status "pending, published, failed, rejected, stale"
+        jsonb published_response "nullable; published only"
+        text published_assistance "nullable; published only"
+        text model_id
+        text prompt_version
+        text policy_version
+        text returned_model_version "nullable"
+        jsonb usage "nullable"
+        integer latency_ms "nullable"
+        text failure_code "nullable"
+        timestamptz created_at
+        timestamptz expires_at
+        timestamptz finished_at "nullable"
+        timestamptz published_at "nullable; published only"
+    }
+
+    %% Composite foreign keys keep references within the same attempt:
+    %% practice_checks (attempt_id, step_id)
+    %%     -> practice_steps (attempt_id, id).
+    %% practice_checks (attempt_id, predecessor_step_id)
+    %%     -> practice_steps (attempt_id, id).
+    %% tutoring_exchanges (attempt_id, selected_step_id)
+    %%     -> practice_steps (attempt_id, id).
+    %% tutoring_exchanges (attempt_id, selected_step_id, check_id)
+    %%     -> practice_checks (attempt_id, step_id, id).
+    %% tutoring_exchanges (attempt_id, parent_exchange_id)
+    %%     -> tutoring_exchanges (attempt_id, id).
+
+    %% Composite unique keys (not individually unique columns):
+    %% practice_attempts: (owner_id, client_attempt_key).
+    %% practice_steps: (attempt_id, position, revision_number),
+    %%     (attempt_id, client_submission_key), (attempt_id, id).
+    %% practice_checks: (attempt_id, step_id, id).
+    %% tutoring_exchanges: (attempt_id, client_request_key), (attempt_id, id).
+    %% A partial unique index allows at most one pending exchange per attempt.
+    %% selected_step_id and check_id must both be null or both be present.
+    %% Published-parent/current-revision checks remain service responsibilities.

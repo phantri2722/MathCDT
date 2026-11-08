@@ -234,7 +234,7 @@ Evaluation is part of v1 scope, but these documents do not define a student anal
 | Guest learning access | Deferred beyond v1, including guest exercise selection, practice, checking, tutoring, and recommendations. |
 | Temporary guest history and transfer | Deferred, including guest retention/expiry, cleanup notices, guest/account switching, and saving or transferring guest work into an account. BR24, BR26, BR27, SPEC24, and QR19 remain reserved outside v1. |
 | Dyscalculia-specific adaptations or diagnostic claims | Specialized support remains a future inclusion direction under OG2/PG7; v1 does not establish diagnostic or specialized suitability claims. |
-| Teacher workflows | V1 has students as its only application users; no teacher workflow is introduced. |
+| Teacher workflows | V1 has students as its only application users; no teacher workflow is introduced. Admin and Teacher roles are defined for v2 in [v2_scope.md](v2_scope.md). |
 | Persistent "Remember me" login | Excluded from v1. |
 | Model training or fine-tuning | Excluded; v1 calls an existing open-source model through an API. |
 
