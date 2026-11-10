@@ -303,6 +303,70 @@ class ExerciseAuthoringApiTests(unittest.TestCase):
         self.assertEqual(res_read_att2.status_code, 200)
         self.assertEqual(res_read_att2.json()["original_equation"], "3x+3=9")
 
+    def test_owner_id_parameter_rules(self) -> None:
+        s1_id, s1_cookie, s1_csrf = self._create_user("student1@example.com", role="student")
+        s2_id, s2_cookie, s2_csrf = self._create_user("student2@example.com", role="student")
+        t_id, t_cookie, t_csrf = self._create_user("teacher@example.com", role="teacher")
+        a_id, a_cookie, a_csrf = self._create_user("admin@example.com", role="admin")
+
+        # Create exercise as admin
+        res_ex = self.client.post(
+            "/exercises",
+            json={"exercise_key": "owner-test-ex", "equation_text": "5x=10"},
+            headers=self._auth(a_cookie, a_csrf),
+        )
+        self.assertEqual(res_ex.status_code, 201)
+        ex_id = res_ex.json()["id"]
+
+        # Student 1 creates attempt
+        res_att = self.client.post(
+            "/attempts",
+            json={"exercise_id": ex_id, "client_attempt_key": str(uuid4())},
+            headers=self._auth(s1_cookie, s1_csrf),
+        )
+        self.assertEqual(res_att.status_code, 201)
+        att1_id = res_att.json()["id"]
+
+        # Student 1 calling GET /attempts with owner_id -> 403 (even naming own id)
+        res_s_own = self.client.get(f"/attempts?owner_id={s1_id}", headers=self._auth(s1_cookie))
+        self.assertEqual(res_s_own.status_code, 403)
+        self.assertEqual(res_s_own.json()["detail"], "Role not permitted")
+
+        # Student 1 calling GET /attempts/{id} with owner_id -> 403
+        res_s_att = self.client.get(f"/attempts/{att1_id}?owner_id={s1_id}", headers=self._auth(s1_cookie))
+        self.assertEqual(res_s_att.status_code, 403)
+        self.assertEqual(res_s_att.json()["detail"], "Role not permitted")
+
+        # Teacher reads student 1 attempt list via owner_id
+        res_t_list = self.client.get(f"/attempts?owner_id={s1_id}", headers=self._auth(t_cookie))
+        self.assertEqual(res_t_list.status_code, 200)
+        self.assertEqual(len(res_t_list.json()), 1)
+        self.assertEqual(res_t_list.json()[0]["id"], str(att1_id))
+
+        # Teacher reads student 1 attempt detail via owner_id
+        res_t_detail = self.client.get(f"/attempts/{att1_id}?owner_id={s1_id}", headers=self._auth(t_cookie))
+        self.assertEqual(res_t_detail.status_code, 200)
+        self.assertEqual(res_t_detail.json()["id"], str(att1_id))
+
+        # Admin reads student 1 attempt detail via owner_id
+        res_a_detail = self.client.get(f"/attempts/{att1_id}?owner_id={s1_id}", headers=self._auth(a_cookie))
+        self.assertEqual(res_a_detail.status_code, 200)
+        self.assertEqual(res_a_detail.json()["id"], str(att1_id))
+
+        # If owner_id does not own the attempt -> 404
+        res_wrong_owner = self.client.get(f"/attempts/{att1_id}?owner_id={s2_id}", headers=self._auth(t_cookie))
+        self.assertEqual(res_wrong_owner.status_code, 404)
+
+        # If student 1 hides attempt -> excluded from list and detail
+        res_hide = self.client.delete(f"/attempts/{att1_id}", headers=self._auth(s1_cookie, s1_csrf))
+        self.assertEqual(res_hide.status_code, 204)
+
+        res_t_list_hidden = self.client.get(f"/attempts?owner_id={s1_id}", headers=self._auth(t_cookie))
+        self.assertEqual(res_t_list_hidden.status_code, 200)
+        self.assertEqual(len(res_t_list_hidden.json()), 0)
+
+        res_t_detail_hidden = self.client.get(f"/attempts/{att1_id}?owner_id={s1_id}", headers=self._auth(t_cookie))
+        self.assertEqual(res_t_detail_hidden.status_code, 404)
 
 
 if __name__ == "__main__":

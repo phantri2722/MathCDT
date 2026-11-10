@@ -3,7 +3,7 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Cookie, Depends, Header, HTTPException, Response
+from fastapi import APIRouter, Cookie, Depends, Header, HTTPException, Query, Response
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
 
 from server.src.api_contract import SESSION_ERRORS, STORAGE_ERROR, ValidationResponse, error_response
@@ -150,6 +150,13 @@ def build_practice_router(
     ) -> int:
         return require_account("POST", session_token, csrf_token).id
 
+    def read_caller(
+        session_token: Annotated[
+            str | None, Cookie(alias="mathcdt_session")
+        ] = None,
+    ) -> VerifiedAccount:
+        return require_account("GET", session_token, None)
+
     def write_caller(
         session_token: Annotated[
             str | None, Cookie(alias="mathcdt_session")
@@ -158,6 +165,16 @@ def build_practice_router(
     ) -> VerifiedAccount:
         # The method only selects the CSRF check, so PATCH and DELETE share it.
         return require_account("POST", session_token, csrf_token)
+
+    def read_owner(
+        caller: Annotated[VerifiedAccount, Depends(read_caller)],
+        owner_id: Annotated[PositiveId | None, Query()] = None,
+    ) -> int:
+        if owner_id is None:
+            return caller.id
+        if caller.role not in ("teacher", "admin"):
+            raise HTTPException(status_code=403, detail="Role not permitted")
+        return int(owner_id)
 
     @router.post("/attempts", response_model=AttemptResponse, status_code=201,
                  responses={404: RESOURCE_MISSING, 409: STATE_CONFLICT})
@@ -227,7 +244,7 @@ def build_practice_router(
                 responses={404: RESOURCE_MISSING})
     def resume_attempt(
         attempt_id: PositiveId,
-        owner_id: Annotated[int, Depends(read_account)],
+        owner_id: Annotated[int, Depends(read_owner)],
     ) -> AttemptResponse:
         return _attempt_response(service.resume_attempt(owner_id, int(attempt_id)))
 
@@ -269,7 +286,7 @@ def build_practice_router(
 
     @router.get("/attempts", response_model=list[AttemptSummaryResponse])
     def list_attempts(
-        owner_id: Annotated[int, Depends(read_account)],
+        owner_id: Annotated[int, Depends(read_owner)],
     ) -> list[AttemptSummaryResponse]:
         return [
             _attempt_summary_response(attempt)
