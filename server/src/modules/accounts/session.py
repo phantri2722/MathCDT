@@ -7,6 +7,7 @@ from typing import Protocol
 @dataclass(frozen=True)
 class VerifiedAccount:
     id: int
+    role: str = "student"
 
 
 @dataclass(frozen=True)
