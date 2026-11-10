@@ -136,6 +136,13 @@ Get-Content server/migrations/002_create_tutoring_exchanges.sql -Raw |
     docker compose exec -T postgres-test psql -U mathcdt_test -d mathcdt_test -v ON_ERROR_STOP=1
 ```
 
+Roles and authorship require migration 004, applied after previous migrations:
+
+```powershell
+Get-Content server/migrations/004_add_roles_and_authorship.sql -Raw |
+    docker compose exec -T postgres-test psql -U mathcdt_test -d mathcdt_test -v ON_ERROR_STOP=1
+```
+
 The integration suites apply missing tutoring migrations to `mathcdt_test`;
 the application factory does not migrate a database automatically. No
 development migration is implied by running tests or creating the app.
@@ -326,6 +333,14 @@ curl -i -X POST http://127.0.0.1:8000/api/v1/auth/reset \
 | `POST /api/v1/auth/reset` | Set new password with token; increments `session_epoch` and voids pending reset links |
 
 Policy: `docs/project/Specifications.md`, section "DEC09 — v1 account-security profile".
+
+## First admin
+
+To grant the admin role to an existing account outside the application:
+
+```sql
+update accounts set role = 'admin', session_epoch = session_epoch + 1 where email = '<email>';
+```
 
 ### Practice routes
 
