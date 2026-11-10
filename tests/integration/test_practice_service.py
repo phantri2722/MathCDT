@@ -582,9 +582,12 @@ class PracticeServiceTests(unittest.TestCase):
                 "/api/v1/attempts/{attempt_id}/steps/remove-last",
                 "/api/v1/attempts/{attempt_id}",
                 "/api/v1/exercises",
+                "/api/v1/exercises/{exercise_id}",
             },
         )
         self.assertEqual(set(paths["/api/v1/attempts"]), {"get", "post"})
+        self.assertEqual(set(paths["/api/v1/exercises"]), {"get", "post"})
+        self.assertEqual(set(paths["/api/v1/exercises/{exercise_id}"]), {"patch", "delete"})
         self.assertEqual(set(paths["/api/v1/attempts/{attempt_id}"]), {"get", "delete"})
         self.assertEqual(self.client.get("/practice/attempts/1").status_code, 404)
         self.assertEqual(
@@ -824,6 +827,7 @@ class PracticeServiceTests(unittest.TestCase):
                 "id": str(self.exercise_id),
                 "exercise_key": "linear-one",
                 "equation_text": "2(x+3)=10",
+                "author_id": None,
                 "has_attempt": False,
                 "completed": False,
             }],

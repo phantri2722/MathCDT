@@ -2,7 +2,10 @@
 
 from uuid import UUID
 
-from server.src.modules.mathematics import check_step
+import psycopg.errors
+
+from server.src.modules.accounts import VerifiedAccount
+from server.src.modules.mathematics import check_step, is_terminal_answer
 
 from .model import AttemptState, PracticeAttempt, StepRevision, Exercise
 from .path import evaluate_path
@@ -17,8 +20,17 @@ class PracticeConflict(Exception):
     """The request conflicts with committed attempt state."""
 
 
+class PracticeForbidden(Exception):
+    """The authenticated account does not have permission for this practice operation."""
+
+
 class PracticeValidationError(Exception):
     """The requested practice operation is invalid."""
+
+
+def _validate_equation(equation_text: str) -> None:
+    if check_step(equation_text, equation_text).status != "valid" or is_terminal_answer(equation_text):
+        raise PracticeValidationError("Equation is outside supported domain or already solved")
 
 
 class PracticeService:
@@ -206,6 +218,57 @@ class PracticeService:
     def list_attempts(self, owner_id: int) -> tuple[PracticeAttempt, ...]:
         with self.repository.transaction() as transaction:
             return transaction.list_attempts(owner_id)
+
+    def create_exercise(
+        self, actor: VerifiedAccount, exercise_key: str, equation_text: str
+    ) -> Exercise:
+        if actor.role not in ("teacher", "admin"):
+            raise PracticeForbidden("Role not permitted")
+        if not exercise_key or not exercise_key.strip():
+            raise PracticeValidationError("exercise_key cannot be blank")
+        _validate_equation(equation_text)
+        try:
+            with self.repository.transaction() as transaction:
+                return transaction.create_exercise(
+                    exercise_key.strip(), equation_text.strip(), actor.id
+                )
+        except psycopg.errors.UniqueViolation as error:
+            raise PracticeConflict("exercise_key is already in use") from error
+
+    def update_exercise(
+        self, actor: VerifiedAccount, exercise_id: int, equation_text: str
+    ) -> Exercise:
+        if actor.role not in ("teacher", "admin"):
+            raise PracticeForbidden("Role not permitted")
+        with self.repository.transaction() as transaction:
+            row = transaction.get_exercise_for_update(exercise_id)
+            if row is None or row["retired_at"] is not None:
+                raise PracticeNotFound("exercise not found")
+            if actor.role != "admin" and row["author_id"] != actor.id:
+                raise PracticeForbidden("Role not permitted")
+            if transaction.has_any_attempts(exercise_id):
+                raise PracticeConflict("Cannot edit exercise after attempts exist")
+            _validate_equation(equation_text)
+            transaction.update_exercise_equation(exercise_id, equation_text.strip())
+            return Exercise(
+                id=row["id"],
+                exercise_key=row["exercise_key"],
+                equation_text=equation_text.strip(),
+                has_attempt=False,
+                completed=False,
+                author_id=row["author_id"],
+            )
+
+    def delete_exercise(self, actor: VerifiedAccount, exercise_id: int) -> None:
+        if actor.role not in ("teacher", "admin"):
+            raise PracticeForbidden("Role not permitted")
+        with self.repository.transaction() as transaction:
+            row = transaction.get_exercise_for_update(exercise_id)
+            if row is None or row["retired_at"] is not None:
+                raise PracticeNotFound("exercise not found")
+            if actor.role != "admin" and row["author_id"] != actor.id:
+                raise PracticeForbidden("Role not permitted")
+            transaction.retire_exercise(exercise_id)
 
 
 def _owned_attempt(

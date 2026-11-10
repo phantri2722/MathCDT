@@ -7,7 +7,7 @@ from fastapi import APIRouter, Cookie, Depends, Header, HTTPException, Response
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
 
 from server.src.api_contract import SESSION_ERRORS, STORAGE_ERROR, ValidationResponse, error_response
-from server.src.modules.accounts import SessionEvidence, VerifiedSessionResolver
+from server.src.modules.accounts import SessionEvidence, VerifiedAccount, VerifiedSessionResolver
 
 from .model import AttemptState, PathCheck, StepRevision, Exercise, PracticeAttempt
 from .service import PracticeService
@@ -56,6 +56,15 @@ class RemoveLastStepRequest(RequestModel):
     expected_state_version: StateVersion
 
 
+class CreateExerciseRequest(RequestModel):
+    exercise_key: Annotated[str, StringConstraints(min_length=1, max_length=100)]
+    equation_text: Annotated[str, StringConstraints(min_length=1, max_length=1024)]
+
+
+class UpdateExerciseRequest(RequestModel):
+    equation_text: Annotated[str, StringConstraints(min_length=1, max_length=1024)]
+
+
 class StepResponse(BaseModel):
     id: str
     position: int
@@ -90,6 +99,7 @@ class ExerciseResponse(BaseModel):
     id: str
     exercise_key: str
     equation_text: str
+    author_id: str | None = None
     has_attempt: bool
     completed: bool
 
@@ -115,7 +125,7 @@ def build_practice_router(
         method: str,
         session_token: str | None,
         csrf_token: str | None,
-    ) -> int:
+    ) -> VerifiedAccount:
         if session_token is None:
             raise HTTPException(status_code=401, detail="Authentication required")
         account = session_resolver.resolve(
@@ -123,14 +133,14 @@ def build_practice_router(
         )
         if account is None or account.id < 1:
             raise HTTPException(status_code=403, detail="Verified session required")
-        return account.id
+        return account
 
     def read_account(
         session_token: Annotated[
             str | None, Cookie(alias="mathcdt_session")
         ] = None,
     ) -> int:
-        return require_account("GET", session_token, None)
+        return require_account("GET", session_token, None).id
 
     def write_account(
         session_token: Annotated[
@@ -138,6 +148,15 @@ def build_practice_router(
         ] = None,
         csrf_token: Annotated[str | None, Header(alias="X-CSRF-Token")] = None,
     ) -> int:
+        return require_account("POST", session_token, csrf_token).id
+
+    def write_caller(
+        session_token: Annotated[
+            str | None, Cookie(alias="mathcdt_session")
+        ] = None,
+        csrf_token: Annotated[str | None, Header(alias="X-CSRF-Token")] = None,
+    ) -> VerifiedAccount:
+        # The method only selects the CSRF check, so PATCH and DELETE share it.
         return require_account("POST", session_token, csrf_token)
 
     @router.post("/attempts", response_model=AttemptResponse, status_code=201,
@@ -221,6 +240,33 @@ def build_practice_router(
             for exercise in service.list_exercises(owner_id)
         ]
 
+    @router.post("/exercises", response_model=ExerciseResponse, status_code=201)
+    def create_exercise(
+        request: CreateExerciseRequest,
+        actor: Annotated[VerifiedAccount, Depends(write_caller)],
+    ) -> ExerciseResponse:
+        return _exercise_response(
+            service.create_exercise(actor, request.exercise_key, request.equation_text)
+        )
+
+    @router.patch("/exercises/{exercise_id}", response_model=ExerciseResponse)
+    def update_exercise(
+        exercise_id: PositiveId,
+        request: UpdateExerciseRequest,
+        actor: Annotated[VerifiedAccount, Depends(write_caller)],
+    ) -> ExerciseResponse:
+        return _exercise_response(
+            service.update_exercise(actor, int(exercise_id), request.equation_text)
+        )
+
+    @router.delete("/exercises/{exercise_id}", status_code=204)
+    def delete_exercise(
+        exercise_id: PositiveId,
+        actor: Annotated[VerifiedAccount, Depends(write_caller)],
+    ) -> Response:
+        service.delete_exercise(actor, int(exercise_id))
+        return Response(status_code=204)
+
     @router.get("/attempts", response_model=list[AttemptSummaryResponse])
     def list_attempts(
         owner_id: Annotated[int, Depends(read_account)],
@@ -274,6 +320,7 @@ def _exercise_response(exercise: Exercise) -> ExerciseResponse:
         id=str(exercise.id),
         exercise_key=exercise.exercise_key,
         equation_text=exercise.equation_text,
+        author_id=str(exercise.author_id) if exercise.author_id is not None else None,
         has_attempt=exercise.has_attempt,
         completed=exercise.completed,
     )

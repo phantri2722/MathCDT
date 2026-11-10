@@ -5,6 +5,7 @@ from .path import evaluate_path
 from .repository import PracticeRepository
 from .service import (
     PracticeConflict,
+    PracticeForbidden,
     PracticeNotFound,
     PracticeService,
     PracticeValidationError,
@@ -16,6 +17,7 @@ __all__ = [
     "PathEvaluation",
     "PracticeAttempt",
     "PracticeConflict",
+    "PracticeForbidden",
     "PracticeNotFound",
     "PracticeRepository",
     "PracticeService",

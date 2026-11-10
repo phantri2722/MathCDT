@@ -56,3 +56,4 @@ class Exercise:
     equation_text: str
     has_attempt: bool
     completed: bool
+    author_id: int | None = None

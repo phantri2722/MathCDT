@@ -20,6 +20,7 @@ from server.src.modules.accounts import (
 )
 from server.src.modules.practice import (
     PracticeConflict,
+    PracticeForbidden,
     PracticeNotFound,
     PracticeRepository,
     PracticeService,
@@ -83,6 +84,10 @@ def create_app(
     @app.exception_handler(AccountConflict)
     async def account_conflict(_request: Request, error: AccountConflict):
         return JSONResponse(status_code=409, content={"detail": str(error)})
+
+    @app.exception_handler(PracticeForbidden)
+    async def practice_forbidden(_request: Request, _error: PracticeForbidden):
+        return JSONResponse(status_code=403, content={"detail": "Role not permitted"})
 
     @app.exception_handler(InvalidCredentials)
     async def invalid_credentials(_request: Request, _error: InvalidCredentials):
