@@ -151,10 +151,10 @@ class MathematicsTests(unittest.TestCase):
         self.assertEqual(check_step("1/2*x=1", "x=2").status, "valid")
 
     def test_unsupported_previous_is_identified(self):
-        result = check_step("x^2=4", "x=2")
+        result = check_step("x^3=4", "x=2")
         self.assertEqual(result.status, "unsupported")
         self.assertEqual(result.unsupported_side, "previous")
-        self.assertEqual(result.previous_text, "x^2=4")
+        self.assertEqual(result.previous_text, "x^3=4")
         self.assertIsNone(result.previous)
         self.assertIsNone(result.current)
 
