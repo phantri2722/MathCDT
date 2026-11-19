@@ -1,0 +1,17 @@
+{
+  "name": "mathcdt-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "mathlive": "^0.111.4"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2"
+  }
+}
