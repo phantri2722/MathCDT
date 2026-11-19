@@ -1,0 +1,254 @@
+import { test, expect, type Page } from "@playwright/test";
+import { installApi, type ApiExchange } from "../fixtures/api";
+
+type ApiFixture = Awaited<ReturnType<typeof installApi>>;
+
+function stepPosts(api: ApiFixture) {
+  return api.requests.filter(request => request.method === "POST" && request.path === "/attempts/11/steps");
+}
+function tutorPosts(api: ApiFixture) {
+  return api.requests.filter(request => request.method === "POST" && request.path === "/practice/attempts/11/tutoring/exchanges");
+}
+function body(request: ApiFixture["requests"][number]) { return request.postData as Record<string, unknown>; }
+
+async function openWorkspace(page: Page) {
+  await page.goto("/practice/11");
+  await expect(page.locator("#practice-next-step")).toBeVisible();
+  await expect(page.locator(".practice-step")).toHaveCount(1);
+  await expect(page.locator(".practice-save-state")).toContainText("Đã lưu trên máy chủ");
+}
+async function enterStep(page: Page, equation: string) {
+  const input = page.locator("#practice-next-step");
+  await expect(input).toBeEnabled();
+  await input.fill(equation);
+  await input.press("Enter");
+  await expect(input).toBeEmpty();
+  await expect(page.locator(".practice-save-state")).toContainText("Đã lưu trên máy chủ");
+}
+async function ask(page: Page, question: string) {
+  const input = page.getByRole("textbox", { name: "Câu hỏi cho trợ giảng", exact: true });
+  await expect(input).toBeEnabled();
+  await input.fill(question);
+  await input.press("Enter");
+  await expect(input).toBeEmpty();
+}
+
+test("workspace saves uppercase input through the API and restores the committed current path", async ({ page }) => {
+  const api = await installApi(page);
+  await openWorkspace(page);
+  const input = page.locator("#practice-next-step");
+  await page.getByRole("button", { name: "Chèn ký hiệu X", exact: true }).click();
+  await expect(input).toHaveValue("X");
+  await enterStep(page, "2X=4");
+  await enterStep(page, "X=2");
+  await expect(page.getByRole("heading", { name: "Bạn đã hoàn thành bài này!" })).toBeVisible();
+  await expect(page.locator(".practice-step .practice-equation")).toHaveText(["2X+6=10", "2X=4", "X=2"]);
+  const submitted = stepPosts(api);
+  expect(submitted.map(request => body(request).equation_text)).toEqual(["2x=4", "x=2"]);
+  expect(submitted[0].headers["x-csrf-token"]).toBeTruthy();
+  expect(body(submitted[0]).client_submission_key).not.toBe(body(submitted[1]).client_submission_key);
+  expect(await page.locator(".practice-step").evaluateAll(rows => rows.map(row => row.getAttribute("data-step-id")))).toEqual(api.state.attempts["11"].current_path.step_ids);
+  expect(await page.locator(".practice-step").evaluateAll(rows => rows.map(row => row.getAttribute("data-check-id")))).toEqual(api.state.attempts["11"].current_path.check_ids);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Bạn đã hoàn thành bài này!" })).toBeVisible();
+  await expect(page.locator(".practice-step .practice-equation")).toHaveText(["2X+6=10", "2X=4", "X=2"]);
+});
+
+test("workspace preserves a failed draft and retries the identical submission key", async ({ page }) => {
+  const api = await installApi(page);
+  await openWorkspace(page);
+  api.failNext("POST", "/attempts/11/steps", 503, { detail: "Practice storage is temporarily unavailable" }, { delayMs: 250 });
+  const input = page.locator("#practice-next-step");
+  await input.fill("2X=4");
+  await input.press("Enter");
+  await expect(page.locator(".practice-save-state")).toContainText("Đang gửi và kiểm tra");
+  await expect(page.locator(".practice-error")).toContainText("tạm thời");
+  await expect(input).toHaveValue("2X=4");
+  await expect(page.locator(".practice-step")).toHaveCount(1);
+  await expect(page.locator(".practice-save-state")).not.toContainText("Đã lưu");
+  await input.press("Enter");
+  await expect(input).toBeEmpty();
+  await expect(page.locator(".practice-step")).toHaveCount(2);
+  const submitted = stepPosts(api);
+  expect(submitted).toHaveLength(2);
+  expect(body(submitted[0]).client_submission_key).toBe(body(submitted[1]).client_submission_key);
+  expect(body(submitted[0]).expected_state_version).toBe(body(submitted[1]).expected_state_version);
+});
+
+test("workspace conflict reload keeps the draft and sends against the new server version", async ({ page }) => {
+  const api = await installApi(page);
+  await openWorkspace(page);
+  const initialVersion = api.state.attempts["11"].state_version;
+  api.state.attempts["11"].state_version = "9";
+  api.failNext("POST", "/attempts/11/steps", 409, { detail: { code: "state_conflict", message: "Bài làm đã thay đổi trên máy chủ." } });
+  const input = page.locator("#practice-next-step");
+  await input.fill("2X=4");
+  await input.press("Enter");
+  await expect(page.locator(".practice-conflict")).toContainText("Bản nháp của bạn vẫn được giữ");
+  await expect(input).toHaveValue("2X=4");
+  await expect(page.getByRole("button", { name: "Gửi bước", exact: true })).toBeDisabled();
+  await page.getByRole("button", { name: "Tải bản mới nhất", exact: true }).click();
+  await expect(page.locator(".practice-conflict")).toBeHidden();
+  await expect(input).toHaveValue("2X=4");
+  await input.press("Enter");
+  await expect(input).toBeEmpty();
+  const submitted = stepPosts(api);
+  expect(submitted).toHaveLength(2);
+  expect(body(submitted[0]).expected_state_version).toBe(initialVersion);
+  expect(body(submitted[1]).expected_state_version).toBe("9");
+  expect(body(submitted[1]).client_submission_key).not.toBe(body(submitted[0]).client_submission_key);
+});
+
+test("workspace revision keeps prior feedback and updates exact current path checks", async ({ page }) => {
+  const api = await installApi(page);
+  await openWorkspace(page);
+  await enterStep(page, "2X=4");
+  await enterStep(page, "X=2");
+  await expect(page.getByRole("heading", { name: "Bạn đã hoàn thành bài này!" })).toBeVisible();
+  const previousIds = [...api.state.attempts["11"].current_path.step_ids];
+  const previousFeedback = await page.locator(".practice-step-feedback").first().textContent();
+  await page.getByRole("button", { name: "Sửa bước 1", exact: true }).click();
+  const editor = page.getByRole("textbox", { name: "Sửa phương trình bước 1", exact: true });
+  await expect(editor).toHaveValue("2X+6=10");
+  await editor.fill("2X+3=10");
+  await expect(page.locator(".practice-step-feedback").first()).toHaveText(previousFeedback ?? "");
+  await expect(page.locator(".practice-step .practice-equation").first()).toHaveText("2X+6=10");
+  await expect(page.locator(".practice-draft-note")).toContainText("phiên bản đã gửi");
+  await editor.press("Enter");
+  await expect(editor).toBeHidden();
+  await expect(page.locator(".practice-step").first()).toHaveAttribute("data-status", "invalid");
+  await expect(page.getByRole("heading", { name: "Bạn đã hoàn thành bài này!" })).toBeHidden();
+  const current = api.state.attempts["11"].current_path;
+  expect(current.step_ids[0]).not.toBe(previousIds[0]);
+  expect(current.step_ids.slice(1)).toEqual(previousIds.slice(1));
+  expect(await page.locator(".practice-step").evaluateAll(rows => rows.map(row => row.getAttribute("data-check-id")))).toEqual(current.check_ids);
+  const currentCheck = api.state.attempts["11"].checks.find(check => check.id === current.check_ids[0]);
+  await expect(page.locator(".practice-step-feedback").first()).toHaveText(currentCheck?.feedback ?? "");
+  const historyButton = page.getByRole("button", { name: "Lịch sử bước 1", exact: true });
+  await historyButton.click();
+  const dialog = page.getByRole("dialog", { name: "Lịch sử bước 1", exact: true });
+  await expect(dialog.locator(".practice-history-revision")).toHaveCount(2);
+  await expect(dialog).toContainText("2X+3=10");
+  await expect(dialog).toContainText("2X+6=10");
+  expect(await dialog.locator(".practice-history-check").count()).toBeGreaterThanOrEqual(2);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(historyButton).toBeFocused();
+});
+
+test("workspace distinguishes checker failure and unsupported input without fabricating feedback", async ({ page }) => {
+  const api = await installApi(page);
+  await openWorkspace(page);
+  api.state.nextCheckOutcome = "check_failed";
+  await enterStep(page, "2X=4");
+  const failed = page.locator('.practice-step[data-status="check_failed"]');
+  await expect(failed).toHaveCount(1);
+  await expect(failed).toContainText("Chưa kiểm tra được");
+  const checkId = api.state.attempts["11"].current_path.check_ids[1];
+  const rawFeedback = api.state.attempts["11"].checks.find(check => check.id === checkId)?.feedback;
+  await expect(failed.locator(".practice-step-feedback")).toHaveText(rawFeedback ?? "");
+  await page.getByRole("button", { name: "Gửi lại bước này", exact: true }).click();
+  await expect(failed).toHaveCount(0);
+  await expect(page.locator(".practice-step")).toHaveCount(2);
+  await enterStep(page, "X^2=4");
+  const unsupported = page.locator('.practice-step[data-status="unsupported"]');
+  await expect(unsupported).toHaveCount(1);
+  await expect(unsupported).toContainText("Chưa hỗ trợ");
+  await expect(unsupported.getByRole("button", { name: "Sửa bước 3", exact: true })).toBeEnabled();
+  await expect(page.getByRole("heading", { name: "Bạn đã hoàn thành bài này!" })).toBeHidden();
+});
+
+test("workspace tutoring sends explicit permissions presentation reasoning and published followups", async ({ page }) => {
+  const api = await installApi(page);
+  await openWorkspace(page);
+  await page.getByRole("button", { name: "Chọn bước 1: 2X+6=10", exact: true }).click();
+  const level = page.getByRole("combobox", { name: /Mức trợ giúp/ });
+  const presentation = page.getByRole("combobox", { name: "Cách giải thích", exact: true });
+  for (const help of ["concept", "hint", "worked_step", "full_solution"]) {
+    await level.selectOption(help);
+    const exampleOption = presentation.locator('option[value="example"]');
+    if (help === "worked_step" || help === "full_solution") await expect(exampleOption).toBeDisabled();
+    else await expect(exampleOption).toBeEnabled();
+    await ask(page, `Giải thích bước đang chọn ở mức ${help}.`);
+  }
+  const requests = tutorPosts(api);
+  expect(requests.map(request => body(request).help_level)).toEqual(["concept", "hint", "worked_step", "full_solution"]);
+  for (const request of requests) {
+    expect(body(request).selected_step_id).toBe(api.state.attempts["11"].current_path.step_ids[0]);
+    expect(body(request).parent_exchange_id).toBeNull();
+  }
+  const parentId = api.state.exchanges["11"].at(-1)?.exchange_id;
+  await page.getByRole("button", { name: "Hỏi tiếp về phản hồi này", exact: true }).last().click();
+  await level.selectOption("hint");
+  await presentation.selectOption("example");
+  await page.getByText("Thêm suy nghĩ của bạn (không bắt buộc)", { exact: true }).click();
+  await page.getByRole("textbox", { name: "Suy nghĩ hoặc cách làm của bạn", exact: true }).fill("Mình muốn hiểu quy tắc bằng một bài khác.");
+  await ask(page, "Cho mình một ví dụ tương tự, chưa cho lời giải bài này.");
+  const last = body(tutorPosts(api).at(-1)!);
+  expect(last.help_level).toBe("hint");
+  expect(last.presentation).toBe("example");
+  expect(last.reasoning).toBe("Mình muốn hiểu quy tắc bằng một bài khác.");
+  expect(last.parent_exchange_id).toBe(parentId);
+  await expect(page.locator(".practice-chat-sequence-label").last()).toHaveText("Ví dụ tương tự");
+  await page.reload();
+  await expect(page.locator(".practice-exchange")).toHaveCount(5);
+  await expect(page.locator(".practice-chat")).toContainText("Mình muốn hiểu quy tắc bằng một bài khác.");
+});
+
+test("workspace pending tutoring never displays an unpublished response or allows it as a parent", async ({ page }) => {
+  const api = await installApi(page);
+  api.state.publishPending = false;
+  await openWorkspace(page);
+  await page.route("**/api/practice/attempts/11/tutoring/exchanges", async route => {
+    if (route.request().method() !== "POST") return route.fallback();
+    const request = route.request().postDataJSON() as Record<string, string | null>;
+    const exchange: ApiExchange = {
+      exchange_id: "701", attempt_id: "11", client_request_key: request.client_request_key!,
+      selected_step_id: request.selected_step_id, check_id: null, parent_exchange_id: null,
+      attempt_state_version: api.state.attempts["11"].state_version,
+      question: request.question!, reasoning: null, help_level: "hint", presentation: "standard",
+      status: "pending", historical: false, published_assistance: null, failure_code: null,
+      created_at: "2026-11-06T00:00:00Z", expires_at: "2099-11-06T00:00:00Z", finished_at: null, published_at: null,
+      published_response: { kind: "answer", assistance_type: "hint", message: "KHÔNG HIỂN THỊ PHẢN HỒI CHƯA XUẤT BẢN", worked_sequences: [] },
+    };
+    api.state.exchanges["11"] = [...(api.state.exchanges["11"] ?? []), exchange];
+    await route.fulfill({ status: 202, contentType: "application/json", body: JSON.stringify(exchange) });
+  });
+  await ask(page, "Mình cần một gợi ý cho bước này.");
+  await expect(page.locator(".practice-chat")).toContainText("đang chờ phản hồi");
+  await expect(page.locator(".practice-chat")).not.toContainText("KHÔNG HIỂN THỊ");
+  await expect(page.locator('#practice-parent-exchange option[value="701"]')).toHaveCount(0);
+  const saved = api.state.exchanges["11"].find(exchange => exchange.exchange_id === "701")!;
+  saved.status = "published";
+  saved.published_assistance = "hint";
+  saved.published_response = { kind: "answer", assistance_type: "hint", message: "Phản hồi đã được xuất bản và lưu cùng bài làm.", worked_sequences: [] };
+  saved.finished_at = "2026-11-06T00:00:02Z";
+  saved.published_at = saved.finished_at;
+  await expect(page.locator(".practice-chat")).toContainText("Phản hồi đã được xuất bản", { timeout: 10_000 });
+  await expect(page.locator('#practice-parent-exchange option[value="701"]')).toHaveCount(1);
+  await page.reload();
+  await expect(page.locator(".practice-chat")).toContainText("Phản hồi đã được xuất bản");
+});
+
+test("workspace tutor unavailability keeps the question and does not block mathematical practice", async ({ page }) => {
+  const api = await installApi(page);
+  await openWorkspace(page);
+  api.failNext("POST", "/practice/attempts/11/tutoring/exchanges", 503, { detail: { code: "provider_configuration", message: "Trợ giảng hiện chưa sẵn sàng." } });
+  const question = page.getByRole("textbox", { name: "Câu hỏi cho trợ giảng", exact: true });
+  await question.fill("Giải thích giúp mình bước này.");
+  await question.press("Enter");
+  await expect(page.locator(".practice-tutor-error")).toContainText("Trợ giảng hiện chưa sẵn sàng");
+  await expect(question).toHaveValue("Giải thích giúp mình bước này.");
+  await expect(page.locator("#practice-next-step")).toBeEnabled();
+  await enterStep(page, "2X=4");
+  await expect(page.locator(".practice-step")).toHaveCount(2);
+  await expect(question).toHaveValue("Giải thích giúp mình bước này.");
+});
+
+test("workspace cannot open an inaccessible attempt", async ({ page }) => {
+  await installApi(page);
+  await page.goto("/practice/999999");
+  await expect(page.getByRole("heading", { name: "Bài làm không khả dụng", exact: true })).toBeVisible();
+  await expect(page.locator("#practice-next-step")).toHaveCount(0);
+  await expect(page.locator(".practice-chat")).toHaveCount(0);
+});

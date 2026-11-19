@@ -1,4 +1,9 @@
 node_modules/
 .npm-cache/
-test-results/
+.next/
+.next-*/
+out/
 playwright-report/
+test-results/
+*.tsbuildinfo
+.env*.local

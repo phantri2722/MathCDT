@@ -1,21 +1,28 @@
 import { defineConfig } from "@playwright/test";
 
+const externalBaseURL = process.env.PLAYWRIGHT_BASE_URL;
+
 export default defineConfig({
-  testDir: "tests/math-symbol",
-  reporter: [["list"], ["html", { open: "never" }]],
+  testDir: "./tests/e2e",
+  fullyParallel: false,
+  workers: 1,
+  timeout: 60_000,
+  expect: { timeout: 10_000 },
+  reporter: "list",
   use: {
-    baseURL: "http://127.0.0.1:4173",
-    channel: process.env.MATH_SYMBOL_BROWSER || undefined,
+    baseURL: externalBaseURL || "http://127.0.0.1:3100",
+    browserName: "chromium",
+    channel: process.env.PLAYWRIGHT_CHANNEL || "chrome",
+    headless: true,
+    viewport: { width: 1320, height: 908 },
+    screenshot: "only-on-failure",
+    trace: "retain-on-failure",
   },
-  webServer: [
-    {
-      command: "node tests/math-symbol/serve.mjs",
-      url: "http://127.0.0.1:4173",
-    },
-    ...(process.env.MATH_SYMBOL_API === "1" ? [{
-      command: `"${process.env.PYTHON || "python"}" -m uvicorn web.tests.math-symbol.practice_fixture:make_app --factory --host 127.0.0.1 --port 4174`,
-      cwd: "..",
-      url: "http://127.0.0.1:4174/openapi.json",
-    }] : []),
-  ],
+  webServer: externalBaseURL ? undefined : {
+    command: "node node_modules/next/dist/bin/next start -p 3100 -H 127.0.0.1",
+    url: "http://127.0.0.1:3100",
+    reuseExistingServer: !process.env.CI,
+    timeout: 60_000,
+    env: { NEXT_TELEMETRY_DISABLED: "1" },
+  },
 });

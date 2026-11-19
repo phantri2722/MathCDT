@@ -1,17 +1,30 @@
 {
   "name": "mathcdt-web",
+  "version": "1.0.0",
   "private": true,
-  "type": "module",
   "scripts": {
-    "test": "playwright test",
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test:e2e": "playwright test",
+    "test": "playwright test --config playwright.math-symbol.config.ts"
   },
   "dependencies": {
-    "mathlive": "^0.111.4"
+    "lucide-react": "^0.468.0",
+    "mathlive": "^0.111.4",
+    "next": "^16.0.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
+    "@tailwindcss/postcss": "^4.1.0",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
     "esbuild": "^0.28.2",
-    "typescript": "^7.0.2"
+    "tailwindcss": "^4.1.0",
+    "typescript": "^5.9.0"
   }
 }
