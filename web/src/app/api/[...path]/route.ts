@@ -4,9 +4,12 @@ export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
 const routes: [RegExp, string[]][] = [
+  [/^accounts$/, ["GET"]],
+  [/^accounts\/[1-9]\d*$/, ["GET", "PATCH", "DELETE"]],
   [/^auth\/(register|login|logout|forgot|reset)$/, ["POST"]],
   [/^auth\/(me|verify)$/, ["GET"]],
   [/^exercises$/, ["GET", "POST"]],
+  [/^exercises\/[1-9]\d*$/, ["PATCH", "DELETE"]],
   [/^exercises\/preview$/, ["POST"]],
   [/^recommendations$/, ["GET"]],
   [/^attempts$/, ["GET", "POST"]],
@@ -52,7 +55,7 @@ async function proxy(request: NextRequest, { params }: { params: Promise<{ path:
     const csrf = request.headers.get("x-csrf-token");
     if (csrf) headers.set("X-CSRF-Token", csrf);
     let body: string | undefined;
-    if (request.method === "POST") {
+    if (request.method === "POST" || request.method === "PATCH") {
       if (Number(request.headers.get("content-length") || 0) > 65_536) return failure(413, "request_too_large", "Nội dung gửi quá dài.");
       body = await request.text();
       if (new TextEncoder().encode(body).length > 65_536) return failure(413, "request_too_large", "Nội dung gửi quá dài.");
@@ -71,4 +74,4 @@ async function proxy(request: NextRequest, { params }: { params: Promise<{ path:
   }
 }
 
-export { proxy as GET, proxy as POST, proxy as DELETE };
+export { proxy as GET, proxy as POST, proxy as PATCH, proxy as DELETE };
