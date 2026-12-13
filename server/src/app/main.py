@@ -4,6 +4,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 import psycopg
 
+from server.src.api_contract import describe_session_security
 from server.src.modules.accounts import (
     AccountService,
     AccountValidationError,
@@ -30,6 +31,8 @@ from server.src.modules.tutoring import (
     build_tutoring_router, load_system_instruction, tutoring_exception_handler,
 )
 
+API_V1_PREFIX = "/api/v1"
+
 
 def create_app(
     database_url: str,
@@ -39,23 +42,30 @@ def create_app(
     *,
     tutor_provider: GeminiTutor | None = None,
 ) -> FastAPI:
-    app = FastAPI(title="MathCDT API")
+    app = FastAPI(title="MathCDT API", version="1.0.0")
     accounts = AccountService(database_url, secret_key, base_url)
     resolver = session_resolver or SignedSessionResolver(accounts)
     service = PracticeService(PracticeRepository(database_url))
     provider = tutor_provider if tutor_provider is not None else GeminiTutor(load_system_instruction())
     tutor_service = TutoringService(TutoringRepository(database_url), provider)
-    app.include_router(build_tutoring_router(tutor_service, resolver))
     for error_type in (TutoringAccessDenied, TutoringNotFound, TutoringConflict, TutoringContextTooLarge, TutoringFailure):
         app.add_exception_handler(error_type, tutoring_exception_handler)
-    app.include_router(build_accounts_router(accounts, resolver))
-    app.include_router(build_practice_router(service, resolver))
-    app.include_router(build_recommendation_router(RecommendationService(service), resolver))
+
+    for router in (
+        build_accounts_router(accounts, resolver),
+        build_practice_router(service, resolver),
+        build_recommendation_router(RecommendationService(service), resolver),
+        build_tutoring_router(tutor_service, resolver),
+    ):
+        app.include_router(router, prefix=API_V1_PREFIX)
+        app.include_router(router, include_in_schema=False)
+    describe_session_security(app)
 
     @app.middleware("http")
     async def prevent_private_caching(request: Request, call_next):
         response = await call_next(request)
-        if request.url.path.startswith(("/attempts", "/exercises", "/practice/", "/auth", "/recommendations")):
+        path = request.url.path
+        if path.startswith((f"{API_V1_PREFIX}/", "/attempts", "/exercises", "/practice/", "/auth", "/recommendations")):
             response.headers["Cache-Control"] = "no-store"
         return response
 

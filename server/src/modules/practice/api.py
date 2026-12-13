@@ -6,6 +6,7 @@ from uuid import UUID
 from fastapi import APIRouter, Cookie, Depends, Header, HTTPException, Response
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
 
+from server.src.api_contract import SESSION_ERRORS, STORAGE_ERROR, ValidationResponse, error_response
 from server.src.modules.accounts import SessionEvidence, VerifiedSessionResolver
 
 from .model import AttemptState, PathCheck, StepRevision, Exercise, PracticeAttempt
@@ -101,10 +102,14 @@ class AttemptSummaryResponse(BaseModel):
     completed: bool
 
 
+RESOURCE_MISSING = error_response("Exercise or owned, visible attempt was not found.")
+STATE_CONFLICT = error_response("The request key or current attempt state conflicts with this operation.")
+
+
 def build_practice_router(
     service: PracticeService, session_resolver: VerifiedSessionResolver
 ) -> APIRouter:
-    router = APIRouter(tags=["practice"])
+    router = APIRouter(tags=["practice"], responses={**SESSION_ERRORS, 503: STORAGE_ERROR})
 
     def require_account(
         method: str,
@@ -135,7 +140,8 @@ def build_practice_router(
     ) -> int:
         return require_account("POST", session_token, csrf_token)
 
-    @router.post("/attempts", response_model=AttemptResponse, status_code=201)
+    @router.post("/attempts", response_model=AttemptResponse, status_code=201,
+                 responses={404: RESOURCE_MISSING, 409: STATE_CONFLICT})
     def create_attempt(
         request: CreateAttemptRequest,
         owner_id: Annotated[int, Depends(write_account)],
@@ -148,6 +154,11 @@ def build_practice_router(
         "/attempts/{attempt_id}/steps",
         response_model=AttemptResponse,
         status_code=201,
+        responses={
+            404: RESOURCE_MISSING,
+            409: STATE_CONFLICT,
+            422: error_response("Step fields or position failed validation.", ValidationResponse),
+        },
     )
     def submit_step(
         attempt_id: PositiveId,
@@ -168,7 +179,7 @@ def build_practice_router(
     @router.post(
         "/attempts/{attempt_id}/steps/remove-last",
         response_model=AttemptResponse,
-        status_code=200,
+        responses={404: RESOURCE_MISSING, 409: STATE_CONFLICT},
     )
     def remove_last_step(
         attempt_id: PositiveId,
@@ -184,7 +195,8 @@ def build_practice_router(
             )
         )
 
-    @router.delete("/attempts/{attempt_id}", status_code=204)
+    @router.delete("/attempts/{attempt_id}", status_code=204,
+                   responses={404: RESOURCE_MISSING, 409: STATE_CONFLICT})
     def hide_attempt(
         attempt_id: PositiveId,
         owner_id: Annotated[int, Depends(write_account)],
@@ -192,7 +204,8 @@ def build_practice_router(
         service.hide_attempt(owner_id, int(attempt_id))
         return Response(status_code=204)
 
-    @router.get("/attempts/{attempt_id}", response_model=AttemptResponse)
+    @router.get("/attempts/{attempt_id}", response_model=AttemptResponse,
+                responses={404: RESOURCE_MISSING})
     def resume_attempt(
         attempt_id: PositiveId,
         owner_id: Annotated[int, Depends(read_account)],

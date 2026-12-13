@@ -51,16 +51,26 @@ class TutoringAppTests(unittest.TestCase):
         operations = [(route.path, method) for route in app.routes for method in getattr(route, "methods", ())]
         self.assertEqual(len(operations), len(set(operations)))
         paths = schema["paths"]
-        self.assertIn("/auth/login", paths)
-        self.assertIn("/recommendations", paths)
-        self.assertIn("/attempts", paths)
-        self.assertIn("/attempts/{attempt_id}", paths)
-        self.assertIn("/attempts/{attempt_id}/steps", paths)
-        self.assertIn("/exercises", paths)
-        self.assertNotIn("/attempts/{attempt_id}/checks/{check_id}/retry", paths)
-        tutor = paths["/practice/attempts/{attempt_id}/tutoring/exchanges"]
+        self.assertIn("/api/v1/auth/login", paths)
+        self.assertIn("/api/v1/recommendations", paths)
+        self.assertIn("/api/v1/attempts", paths)
+        self.assertIn("/api/v1/attempts/{attempt_id}", paths)
+        self.assertIn("/api/v1/attempts/{attempt_id}/steps", paths)
+        self.assertIn("/api/v1/exercises", paths)
+        self.assertNotIn("/api/v1/attempts/{attempt_id}/checks/{check_id}/retry", paths)
+        tutor = paths["/api/v1/practice/attempts/{attempt_id}/tutoring/exchanges"]
         self.assertEqual(set(tutor), {"post", "get"})
-        self.assertIn("get", paths["/practice/attempts/{attempt_id}/tutoring/exchanges/{exchange_id}"])
+        self.assertIn("get", paths["/api/v1/practice/attempts/{attempt_id}/tutoring/exchanges/{exchange_id}"])
+
+    def test_session_errors_and_no_store_match_on_versioned_and_legacy_routes(self):
+        with TestClient(create_app("unused", b"k" * 32)) as client:
+            versioned = client.get("/api/v1/auth/me")
+            legacy = client.get("/auth/me")
+            self.assertEqual(versioned.status_code, 401)
+            self.assertEqual(versioned.json(), legacy.json())
+            self.assertEqual(versioned.headers["Cache-Control"], "no-store")
+            self.assertEqual(legacy.headers["Cache-Control"], "no-store")
+            self.assertEqual(client.get("/api/v2/auth/me").status_code, 404)
 
     def test_injected_provider_is_used_by_actual_service_and_router(self):
         provider = FakeTutor([candidate_response()])

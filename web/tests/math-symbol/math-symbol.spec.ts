@@ -26,7 +26,8 @@ test("preserves the editor's notation at the checker boundary", async ({ page },
     }
     exports.push({ previous, expected, latex: values[0], ascii: values[1], submission: text });
   }
-  const results = execFileSync(process.env.PYTHON || "python", [
+  const results = execFileSync(process.env.PYTHON || "uv", [
+    ...(process.env.PYTHON ? [] : ["run", "--locked", "python"]),
     "-c", `
 import json, sys
 from server.src.modules.mathematics.v1_checker import check_step

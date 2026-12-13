@@ -18,9 +18,9 @@ routes, registered alongside the practice router by `create_app()`.
 
 | Method | Path | Successful response |
 | --- | --- | --- |
-| POST | `/practice/attempts/{attempt_id}/tutoring/exchanges` | 201 for new publication; 202 for pending replay; 200 for terminal replay. |
-| GET | `/practice/attempts/{attempt_id}/tutoring/exchanges/{exchange_id}` | 200 with the owned saved exchange and historical flag. |
-| GET | `/practice/attempts/{attempt_id}/tutoring/exchanges` | 200 with ordered history and derived assistance/completion flags. |
+| POST | `/api/v1/practice/attempts/{attempt_id}/tutoring/exchanges` | 201 for new publication; 202 for pending replay; 200 for terminal replay. |
+| GET | `/api/v1/practice/attempts/{attempt_id}/tutoring/exchanges/{exchange_id}` | 200 with the owned saved exchange and historical flag. |
+| GET | `/api/v1/practice/attempts/{attempt_id}/tutoring/exchanges` | 200 with ordered history and derived assistance/completion flags. |
 
 The router explicitly maps internal exchange fields to `ExchangeResponse`;
 it excludes context manifests, model/prompt/policy diagnostics, token usage and
@@ -77,7 +77,7 @@ fields, including client-supplied equation/check/history/system-prompt fields.
 
 ## Ask or follow up
 
-`POST /practice/attempts/{attempt_id}/tutoring/exchanges` accepts:
+`POST /api/v1/practice/attempts/{attempt_id}/tutoring/exchanges` accepts:
 
 ```json
 {
@@ -305,14 +305,14 @@ Paths to prompt and cases are relative to the source file, independent of cwd.
 
 ```powershell
 # Offline: all 20 turns, no key required.
-.\venv\Scripts\python.exe server/src/modules/tutoring/llm_test/test_inference.py --all
+uv run --locked python server/src/modules/tutoring/llm_test/test_inference.py --all
 
 # Explicit live experiment only; a key must already be exported.
 # At most one request. This command is not run by automated tests.
-.\venv\Scripts\python.exe server/src/modules/tutoring/llm_test/test_inference.py --live --case distribution_hint --max-requests 1
+uv run --locked python server/src/modules/tutoring/llm_test/test_inference.py --live --case distribution_hint --max-requests 1
 
 # A two-turn conversation needs an explicitly larger request allowance.
-.\venv\Scripts\python.exe server/src/modules/tutoring/llm_test/test_inference.py --live --case followup_simplification --max-requests 2
+uv run --locked python server/src/modules/tutoring/llm_test/test_inference.py --live --case followup_simplification --max-requests 2
 ```
 
 One request is the default global limit even with `--all`. Quota/access/config
@@ -364,7 +364,7 @@ and HTTP tests exercise these scenarios with real PostgreSQL. The runner tests
 reuse this fake.
 
 ```powershell
-.\venv\Scripts\python.exe -m unittest server.src.modules.tutoring.tests.test_provider server.src.modules.tutoring.tests.test_inference_runner server.src.modules.tutoring.tests.test_fakes -v
+uv run --locked python -m unittest server.src.modules.tutoring.tests.test_provider server.src.modules.tutoring.tests.test_inference_runner server.src.modules.tutoring.tests.test_fakes -v
 ```
 
 ## Reserve, generate, finalize
@@ -431,7 +431,7 @@ records. These tutor suites never reset the public schema. API tests install
 an SDK-client guard so an unexpected live request fails the test.
 
 ```powershell
-.\venv\Scripts\python.exe -m unittest tests.integration.test_tutoring_service tests.integration.test_tutoring_api -v
+uv run --locked python -m unittest tests.integration.test_tutoring_service tests.integration.test_tutoring_api -v
 ```
 
 All 136 unit tests and 91 database integration tests passed for Task 016.
@@ -477,9 +477,9 @@ new generation attempt after terminal failure uses a new key and current
 practice version; it does not overwrite the prior row. While a distinct request
 is pending, another key returns 409.
 
-`GET /practice/attempts/{attempt_id}/tutoring/exchanges/{exchange_id}` returns
+`GET /api/v1/practice/attempts/{attempt_id}/tutoring/exchanges/{exchange_id}` returns
 the owner's saved exchange representation. A missing/wrong-attempt/wrong-owner
-exchange is 404. `GET /practice/attempts/{attempt_id}/tutoring/exchanges` returns
+exchange is 404. `GET /api/v1/practice/attempts/{attempt_id}/tutoring/exchanges` returns
 `{"attempt_id":"34","has_published_tutoring":true,"completed_without_tutoring":false,"exchanges":[...]}`,
 ordered by exchange ID. Reads can expire pending rows in a short transaction.
 The browser applies responses only to the matching request/selected discussion;

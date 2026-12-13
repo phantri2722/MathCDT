@@ -6,21 +6,21 @@ request body. `BIGINT` IDs and versions travel as decimal strings in JSON.
 
 ## List selectable exercises
 
-`GET /exercises` returns reviewed, non-retired exercises ordered by ID. Each
+`GET /api/v1/exercises` returns reviewed, non-retired exercises ordered by ID. Each
 item contains `id`, `exercise_key`, `equation_text`, and progress for the
 verified account: `has_attempt` and `completed`. An account with no attempt for
 an exercise receives `false` for both progress fields.
 
 ## List saved attempts
 
-`GET /attempts` returns only the verified account's attempts, most recently
+`GET /api/v1/attempts` returns only the verified account's attempts, most recently
 updated first. Each summary contains `id`, `exercise_id`, the copied
 `original_equation`, `state_version`, and `completed`. An account with no
 attempts receives an empty list.
 
 ## Select exercise
 
-`POST /attempts` accepts `exercise_id` and a browser-generated
+`POST /api/v1/attempts` accepts `exercise_id` and a browser-generated
 `client_attempt_key` UUID. The server confirms the exercise is reviewed and
 available, copies its equation, and creates an empty owned attempt. After
 commit it returns `id`, `original_equation`, `state_version: "0"`, and
@@ -29,7 +29,7 @@ starts a new attempt; reopening existing work uses its attempt ID.
 
 ## Submit or revise on Enter
 
-`POST /attempts/{attempt_id}/steps` accepts `position`,
+`POST /api/v1/attempts/{attempt_id}/steps` accepts `position`,
 `equation_text`, `client_submission_key` UUID, and `expected_state_version`.
 The server assigns the next revision number. A new position must follow the
 current path; a correction targets an existing position. The server chooses
@@ -70,7 +70,7 @@ retries.
 
 ## Resume an attempt
 
-`GET /attempts/{attempt_id}` returns the copied original equation,
+`GET /api/v1/attempts/{attempt_id}` returns the copied original equation,
 all revisions and checks, derived current path, completion, and version for
 the authenticated owner. Text typed without Enter remains a browser draft.
 

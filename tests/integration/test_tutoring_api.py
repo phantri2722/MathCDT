@@ -56,7 +56,7 @@ class TutoringApiTests(TutoringDatabaseFixture, unittest.TestCase):
         return f"/practice/attempts/{self.attempt}/tutoring/exchanges"
 
     def client(self, provider, *, token="owner-session-secret"):
-        client = TestClient(create_app(self.database_url, b"k" * 32, self.resolver, tutor_provider=provider))
+        client = TestClient(create_app(self.database_url, b"k" * 32, self.resolver, tutor_provider=provider), base_url="http://testserver/api/v1")
         self.addCleanup(client.close)
         client.cookies.set("mathcdt_session", token)
         client.headers["X-CSRF-Token"] = "csrf-secret"

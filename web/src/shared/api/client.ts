@@ -57,7 +57,7 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
   else signal?.addEventListener("abort", abort, { once: true });
   const timer = setTimeout(abort, timeoutMs);
   try {
-    const response = await fetch(`/api${path}`, { ...init, method, headers, body: json === undefined ? init.body : JSON.stringify(json), credentials: "same-origin", cache: "no-store", signal: controller.signal });
+    const response = await fetch(`/api/v1${path}`, { ...init, method, headers, body: json === undefined ? init.body : JSON.stringify(json), credentials: "same-origin", cache: "no-store", signal: controller.signal });
     const text = response.status === 204 ? "" : await response.text();
     let payload: unknown;
     try { payload = text ? JSON.parse(text) : undefined; } catch { payload = undefined; }

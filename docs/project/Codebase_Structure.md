@@ -5,6 +5,9 @@
 
 ```text
 MathCDT/
+├── openapi.yaml                  # Published HTTP contract for /api/v1
+├── pyproject.toml                # Python project and dependencies
+├── uv.lock                       # Locked Python dependencies
 ├── docs/                         # Product, requirements, and architecture documents
 ├── server/
 │   └── src/

@@ -13,7 +13,7 @@ export default defineConfig({
       url: "http://127.0.0.1:4173",
     },
     ...(process.env.MATH_SYMBOL_API === "1" ? [{
-      command: `"${process.env.PYTHON || "python"}" -m uvicorn web.tests.math-symbol.practice_fixture:make_app --factory --host 127.0.0.1 --port 4174`,
+      command: `${process.env.PYTHON ? `"${process.env.PYTHON}" -m` : "uv run --locked"} uvicorn web.tests.math-symbol.practice_fixture:make_app --factory --host 127.0.0.1 --port 4174`,
       cwd: "..",
       url: "http://127.0.0.1:4174/openapi.json",
     }] : []),

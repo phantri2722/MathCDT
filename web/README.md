@@ -7,15 +7,15 @@ Khi mời người khác chạy thử, xem [hướng dẫn thử nghiệm và c�
 ## Chạy cùng backend
 
 1. Thiết lập database, migrations và seed bài tập theo [hướng dẫn backend](../server/README.md). Backend không có tài khoản đăng nhập mặc định hoặc cơ chế bỏ qua xác thực.
-2. Mở terminal tại thư mục gốc `MathCDT` (nơi có `server/`, `web/`). Nếu terminal đang ở `MathCDT/web`, chạy `cd ..` trước. Cài dependency và khởi động backend bằng đúng Python của môi trường dự án:
+2. Mở terminal tại thư mục gốc `MathCDT` (nơi có `server/`, `web/`). Nếu terminal đang ở `MathCDT/web`, chạy `cd ..` trước. Cài dependency và khởi động backend bằng uv:
 
    ```powershell
-   .\venv\Scripts\python.exe -m pip install -r server/requirements.txt
+   uv sync --locked
    $env:MATHCDT_BASE_URL = 'http://localhost:3000'
-   .\venv\Scripts\python.exe -m uvicorn server.src.app.dev:app --host 127.0.0.1 --port 8001
+   uv run --locked uvicorn server.src.app.dev:app --host 127.0.0.1 --port 8001
    ```
 
-   Tạo môi trường bằng `python -m venv venv` nếu chưa có. File `.env` ở gốc dự án cần có `DATABASE_URL` và `SECRET_KEY` (ít nhất 32 byte) theo hướng dẫn backend. Giữ terminal backend đang chạy.
+   uv tự tạo và quản lý môi trường `.venv`. File `.env` ở gốc dự án cần có `DATABASE_URL` và `SECRET_KEY` (ít nhất 32 byte) theo hướng dẫn backend. Giữ terminal backend đang chạy.
 
 3. Mở terminal khác tại `MathCDT/web` và chạy frontend:
 
@@ -29,7 +29,7 @@ Khi mời người khác chạy thử, xem [hướng dẫn thử nghiệm và c�
 
 4. Mở `http://localhost:3000`. Trên macOS/Linux dùng `npm` thay cho `npm.cmd` và `cp` thay cho `Copy-Item`.
 
-`MATHCDT_API_URL` trong `.env.local` là địa chỉ backend **phía server**; file `.env.example` dùng `http://127.0.0.1:8001` để khớp lệnh chạy ở trên. Trình duyệt gọi `/api/*` cùng origin với frontend; proxy Next.js chuyển tiếp cookie phiên HttpOnly và CSRF tới các endpoint được phép. Không cần đưa địa chỉ backend hoặc token bí mật vào `NEXT_PUBLIC_*`. Giữ nguyên cùng hostname khi đăng nhập và học tập.
+`MATHCDT_API_URL` trong `.env.local` là địa chỉ backend **phía server**. File `.env.example` dùng `http://127.0.0.1:8001` để khớp lệnh chạy ở trên. Trình duyệt gọi `/api/v1/*` cùng origin với frontend. Proxy Next.js chuyển tiếp cookie phiên HttpOnly và CSRF tới các endpoint được phép. Các URL proxy cũ `/api/*` vẫn được hỗ trợ. Giữ nguyên hostname khi đăng nhập và học tập. Xem [hợp đồng OpenAPI](../openapi.yaml).
 
 Các lệnh trên dùng cổng `8001` vì cổng `8000` trên máy phát triển đang được ứng dụng khác sử dụng. Cấu hình local hiện cũng dùng cổng `8001`; không sao chép đè `.env.local` đã chỉnh. Nếu chọn cổng khác, sửa cả `--port` của backend và `MATHCDT_API_URL` của frontend cho khớp. PostgreSQL phải đang chạy theo [hướng dẫn backend](../server/README.md).
 
@@ -50,7 +50,7 @@ Các lệnh trên dùng cổng `8001` vì cổng `8000` trên máy phát triển
 | `/exercises` | Tìm kiếm không dấu, lọc, đề xuất từ backend, tạo lần luyện mới hoặc tiếp tục |
 | `/practice/[attemptId]` | Bài làm có ID số do backend cấp; gửi/sửa bước, lịch sử phiên bản, trợ giảng |
 | `/history` | Mọi lần luyện của tài khoản, lọc trạng thái và mở lại bài làm |
-| `/api/[...path]` | Proxy API giới hạn endpoint và HTTP method |
+| `/api/v1/[...path]` | Proxy API giới hạn endpoint và HTTP method |
 
 Các URL demo cũ `/practice/linear-*` chuyển về `/exercises`. Không tạo bài làm chỉ bằng việc render hoặc mở một đường dẫn. Nút “Bắt đầu”/“Luyện lại” tạo một attempt mới; “Tiếp tục”/“Xem lại” mở đúng attempt đã lưu. Trang không tồn tại và bài làm không thuộc tài khoản có trạng thái riêng.
 

@@ -8,14 +8,15 @@ test.skip(process.env.MATH_SYMBOL_API !== "1", "Requires the dedicated PostgreSQ
 test("submits through authenticated practice and keeps drafts on retry and conflict", async ({ page }) => {
   const key = randomUUID();
   const password = randomUUID();
-  const fixture = (action: string, input = "") => execFileSync(process.env.PYTHON || "python", [
+  const fixture = (action: string, input = "") => execFileSync(process.env.PYTHON || "uv", [
+    ...(process.env.PYTHON ? [] : ["run", "--locked", "python"]),
     "-m", "web.tests.math-symbol.practice_fixture", action, key,
   ], { cwd: "..", input, encoding: "utf8" });
   const { email, exerciseId } = JSON.parse(fixture("seed", password));
 
   try {
     await page.goto("/");
-    const login = await page.request.post("/auth/login", { data: { email, password } });
+    const login = await page.request.post("/api/v1/auth/login", { data: { email, password } });
     expect(login.status()).toBe(200);
     const { csrf_token: csrf } = await login.json();
     const field = page.locator("math-field");
@@ -38,14 +39,14 @@ test("submits through authenticated practice and keeps drafts on retry and confl
       ["x=4", "invalid"],
       [String.raw`x=\cancel{5}`, "unsupported"],
     ]) {
-      const created = await page.request.post("/attempts", {
+      const created = await page.request.post("/api/v1/attempts", {
         headers: { "X-CSRF-Token": csrf },
         data: { exercise_id: exerciseId, client_attempt_key: randomUUID() },
       });
       expect(created.status()).toBe(201);
       const attempt = await created.json();
       await useAttempt(attempt);
-      const url = `/attempts/${attempt.id}/steps`;
+      const url = `/api/v1/attempts/${attempt.id}/steps`;
       const before = submissions.length;
       await field.focus();
       await page.keyboard.type("x=9");
@@ -79,7 +80,7 @@ test("submits through authenticated practice and keeps drafts on retry and confl
         const conflict = page.waitForResponse((response) =>
           response.url().endsWith(url) && response.status() === 409);
         const refresh = page.waitForResponse((response) =>
-          response.request().method() === "GET" && response.url().endsWith(`/attempts/${attempt.id}`));
+          response.request().method() === "GET" && response.url().endsWith(`/api/v1/attempts/${attempt.id}`));
         await submit.click();
         await conflict;
         expect((await (await refresh).json()).state_version).toBe(state.state_version);
