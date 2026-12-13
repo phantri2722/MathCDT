@@ -34,7 +34,8 @@ class PracticeTransaction:
     ) -> PracticeAttempt | None:
         self.cursor.execute(
             """
-            select id, exercise_id, original_equation, state_version, completed
+            select id, exercise_id, original_equation, state_version, completed,
+                   problem_kind, assume_pos, statement
             from practice_attempts
             where owner_id = %s and client_attempt_key = %s
             for share
@@ -49,13 +50,15 @@ class PracticeTransaction:
         self.cursor.execute(
             """
             insert into practice_attempts (
-                owner_id, exercise_id, original_equation, client_attempt_key
+                owner_id, exercise_id, original_equation, client_attempt_key,
+                problem_kind, assume_pos, statement
             )
-            select %s, id, equation_text, %s
+            select %s, id, equation_text, %s, problem_kind, assume_pos, statement
             from exercises
             where id = %s and reviewed_at is not null and retired_at is null
             on conflict (owner_id, client_attempt_key) do nothing
-            returning id, exercise_id, original_equation, state_version, completed
+            returning id, exercise_id, original_equation, state_version, completed,
+                      problem_kind, assume_pos, statement
             """,
             (owner_id, client_attempt_key, exercise_id),
         )
@@ -67,7 +70,8 @@ class PracticeTransaction:
         lock = "for update" if for_update else "for share"
         self.cursor.execute(
             f"""
-            select id, exercise_id, original_equation, state_version, completed
+            select id, exercise_id, original_equation, state_version, completed,
+                   problem_kind, assume_pos, statement
             from practice_attempts
             where id = %s and owner_id = %s and hidden_at is null
             {lock}
@@ -203,6 +207,7 @@ class PracticeTransaction:
         self.cursor.execute(
             """
             select e.id, e.exercise_key, e.equation_text, e.author_id,
+                   e.problem_kind, e.assume_pos, e.statement,
                 exists (
                     select 1
                     from practice_attempts a
@@ -230,14 +235,22 @@ class PracticeTransaction:
         exercise_key: str,
         equation_text: str,
         author_id: int,
+        *,
+        problem_kind: str = "equation",
+        assume_pos: bool = False,
+        statement: str | None = None,
     ) -> Exercise:
         self.cursor.execute(
             """
-            insert into exercises (exercise_key, equation_text, reviewed_at, author_id)
-            values (%s, %s, now(), %s)
-            returning id, exercise_key, equation_text, author_id
+            insert into exercises (
+                exercise_key, equation_text, reviewed_at, author_id,
+                problem_kind, assume_pos, statement
+            )
+            values (%s, %s, now(), %s, %s, %s, %s)
+            returning id, exercise_key, equation_text, author_id,
+                      problem_kind, assume_pos, statement
             """,
-            (exercise_key, equation_text, author_id),
+            (exercise_key, equation_text, author_id, problem_kind, assume_pos, statement),
         )
         row = self.cursor.fetchone()
         return Exercise(
@@ -247,12 +260,16 @@ class PracticeTransaction:
             has_attempt=False,
             completed=False,
             author_id=row["author_id"],
+            problem_kind=row["problem_kind"],
+            assume_pos=row["assume_pos"],
+            statement=row["statement"],
         )
 
     def get_exercise_for_update(self, exercise_id: int) -> dict | None:
         self.cursor.execute(
             """
-            select id, exercise_key, equation_text, author_id, reviewed_at, retired_at
+            select id, exercise_key, equation_text, author_id, reviewed_at, retired_at,
+                   problem_kind, assume_pos, statement
             from exercises
             where id = %s
             for update
@@ -273,10 +290,18 @@ class PracticeTransaction:
         self,
         exercise_id: int,
         equation_text: str,
+        *,
+        problem_kind: str = "equation",
+        assume_pos: bool = False,
+        statement: str | None = None,
     ) -> None:
         self.cursor.execute(
-            "update exercises set equation_text = %s where id = %s",
-            (equation_text, exercise_id),
+            """
+            update exercises
+            set equation_text = %s, problem_kind = %s, assume_pos = %s, statement = %s
+            where id = %s
+            """,
+            (equation_text, problem_kind, assume_pos, statement, exercise_id),
         )
 
     def retire_exercise(self, exercise_id: int) -> None:
@@ -288,7 +313,8 @@ class PracticeTransaction:
     def list_attempts(self, owner_id: int) -> tuple[PracticeAttempt, ...]:
         self.cursor.execute(
             """
-            select id, exercise_id, original_equation, state_version, completed
+            select id, exercise_id, original_equation, state_version, completed,
+                   problem_kind, assume_pos, statement
             from practice_attempts
             where owner_id = %s and hidden_at is null
             order by updated_at desc, id desc
@@ -321,4 +347,7 @@ def _attempt(row) -> PracticeAttempt | None:
         row["original_equation"],
         row["state_version"],
         row["completed"],
+        problem_kind=row["problem_kind"],
+        assume_pos=row["assume_pos"],
+        statement=row["statement"],
     )

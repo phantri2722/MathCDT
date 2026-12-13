@@ -126,3 +126,43 @@ class StackV1Tests(unittest.TestCase):
             solved = stack_v1.solve_stack_equation("x + 1 = x + 1")
         self.assertEqual(solved.status, "invalid")
         self.assertEqual(solved.reason, "identity")
+
+    def test_problem_kinds_question_definition_and_solve(self):
+        # prime_factor allows exponent up to 20 and formats ifactors output
+        self.assertIn("mcdt_pf", stack_v1._question_definition("360", kind="prime_factor"))
+        self.assertIn("assume_pos", stack_v1._question_definition("c^2=25", assume_pos=True))
+        self.assertIn("EqualComAss", stack_v1._question_definition("1/2+1/3", kind="evaluate"))
+        self.assertIn("Expanded", stack_v1._question_definition("(x+1)^2", kind="expand"))
+        self.assertIn("FacForm", stack_v1._question_definition("x^2-4", kind="factor"))
+
+        def prime_step_handler(_request):
+            return httpx.Response(200, json=_stack_payload(["chain-valid", "final-answer"]))
+
+        with self._mock_client(prime_step_handler):
+            res = stack_v1.check_stack_step("524288", [], "2^19", kind="prime_factor")
+        self.assertEqual(res.status, "valid")
+        self.assertTrue(res.terminal)
+
+        # Learner cannot write 360 = ... or introduce new variables
+        self.assertEqual(
+            stack_v1.check_stack_step("360", [], "360 = 2^3*3^2*5", kind="prime_factor").status,
+            "unsupported",
+        )
+        self.assertEqual(
+            stack_v1.check_stack_step("x^2 - 4", [], "x^2 - y^2", kind="factor").status,
+            "unsupported",
+        )
+
+        def prime_solve_handler(_request):
+            return httpx.Response(
+                200,
+                json=_stack_payload(
+                    ["chain-valid", "continue-working"],
+                    prts={"prt1": "SOL=[[2, 3], [3, 2], [5, 1]]@@"},
+                ),
+            )
+
+        with self._mock_client(prime_solve_handler):
+            solved = stack_v1.solve_stack_equation("360", kind="prime_factor")
+        self.assertEqual(solved.status, "ok")
+        self.assertEqual(solved.solution, "2^3 * 3^2 * 5")

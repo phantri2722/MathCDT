@@ -124,6 +124,9 @@ def _project(state, context, selected_check, predecessor_id, root_id):
             "help_level": request.help_level, "presentation": request.presentation,
         },
         "work": {
+            "problem_kind": context.problem_kind,
+            "assume_pos": context.assume_pos,
+            "statement": context.statement,
             "original_equation": context.original_equation,
             "selected_equation": context.selected_equation,
             "previous_equation": context.previous_equation,
@@ -180,6 +183,9 @@ def build_context(
     context = TutoringContext(
         request=request, original_equation=state.original_equation,
         selected_equation=state.original_equation,
+        problem_kind=state.problem_kind,
+        assume_pos=state.assume_pos,
+        statement=state.statement,
         worked_step_root=state.original_equation, worked_step_root_source="original",
     )
     selected_check = None

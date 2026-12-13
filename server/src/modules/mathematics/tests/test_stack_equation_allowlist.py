@@ -24,6 +24,11 @@ SUPPORTED = [
     "sqrt(2)*x=4",
     "(x-2)^2*(x+1)>=0",
     "x^2=1 or x^2=4",
+    "pi*x=1",
+    "z=1",
+    "X=1",
+    "c^2=3^2+4^2",
+    "u_1+4*d=14 and u_1+d=5",
 ]
 
 REJECTED = [
@@ -53,10 +58,8 @@ REJECTED = [
     ("x nounand y=1", "nounand"),
     ("xy=1", "'xy'"),
     ("e=x", "'e'"),
-    ("pi*x=1", "'pi'"),
+    ("i=x", "'i'"),
     ("sin(x)=0", "'sin'"),
-    ("z=1", "'z'"),
-    ("X=1", "'X'"),
     ("x=" + "1" * 7, "6 digits"),
     ("x=1." + "1" * 7, "6 digits"),
     ("x=1.", "not allowed"),
@@ -92,17 +95,17 @@ REJECTED = [
     ("x/0=1", "Division by zero"),
     ("", "empty"),
     ("   ", "empty"),
-    ("1=1", "x or y"),
+    ("1=1", "variable"),
     ("2+2", "relation"),
     ("x", "relation"),
     ("x==1", "relation"),
     ("1<x<3", "relation"),
     ("=x", "relation"),
-    ("x=", "complete"),
+    ("x=", "incomplete"),
     ("x=+1", "Unexpected"),
     ("x+*1=0", "Unexpected"),
     ("x and y=1", "relation"),
-    ("x=1 and", "relation"),
+    ("x=1 and", "incomplete"),
     ("and x=1", "relation"),
     ("x=1 and and y=2", "relation"),
     ("(x=1 and y=2)", "outside parentheses"),
@@ -143,4 +146,51 @@ class StackEquationAllowlistTests(unittest.TestCase):
         self.assertNotIn("SOL=", definition)
         solving = stack_v1._question_definition("x+y=3 and x-y=1", solve=True)
         self.assertIn("fourier_elim([x+y=3,x-y=1],[x,y])", solving)
-        self.assertIn("SOL={#sol#}@@", solving)
+        self.assertIn("SOL={#mcdt_sol#}@@", solving)
+
+    def test_problem_kinds_and_assume_pos(self):
+        # evaluate
+        for expr in (
+            "1/2 + 1/3",
+            "S = pi*5^2",
+            "u_n = 2 + (n-1)*3",
+            "u_1 = 5",
+            "S_5 = 2*(3^5-1)/(3-1)",
+            "gcd(24,36)",
+            "lcm(12,18,24)",
+            "2.5*pi",
+        ):
+            with self.subTest(kind="evaluate", expr=expr):
+                validate_stack_equation(expr, kind="evaluate")
+
+        for bad in ("sqrt(8)", "1,2", "gcd(1,2),3", "(1,2)", "gcd(1)", "gcd(1,2,3,4,5)", "x+1=2"):
+            with self.subTest(kind="evaluate_bad", expr=bad):
+                with self.assertRaises(StackConfigurationError):
+                    validate_stack_equation(bad, kind="evaluate")
+
+        # expand & factor
+        validate_stack_equation("(x+1)^2", kind="expand")
+        validate_stack_equation("x^2-4", kind="factor")
+        with self.assertRaises(StackConfigurationError):
+            validate_stack_equation("x+y", kind="factor")
+        with self.assertRaises(StackConfigurationError):
+            validate_stack_equation("x^2=4", kind="factor")
+        with self.assertRaises(StackConfigurationError):
+            validate_stack_equation("(x+1)^2=0", kind="expand")
+
+        # prime_factor
+        validate_stack_equation("360", kind="prime_factor")
+        for bad in ("1", "0", "360=2^3*3^2*5", "x", "2*3"):
+            with self.subTest(kind="prime_factor_bad", expr=bad):
+                with self.assertRaises(StackConfigurationError):
+                    validate_stack_equation(bad, kind="prime_factor")
+
+        # assume_pos
+        validate_stack_equation("c^2=3^2+4^2", kind="equation", assume_pos=True)
+        for kind in ("evaluate", "expand", "factor", "prime_factor"):
+            with self.assertRaises(StackConfigurationError):
+                validate_stack_equation("x" if kind != "prime_factor" else "12", kind=kind, assume_pos=True)
+
+    def test_decimal_to_fraction_rewrite(self):
+        self.assertEqual(stack_v1._stack_expression("0.4*x+1.2=3.6"), "(2/5)*x+(6/5)=(18/5)")
+        self.assertEqual(stack_v1._stack_expression("2.5*pi", kind="evaluate"), "(5/2)*pi")

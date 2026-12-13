@@ -7,7 +7,7 @@ from uuid import UUID
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
-from server.src.modules.mathematics import MAX_STACK_LINE_CHARS
+from server.src.modules.mathematics import MAX_STACK_LINE_CHARS, ProblemKind
 from server.src.modules.practice.model import PathCheck, StepRevision
 
 
@@ -188,6 +188,10 @@ class TutoringContext:
     request: TutoringRequest
     original_equation: str
     selected_equation: str
+    problem_kind: ProblemKind = "equation"
+    assume_pos: bool = False
+    # Display-only problem statement; text context is not yet processed or verified by STACK.
+    statement: str | None = None
     previous_equation: str | None = None
     selected_check: PathCheck | None = None
     earlier_steps: tuple[StepRevision, ...] = ()

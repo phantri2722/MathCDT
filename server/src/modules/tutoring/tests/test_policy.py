@@ -28,7 +28,7 @@ def context(level="hint", selected=102, **changes):
     return build(saved_state(), selected, help_level=level, **changes).context
 
 
-def _fake_stack_check(problem, prior, current):
+def _fake_stack_check(problem, prior, current, **_kwargs):
     # Minimal deterministic stub for policy unit tests (real STACK is tested in integration).
     chain = [problem, *prior, current]
     last = chain[-1].replace(" ", "")
