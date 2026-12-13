@@ -16,10 +16,11 @@ The system aims to close the gap between receiving a mathematical answer and rec
 | **Flexible teaching**	| The tutor changes wording, detail, examples, or guiding questions | Students have several ways to approach a difficult. |
 | **Interpretation of expressed reasoning** | The tutor considers why the student says they chose an operation and asks clarifying questions | Feedback can address the reasoning behind an  action as well as the written result. |
 
-## Users 
-Students are the only application users in the first version. Admin and Teacher roles are defined for the next version in [v2_scope.md](v2_scope.md).
+## Users
 
-V1 requires an account with verified email and email/password login before accessing exercises, practice, or tutoring. Accounts retain personal history across visits or devices and support email-based password recovery. Sessions have no "Remember me" feature and provide visible logout. Guest access, temporary guest history, and guest-to-account saving are deferred to a later version. The detailed boundaries are recorded in [v1_scope.md](v1_scope.md).
+Students practise mathematics in Vietnamese, get contextual tutoring, and resume saved work. Teachers publish exercises and review student practice records. Admins have those staff capabilities and manage accounts and teacher roles.
+
+Learning activities require a verified account. Students can recover access by email. Sessions are limited to the active browser session and provide visible logout. See the [release scope](Scope.md) for role permissions and release boundaries.
 
 ## The basic workflow
 Register -> verify email -> log in -> choose exercise -> attempt a step -> check -> discuss and revise if needed -> continue -> complete -> practise again or resume saved work -> log out. Returning students start at login.
