@@ -221,6 +221,9 @@ __marimo__/
 
 plan/
 
+# Local temporary files and worktrees
+/.tmp/
+
 # Local manual tutor experiment reports; keep the original reviewed results.
 server/src/modules/tutoring/llm_test/results/
 # macOS
