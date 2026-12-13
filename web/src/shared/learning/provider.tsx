@@ -3,8 +3,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ApiError, apiRequest } from "@/shared/api/client";
 import { useAuth } from "@/features/accounts/auth-context";
-import { adaptAttempt, adaptExercise, adaptSummary, canonicalizeEquationInput } from "./adapter";
-import type { Attempt, AttemptResponse, AttemptSummary, AttemptSummaryResponse, ExerciseResponse, ExerciseWithProgress, RecommendationResponse, TutorExchange, TutorHistory, TutorRequestInput } from "./types";
+import { adaptAttempt, adaptExercise, adaptSummary } from "./adapter";
+import type { Attempt, AttemptResponse, AttemptSummary, AttemptSummaryResponse, ExerciseResponse, ExerciseWithProgress, RecommendationResponse, StackPreview, TutorExchange, TutorHistory, TutorRequestInput } from "./types";
 
 interface LearningContextValue {
   exercises: ExerciseWithProgress[];
@@ -20,8 +20,11 @@ interface LearningContextValue {
   loadAttempt: (attemptId: string) => Promise<Attempt>;
   createAttempt: (exerciseId: string) => Promise<Attempt>;
   submitStep: (attemptId: string, equation: string, position?: number) => Promise<Attempt>;
+  retryCheck: (attemptId: string, stepId: string) => Promise<Attempt>;
   removeLastStep: (attemptId: string) => Promise<Attempt>;
   hideAttempt: (attemptId: string) => Promise<void>;
+  createExercise: (input: { exerciseKey: string; equationText: string }) => Promise<ExerciseResponse>;
+  previewExercise: (input: { equationText: string }) => Promise<StackPreview>;
   tutorHistories: Record<string, TutorHistory>;
   tutorErrors: Record<string, string>;
   loadTutorHistory: (attemptId: string) => Promise<TutorHistory>;
@@ -332,12 +335,45 @@ export function LearningProvider({ children }: { children: ReactNode }) {
   const submitStep = useCallback(async (attemptId: string, equation: string, position?: number): Promise<Attempt> => {
     requireSession();
     const attempt = attemptsRef.current[attemptId] ?? await loadAttempt(attemptId);
-    const normalized = canonicalizeEquationInput(equation);
+    const normalized = equation.trim();
     if (!normalized || normalized.length > 1024) throw new ApiError(422, "Hãy nhập một phương trình từ 1 đến 1.024 ký tự.");
     const target = position ?? attempt.steps.length + 1;
     if (!Number.isInteger(target) || target < 1 || target > attempt.steps.length + 1) throw new ApiError(422, "Vị trí bước giải không hợp lệ.");
     return sendStepChange(attempt, `${attemptId}:${target}`, "steps", { position: target, equation_text: normalized, expected_state_version: attempt.stateVersion });
   }, [requireSession, loadAttempt, sendStepChange]);
+
+  const retryCheck = useCallback(async (attemptId: string, stepId: string): Promise<Attempt> => {
+    requireSession();
+    const attempt = attemptsRef.current[attemptId] ?? await loadAttempt(attemptId);
+    const startedGeneration = generation.current, startedOwner = owner.current;
+    const response = await apiRequest<AttemptResponse>(`/attempts/${identifier(attemptId)}/steps/${identifier(stepId)}/retry-check`, {
+      method: "POST",
+      json: { expected_state_version: attempt.stateVersion },
+    });
+    if (!current(startedGeneration, startedOwner)) throw new ApiError(409, "Phiên học đã thay đổi.");
+    attemptReadVersions.current.set(attemptId, (attemptReadVersions.current.get(attemptId) ?? 0) + 1);
+    const result = mergeAttempt(adaptAttempt(response, attempt.exerciseId), true);
+    void refreshRecommendation();
+    return result;
+  }, [requireSession, loadAttempt, current, mergeAttempt, refreshRecommendation]);
+
+  const createExercise = useCallback(async (input: { exerciseKey: string; equationText: string }): Promise<ExerciseResponse> => {
+    requireSession();
+    const created = await apiRequest<ExerciseResponse>("/exercises", {
+      method: "POST",
+      json: { exercise_key: input.exerciseKey.trim(), equation_text: input.equationText.trim() },
+    });
+    await reload();
+    return created;
+  }, [requireSession, reload]);
+
+  const previewExercise = useCallback(async (input: { equationText: string }): Promise<StackPreview> => {
+    requireSession();
+    return apiRequest<StackPreview>("/exercises/preview", {
+      method: "POST",
+      json: { equation_text: input.equationText.trim() },
+    });
+  }, [requireSession]);
 
   const removeLastStep = useCallback(async (attemptId: string): Promise<Attempt> => {
     requireSession();
@@ -417,7 +453,7 @@ export function LearningProvider({ children }: { children: ReactNode }) {
   }, [requireSession, loadAttempt, current, mergeExchange, loadTutorHistory, refreshExchange]);
 
   const visible = accountId !== null && cacheOwner.current === accountId && authStatus === "authenticated";
-  const value = useMemo(() => ({ exercises: visible ? exercises : [], attemptSummaries: visible ? attemptSummaries : [], recommendation: visible ? recommendation : null, recommendationError: visible ? recommendationError : null, ready: visible && ready, loading: visible && loading, error: visible ? error : null, reload, attempts: visible ? attempts : {}, getAttempt, loadAttempt, createAttempt, submitStep, removeLastStep, hideAttempt, tutorHistories: visible ? tutorHistories : {}, tutorErrors: visible ? tutorErrors : {}, loadTutorHistory, askTutor, refreshExchange }), [visible, exercises, attemptSummaries, recommendation, recommendationError, ready, loading, error, reload, attempts, getAttempt, loadAttempt, createAttempt, submitStep, removeLastStep, hideAttempt, tutorHistories, tutorErrors, loadTutorHistory, askTutor, refreshExchange]);
+  const value = useMemo(() => ({ exercises: visible ? exercises : [], attemptSummaries: visible ? attemptSummaries : [], recommendation: visible ? recommendation : null, recommendationError: visible ? recommendationError : null, ready: visible && ready, loading: visible && loading, error: visible ? error : null, reload, attempts: visible ? attempts : {}, getAttempt, loadAttempt, createAttempt, submitStep, retryCheck, removeLastStep, hideAttempt, createExercise, previewExercise, tutorHistories: visible ? tutorHistories : {}, tutorErrors: visible ? tutorErrors : {}, loadTutorHistory, askTutor, refreshExchange }), [visible, exercises, attemptSummaries, recommendation, recommendationError, ready, loading, error, reload, attempts, getAttempt, loadAttempt, createAttempt, submitStep, retryCheck, removeLastStep, hideAttempt, createExercise, previewExercise, tutorHistories, tutorErrors, loadTutorHistory, askTutor, refreshExchange]);
   return <LearningContext.Provider value={value}>{children}</LearningContext.Provider>;
 }
 

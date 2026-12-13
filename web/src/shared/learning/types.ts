@@ -5,6 +5,14 @@ export type HelpLevel = "concept" | "hint" | "worked_step" | "full_solution";
 export type Presentation = "standard" | "simpler" | "different_explanation" | "example";
 export type ExchangeStatus = "pending" | "published" | "failed" | "rejected" | "stale";
 
+export interface StackPreview {
+  status: "ok" | "no_real_solution" | "unsolved" | "invalid" | "check_failed";
+  reason: string | null;
+  message?: string | null;
+  params?: Record<string, string | number>;
+  solution: string | null;
+}
+
 export interface ExerciseResponse {
   id: Identifier;
   exercise_key: string;

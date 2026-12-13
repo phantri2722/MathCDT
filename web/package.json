@@ -11,6 +11,7 @@
     "test": "playwright test --config playwright.math-symbol.config.ts"
   },
   "dependencies": {
+    "katex": "^0.19.1",
     "lucide-react": "^0.468.0",
     "mathlive": "^0.111.4",
     "next": "^16.0.0",
@@ -20,6 +21,7 @@
   "devDependencies": {
     "@playwright/test": "^1.65.1",
     "@tailwindcss/postcss": "^4.1.0",
+    "@types/katex": "^0.16.8",
     "@types/node": "^24.0.0",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
