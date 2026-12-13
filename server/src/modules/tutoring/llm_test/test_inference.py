@@ -9,6 +9,7 @@ from datetime import datetime, timedelta, timezone
 from hashlib import sha256
 import json
 from pathlib import Path
+import os
 import sys
 from time import monotonic
 from uuid import uuid4
@@ -17,7 +18,7 @@ from uuid import uuid4
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[5]))
 
-from server.src.modules.mathematics import check_step
+from server.src.modules.mathematics import StackCheck, check_stack_step, stack_feedback
 from server.src.modules.practice.model import AttemptState, PathCheck, StepRevision
 from server.src.modules.practice.path import evaluate_path
 from server.src.modules.tutoring import (
@@ -34,6 +35,18 @@ RESULT_DIR = Path(__file__).resolve().parent / "results"
 REPORT_VERSION = 2
 
 
+def _fixture_check(original: str, prior: list[str], current: str) -> StackCheck:
+    if os.getenv("STACK_API_URL"):
+        return check_stack_step(original, prior, current)
+    # Offline deterministic fixture check when STACK_API_URL is unset in unit tests.
+    eq = current.replace(" ", "")
+    if "x^2" in eq or "x*x" in eq or "sqrt(" in eq:
+        return StackCheck("unsupported", False)
+    if eq in ("2x+3=10", "0=0", "2x=16", "x=8", "x=3"):
+        return StackCheck("invalid", False)
+    return StackCheck("valid", eq.startswith("x="))
+
+
 def fixture_state(practice: dict, attempt_id: int) -> AttemptState:
     """Explicit local fixtures, not equations or judgments extracted from prose."""
     original = practice["original_equation"]
@@ -44,11 +57,22 @@ def fixture_state(practice: dict, attempt_id: int) -> AttemptState:
         raise ValueError("fixture steps must be an array of equations")
     steps = tuple(StepRevision(i, i, 1, equation) for i, equation in enumerate(equations, 1))
     checks = []
-    previous, previous_id = original, None
+    prior: list[str] = []
+    previous_id = None
     for step in steps:
-        result = check_step(previous, step.equation_text)
-        checks.append(PathCheck(step.id, step.id, previous_id, result.status, result.feedback))
-        previous, previous_id = step.equation_text, step.id
+        result = _fixture_check(original, prior, step.equation_text)
+        checks.append(
+            PathCheck(
+                step.id,
+                step.id,
+                previous_id,
+                result.status,
+                stack_feedback(result.status),
+                is_terminal=result.status == "valid" and result.terminal,
+            )
+        )
+        prior.append(step.equation_text)
+        previous_id = step.id
     path = evaluate_path(steps, checks)
     return AttemptState(attempt_id, original, len(steps), path.completed, steps, tuple(checks), path)
 
@@ -85,9 +109,11 @@ def revise_fixture(state: AttemptState, edit: dict) -> AttemptState:
         if step.position < position:
             continue
         previous = current[index - 1] if index else None
-        result = check_step(previous.equation_text if previous else state.original_equation, step.equation_text)
+        prior = [item.equation_text for item in current[:index]]
+        result = _fixture_check(state.original_equation, prior, step.equation_text)
         checks.append(PathCheck(next_check_id, step.id, previous.id if previous else None,
-                                result.status, result.feedback))
+                                result.status, stack_feedback(result.status),
+                                is_terminal=result.status == "valid" and result.terminal))
         next_check_id += 1
     path = evaluate_path(steps, checks)
     return AttemptState(state.id, state.original_equation, state.state_version + 1,
