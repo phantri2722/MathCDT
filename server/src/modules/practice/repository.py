@@ -69,7 +69,7 @@ class PracticeTransaction:
             f"""
             select id, exercise_id, original_equation, state_version, completed
             from practice_attempts
-            where id = %s and owner_id = %s
+            where id = %s and owner_id = %s and hidden_at is null
             {lock}
             """,
             (attempt_id, owner_id),
@@ -78,17 +78,21 @@ class PracticeTransaction:
 
     def find_submission(
         self, attempt_id: int, client_submission_key: UUID
-    ) -> tuple[int, str] | None:
+    ) -> tuple[int, str, bool] | None:
         self.cursor.execute(
             """
-            select position, equation_text
+            select position, equation_text, removed
             from practice_steps
             where attempt_id = %s and client_submission_key = %s
             """,
             (attempt_id, client_submission_key),
         )
         row = self.cursor.fetchone()
-        return None if row is None else (row["position"], row["equation_text"])
+        return (
+            None
+            if row is None
+            else (row["position"], row["equation_text"], row["removed"])
+        )
 
     def add_step(
         self,
@@ -97,14 +101,16 @@ class PracticeTransaction:
         revision_number: int,
         client_submission_key: UUID,
         equation_text: str,
+        *,
+        removed: bool = False,
     ) -> int:
         self.cursor.execute(
             """
             insert into practice_steps (
                 attempt_id, position, revision_number,
-                client_submission_key, equation_text
+                client_submission_key, equation_text, removed
             )
-            values (%s, %s, %s, %s, %s)
+            values (%s, %s, %s, %s, %s, %s)
             returning id
             """,
             (
@@ -113,6 +119,7 @@ class PracticeTransaction:
                 revision_number,
                 client_submission_key,
                 equation_text,
+                removed,
             ),
         )
         return self.cursor.fetchone()["id"]
@@ -150,7 +157,7 @@ class PracticeTransaction:
     def load_steps(self, attempt_id: int) -> tuple[StepRevision, ...]:
         self.cursor.execute(
             """
-            select id, position, revision_number, equation_text
+            select id, position, revision_number, equation_text, removed
             from practice_steps
             where attempt_id = %s
             order by position, revision_number, id
@@ -163,6 +170,7 @@ class PracticeTransaction:
                 row["position"],
                 row["revision_number"],
                 row["equation_text"],
+                removed=row["removed"],
             )
             for row in self.cursor.fetchall()
         )
@@ -195,13 +203,14 @@ class PracticeTransaction:
                 exists (
                     select 1
                     from practice_attempts a
-                    where a.exercise_id = e.id and a.owner_id = %s
+                    where a.exercise_id = e.id and a.owner_id = %s and a.hidden_at is null
                 ) as has_attempt,
                 exists (
                     select 1
                     from practice_attempts a
                     where a.exercise_id = e.id
                       and a.owner_id = %s
+                      and a.hidden_at is null
                       and a.completed
                 ) as completed
             from exercises e
@@ -218,12 +227,26 @@ class PracticeTransaction:
             """
             select id, exercise_id, original_equation, state_version, completed
             from practice_attempts
-            where owner_id = %s
+            where owner_id = %s and hidden_at is null
             order by updated_at desc, id desc
             """,
             (owner_id,),
         )
         return tuple(_attempt(row) for row in self.cursor.fetchall())
+
+    def has_pending_tutoring(self, attempt_id: int) -> bool:
+        self.cursor.execute(
+            "select exists(select 1 from tutoring_exchanges where attempt_id = %s and status = %s)",
+            (attempt_id, "pending"),
+        )
+        row = self.cursor.fetchone()
+        return bool(row["exists"]) if row else False
+
+    def hide_attempt(self, attempt_id: int) -> None:
+        self.cursor.execute(
+            "update practice_attempts set hidden_at = now() where id = %s",
+            (attempt_id,),
+        )
 
 
 def _attempt(row) -> PracticeAttempt | None:

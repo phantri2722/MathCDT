@@ -47,6 +47,8 @@ class TutoringDatabaseFixture:
                     connection.execute((ROOT / "server/migrations" / filename).read_text(encoding="utf-8"))
             if connection.execute("select 1 from information_schema.columns where table_schema='public' and table_name='accounts' and column_name='email'").fetchone() is None:
                 connection.execute((ROOT / "server/migrations/002_add_account_credentials.sql").read_text(encoding="utf-8"))
+            if connection.execute("select 1 from information_schema.columns where table_schema='public' and table_name='practice_attempts' and column_name='hidden_at'").fetchone() is None:
+                connection.execute((ROOT / "server/migrations/003_add_attempt_hiding_and_step_removal.sql").read_text(encoding="utf-8"))
 
     def setUp(self):
         self.repository = TutoringRepository(self.database_url)
