@@ -1,14 +1,29 @@
-"""Public interface for MathCDT's standalone mathematical checker."""
+"""Public interface for MathCDT's STACK mathematical checker."""
 
-from . import v1_checker as checker
-from .terminal import is_terminal_answer
-from .v1_checker import CheckResult, CheckStatus, EquationAnalysis, SolutionSet, check_step
+from .stack_v1 import (
+    MAX_STACK_LINE_CHARS,
+    STACK_VERSION,
+    CheckStatus,
+    StackCheck,
+    StackConfigurationError,
+    StackSolve,
+    StackTechnicalError,
+    check_stack_step,
+    solve_stack_equation,
+    stack_feedback,
+    validate_stack_equation,
+)
 
 __all__ = [
-    "CheckResult",
     "CheckStatus",
-    "EquationAnalysis",
-    "SolutionSet",
-    "check_step",
-    "is_terminal_answer",
+    "MAX_STACK_LINE_CHARS",
+    "STACK_VERSION",
+    "StackCheck",
+    "StackConfigurationError",
+    "StackSolve",
+    "StackTechnicalError",
+    "check_stack_step",
+    "solve_stack_equation",
+    "stack_feedback",
+    "validate_stack_equation",
 ]

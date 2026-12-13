@@ -1,0 +1,128 @@
+"""Unit tests for synchronous STACK REST adapter (stack_v1)."""
+
+import os
+import unittest
+from unittest.mock import patch
+
+import httpx
+
+from server.src.modules.mathematics import stack_v1
+
+
+def _stack_payload(notes: list[str], *, isgradable: bool = True, prts: dict | None = None):
+    return {
+        "isgradable": isgradable,
+        "prtresults": {"prt1": {"prtanswernotes": notes, "errors": [], "fverrors": []}}
+        if isgradable
+        else [],
+        "prts": prts or {},
+    }
+
+
+class StackV1Tests(unittest.TestCase):
+    def setUp(self) -> None:
+        self._env = patch.dict(os.environ, {"STACK_API_URL": "http://stack.test/grade"})
+        self._env.start()
+        self.addCleanup(self._env.stop)
+
+    def _mock_client(self, handler):
+        real_client = httpx.Client
+        return patch.object(
+            stack_v1.httpx,
+            "Client",
+            side_effect=lambda **kwargs: real_client(
+                transport=httpx.MockTransport(handler), **kwargs
+            ),
+        )
+
+    def test_check_stack_step_valid_continue_and_terminal(self):
+        def handler(_request):
+            return httpx.Response(200, json=_stack_payload(["chain-valid", "continue-working"]))
+
+        with self._mock_client(handler):
+            res = stack_v1.check_stack_step("x^2 - 2 = 0", [], "x^2 = 2")
+        self.assertEqual(res.status, "valid")
+        self.assertFalse(res.terminal)
+
+        def terminal_handler(_request):
+            return httpx.Response(200, json=_stack_payload(["chain-valid", "final-answer"]))
+
+        with self._mock_client(terminal_handler):
+            res = stack_v1.check_stack_step(
+                "x^2 - 2 = 0", ["x^2 = 2"], "x = sqrt(2) or x = -sqrt(2)"
+            )
+        self.assertEqual(res.status, "valid")
+        self.assertTrue(res.terminal)
+
+    def test_check_stack_step_invalid_and_unsupported(self):
+        def handler(_request):
+            return httpx.Response(200, json=_stack_payload(["chain-invalid"]))
+
+        with self._mock_client(handler):
+            res = stack_v1.check_stack_step("x^2 - 2 = 0", [], "x = 2")
+        self.assertEqual(res.status, "invalid")
+        self.assertFalse(res.terminal)
+
+        # Learner cost / forbidden identifiers return unsupported without calling STACK.
+        for bad in ("x = %pi", "x^100 = 1", "x = 1!", "x = (x^2)^6", "x = 1\ny = 2"):
+            with self.subTest(bad=bad):
+                res = stack_v1.check_stack_step("x^2 - 2 = 0", [], bad)
+                self.assertEqual(res.status, "unsupported")
+
+    def test_check_stack_step_technical_error_on_timeout_or_bad_payload(self):
+        def timeout_handler(_request):
+            raise httpx.ReadTimeout("timed out")
+
+        with self._mock_client(timeout_handler):
+            with self.assertRaises(stack_v1.StackTechnicalError):
+                stack_v1.check_stack_step("x^2 - 2 = 0", [], "x^2 = 2")
+
+        def malformed_handler(_request):
+            return httpx.Response(200, json={"unexpected": True})
+
+        with self._mock_client(malformed_handler):
+            with self.assertRaises(stack_v1.StackTechnicalError):
+                stack_v1.check_stack_step("x^2 - 2 = 0", [], "x^2 = 2")
+
+    def test_solve_stack_equation_preview(self):
+        def ok_handler(_request):
+            return httpx.Response(
+                200,
+                json=_stack_payload(
+                    ["chain-valid", "continue-working"],
+                    prts={"prt1": "SOL=[x = -sqrt(2), x = sqrt(2)]@@"},
+                ),
+            )
+
+        with self._mock_client(ok_handler):
+            solved = stack_v1.solve_stack_equation("x^2 - 2 = 0")
+        self.assertEqual(solved.status, "ok")
+        self.assertEqual(solved.solution, "[x = -sqrt(2), x = sqrt(2)]")
+
+        def empty_handler(_request):
+            return httpx.Response(
+                200,
+                json=_stack_payload(
+                    ["chain-valid", "continue-working"],
+                    prts={"prt1": "SOL=emptyset@@"},
+                ),
+            )
+
+        with self._mock_client(empty_handler):
+            solved = stack_v1.solve_stack_equation("x^2 + 1 = 0")
+        self.assertEqual(solved.status, "no_real_solution")
+        self.assertEqual(solved.reason, "no_real_solution")
+
+        def identity_handler(_request):
+            return httpx.Response(
+                200,
+                json=_stack_payload(
+                    ["chain-valid", "continue-working"],
+                    prts={"prt1": "SOL=universalset@@"},
+                ),
+            )
+
+        with self._mock_client(identity_handler):
+            solved = stack_v1.solve_stack_equation("x + 1 = x + 1")
+        self.assertEqual(solved.status, "invalid")
+        self.assertEqual(solved.reason, "identity")
