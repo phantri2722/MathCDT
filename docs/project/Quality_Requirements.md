@@ -2,7 +2,7 @@
 
 ## Purpose and status
 
-This draft derives first-version **system-level quality requirements (REQ)** from [Goals.md](Goals.md) and applies them to [Behavioral_Requirements.md](Behavioral_Requirements.md), within [v1_scope.md](v1_scope.md). Requirement statements describe qualities experienced by students or qualities of their mathematical support, work, and practice history. They do not prescribe component inputs, outputs, or storage procedures.
+This draft derives student-facing **system-level quality requirements (REQ)** from [Goals.md](Goals.md) and applies them to [Behavioral_Requirements.md](Behavioral_Requirements.md), within [release scope](Scope.md). Requirement statements describe qualities experienced by students or qualities of their mathematical support, work, and practice history. They do not prescribe component inputs, outputs, or storage procedures.
 
 [Specifications.md](Specifications.md) defines those software contracts. [Assumptions.md](Assumptions.md) identifies the external premises linking them to the world. The requirement tables' verification columns describe proposed evidence, not additional component specifications or proofs of **ASM ∧ SPEC ⊨ REQ**.
 
@@ -10,11 +10,11 @@ Behavioral requirements describe what the system does. Quality requirements desc
 
 The word **shall** identifies a proposed obligation. All requirements remain subject to review. An acceptance condition marked **target pending** has a proposed measure and assessment method, but its threshold or evaluation conditions still require agreement before it becomes an executable acceptance criterion. No numerical latency limits, learner success rates, or rubric pass rates are presented as agreed.
 
-Goal IDs match the current Goals.md: PG4 concerns agency, PG5 concerns reliability and limitations, and PG6 concerns understandability and usability. OG1 remains the highest priority. OG2 and PG7 concern future specialized inclusion; this draft does not claim or require demonstrated dyscalculia-specific suitability in the first version.
+Goal IDs match the current Goals.md: PG4 concerns agency, PG5 concerns reliability and limitations, and PG6 concerns understandability and usability. OG1 remains the highest priority. OG2 and PG7 concern future specialized inclusion; specialized suitability is outside release scope.
 
 The LLM is an existing open-source model called through an API. Tutoring quality is assessed on responses delivered through the configured integration, including its prompts, supplied context, and generation settings. No training or fine-tuning requirements are introduced. Runtime quality includes the effects of remote inference and network access, consistent with the book's discussion of [ML component quality attributes](https://mlip-cmu.github.io/book/09-quality-attributes-of-ml-components.html).
 
-QR01–QR09 retain the topics used by the existing actor/use-case document. QR10–QR17 add the remaining learning-support qualities, and QR18 covers account and learning-access protection. QR19 is deferred outside v1. The older document still needs reconciliation with these requirements drafts.
+QR01–QR09 retain the topics used by the existing actor/use-case document. QR10–QR17 add the remaining learning-support qualities, and QR18 covers account and learning-access protection. QR19 is reserved for guest access. The older document still needs reconciliation with these requirements drafts.
 
 ## Proposed quality requirements
 
@@ -100,18 +100,18 @@ For example, changing an explanation's wording satisfies part of BR09's behavior
 | MG6: coherent conversation | QR12 |
 | MG7: appropriate uncertainty | QR13 |
 
-All first-version behavioral requirements have at least one associated quality requirement. The requirement-by-requirement ASM/SPEC argument and its gaps are recorded in [Specifications.md](Specifications.md). Goal coverage or test coverage does not by itself establish logical entailment. OG1 is supported through reach, practical access, and useful assistance: these qualities inform the interpretation of LI1–LI4, alongside their separate evaluation measures.
+All student behavioral requirements covered here have at least one associated quality requirement. The requirement-by-requirement ASM/SPEC argument and its gaps are recorded in [Specifications.md](Specifications.md). Goal coverage or test coverage does not by itself establish logical entailment. OG1 is supported through reach, practical access, and useful assistance: these qualities inform the interpretation of LI1–LI4, alongside their separate evaluation measures.
 
 For the account scope, QR08/QR14 cover access and comprehensibility under OG1/PG6, and QR09/QR18 protect PG1's personal continuity and the verified-login boundary. These support the existing goals without adding authentication behavior to the LLM's goals.
 
-## Deferred quality requirement — outside v1
+## Reserved guest quality requirement
 
 | Reserved ID | Deferred subject |
 | --- | --- |
-| **QR19** | Integrity, privacy, and retry-safe preservation when guest work is saved into an account. No v1 acceptance obligation; reconsider alongside guest access in a later version. |
+| **QR19** | Integrity, privacy, and retry-safe preservation when guest work is saved into an account. Outside release scope. |
 
 ## Learning outcomes and scope boundaries
 
 Meeting these quality requirements does not establish that MathCDT improves learning or independent problem-solving. PG2 and PG3, UG1–UG3, and LI3–LI4 require outcome evaluation with defined tasks and conditions. Subsequent independent assessments must specify whether hints, checking feedback, or external assistance are available and what makes exercises comparable. Baseline and follow-up measures must distinguish already-present proficiency from subsequent progress; causal claims require an appropriate study design.
 
-This draft adds no teacher workflows, diagnostic claims, model training, or fine-tuning; Admin and Teacher qualities are defined separately as QR20–QR23 in [v2_scope.md](v2_scope.md). Budget limits, overall service availability targets, and deployment scale remain project decisions rather than invented numerical quality commitments. DEC04 settles the required-account scope; the email service and detailed account-security parameters remain DEC09. Provider-side handling of LLM API data remains DEC06. These controls do not constitute a complete privacy or security specification.
+Admin and Teacher quality requirements QR20–QR23 are defined in the [release scope](Scope.md). Budget limits, overall service availability targets, and deployment scale remain project decisions rather than invented numerical quality commitments. DEC04 settles the required-account scope; the email service and detailed account-security parameters remain DEC09. Provider-side handling of LLM API data remains DEC06. These controls do not constitute a complete privacy or security specification.

@@ -1,7 +1,7 @@
 # GOALS
 This document determines four types of goals: organizational goals, product/system goals, user goals, and model goals.
 
-**NOTE** that we define goals are high-level requirements and this is just the goal document for the first version of this system.
+This document records organizational, product, student, and tutoring goals. Teacher and Admin goals are in the [release scope](Scope.md).
 
 ## ORGANIZATIONAL GOALS
 
@@ -45,7 +45,7 @@ Since organizational objecttives are often high-level and pursue long-term goals
 | **UG4** | **I want to work in my own way and choose how much help I receive.** | PG4 |
 
 ## MODEL GOALS
-**NOTE** that in the first version we will use an existing LLM called through its API, so the model goals describe only the quality and tutoring behavior.
+Tutoring uses an existing model through an API. These goals describe tutoring behavior and quality.
 
 | ID | Model goal | Supporting product goals |
 | --- | --- | --- |

@@ -4,7 +4,7 @@
 
 Names in backticks are logical fields or events, not a database schema or a selected API format. A conforming implementation may represent them differently while preserving the contracts.
 
-- An `attempt` associates a trusted account owner, reviewed `exercise_key`, original equation, ordered steps/revisions, checking feedback, tutoring exchanges, and assistance evidence. `learner_key` denotes that account owner; an email address is not the owner key. Every v1 attempt belongs to the authenticated account from creation.
+- An `attempt` associates a trusted account owner, reviewed `exercise_key`, original equation, ordered steps/revisions, checking feedback, tutoring exchanges, and assistance evidence. `learner_key` denotes that account owner; an email address is not the owner key. Every attempt belongs to the authenticated account from creation.
 - An account has an email address, a password verifier, and an email-verification state. An authenticated session refers to that account. Neither session evidence nor account credentials may be supplied to the LLM.
 - A `step` retains entered text, parsed equation when available, and a revision identity. A checking result refers to an exact predecessor/current revision pair, not just a position in a list.
 - Checking outcomes are `valid`, `invalid`, `unsupported`, or `check_failed`; pending and superseded results are separately identified as not current judgments.
@@ -14,7 +14,7 @@ Names in backticks are logical fields or events, not a database schema or a sele
 
 ## Software contracts
 
-**Common learning-access precondition:** exercise selection, attempt creation/read/write, checking, tutoring, recommendations, and history/save/resume requests require a valid authenticated session for an account with verified email under SPEC16/SPEC22. Enforce this at the API, including direct requests; hiding controls is insufficient. Registration, verification/resend, login, and password recovery remain accessible without prior login under SPEC21/SPEC23. Internal mathematics/tutoring modules receive only authorized practice requests. Guest access and its associated contracts are deferred outside v1.
+**Common learning-access precondition:** exercise selection, attempt creation/read/write, checking, tutoring, recommendations, and history/save/resume requests require a valid authenticated session for an account with verified email under SPEC16/SPEC22. Enforce this at the API, including direct requests; hiding controls is insufficient. Registration, verification/resend, login, and password recovery remain accessible without prior login under SPEC21/SPEC23. Internal mathematics/tutoring modules receive only authorized practice requests. Guest access is outside release scope. Staff practice-record access follows SPEC27 in the [release scope](Scope.md).
 
 ### SPEC01 — Exercise selection and attempts
 
@@ -158,7 +158,7 @@ Restore the acknowledged revision without mixing step versions and checking outc
 
 **Input:** a request for exercise access, attempt creation/read/write, checking, tutoring context, recommendations, or history/save/resume.
 
-**Output/state:** resolve a valid authenticated account with verified email through SPEC21–SPEC22 before any learning operation. Reject missing, expired, or unverified sessions with the applicable login/verification/retry action. Keep registration, verification/resend, login, and recovery reachable without already being authenticated. Check record ownership on every operation; create each attempt under the current account and permit access only to that account's records. Do not trust a learner key supplied by the LLM or an unchecked client parameter. Clear or isolate prior context when accounts change, including pending responses and client caches. The API model has no authority to retrieve records.
+**Output/state:** resolve a valid authenticated account with verified email through SPEC21–SPEC22 before any learning operation. Reject missing, expired, or unverified sessions with the applicable login/verification/retry action. Keep registration, verification/resend, login, and recovery reachable without already being authenticated. Check record ownership on every operation; create each attempt under the current account and limit access to that account's records except for the staff read operations defined in SPEC27. Do not trust a learner key supplied by the LLM or an unchecked client parameter. Clear or isolate prior context when accounts change, including pending responses and client caches. The API model has no authority to retrieve records.
 
 DEC04 selects required email/password accounts, email verification/recovery, and session-only login without "Remember me". Isolation between software accounts still depends on implementation. ASM04 supplies the bridge to the real student; shared credentials cannot distinguish two people using them indistinguishably. No identity vendor, email service, database, or detailed login layout is selected here; account-security parameters remain DEC09.
 
@@ -212,7 +212,7 @@ Limit registration, verification, resend, and login attempts under DEC09. Email-
 
 **Input:** login success, an account or learning request, logout, session expiry, or a password-reset revocation.
 
-**Output/state:** bind learning requests to a server-validated authenticated account session with verified email. Rotate session evidence when privilege/identity changes; enforce session validity and ownership before reads/writes and again before delivering private or asynchronous results. Authenticate account actions through protected session evidence, not an email or learner key supplied by the client. Use established browser-session protections, including secure, HTTP-only session cookies, suitable same-site/CSRF controls, and no persistent "Remember me" or persistent login token in v1.
+**Output/state:** bind learning requests to a server-validated authenticated account session with verified email. Rotate session evidence when privilege/identity changes; enforce session validity and ownership before reads/writes and again before delivering private or asynchronous results. Authenticate account actions through protected session evidence, not an email or learner key supplied by the client. Use established browser-session protections, including secure, HTTP-only session cookies, suitable same-site/CSRF controls, and no persistent "Remember me" or persistent login token.
 
 Maintain login during the valid active browser session subject to configured idle and absolute expiry. Logout invalidates the session on the server, clears client credentials and account-specific drafts/views/context, prevents private-response caching, and suppresses pending replies for the ended session. Other open tabs must clear private views when notified of logout or on regaining focus before redisplay. Back navigation, old requests, and retries cannot regain private content without fresh login. After logout, return to unauthenticated account-entry screens; learning actions require fresh verified-account login. A logout may discard unacknowledged account edits; retain honest save status and explain this before discarding them.
 
@@ -237,7 +237,7 @@ The statuses below are **argument status, not implementation/test results**:
 - **Conditional:** the stated contracts give a proposed route to the requirement for the declared domain when their external premises hold. Domain/policy review, implementation conformance, and supporting evidence are still required.
 - **Open:** a semantic, learner-level, or unbound-policy obligation prevents a complete justification. The named gaps must be resolved or the requirement's scope/claim revised.
 
-Every first-version BR and QR has a row. Assumptions are relevant external premises, not statements that the desired result already happens.
+The matrices below cover student BR and QR items. Staff requirements are traced in the [release scope](Scope.md). Assumptions are relevant external premises, not statements that the desired result already happens.
 
 ### Behavioral requirements
 
@@ -328,13 +328,13 @@ For this case, these premises give a conditional argument for BR03, BR04, and th
 | **DEC01** | Supported notation, exact affine domain, terminal forms, and mathematical/error-pattern coverage | SPEC02–SPEC05 are proposed defaults; review against the actual exercise bank before baselining. |
 | **DEC02** | Permitted information for conceptual help, each hint level, worked current steps, full solutions, and analogous examples | Documented for the first slice as policy `tutoring-v1` in `docs/tutoring/assistance-policy.md`: four explicit levels, per-request permission, correction roots, and analogous-example rules. Runtime enforcement and expanded live evaluation remain pending; GAP03 is not closed. |
 | **DEC03** | Recommendation rules, reviewed metadata, tie order, and no-history fallback | SPEC13 is a proposed simple policy, not an agreed model of student ability. |
-| **DEC04** | Identity mechanism and shared-device/session behavior | Revised agreed v1 scope: email/password registration, email verification, and login required before all learning activities; each attempt belongs to its authenticated account from creation. Keep retained history, email password recovery, active-browser-session login without "Remember me", and visible logout. Guest access, temporary guest history, and guest-to-account saving are deferred beyond v1. SPEC16/SPEC21–SPEC23 define the active contracts. Detailed security/delivery parameters are DEC09; identity validation remains GAP05. |
+| **DEC04** | Identity mechanism and shared-device/session behavior | Release scope: email/password registration, email verification, and login required before all learning activities; each attempt belongs to its authenticated account from creation. Keep retained history, email password recovery, active-browser-session login without "Remember me", and visible logout. Guest access, temporary guest history, and guest-to-account saving are outside release scope. SPEC16/SPEC21–SPEC23 define the active contracts. Detailed security/delivery parameters are DEC09; identity validation remains GAP05. |
 | **DEC05** | Audience, quality rubrics/thresholds, performance bounds, and evaluation tasks | Pending as recorded in Quality_Requirements.md; no numeric values are invented. |
 | **DEC06** | API provider/model, generation settings, context capacity, and supported response contract | Selected: Google Gemini API, `gemini-2.5-flash`, text-only. The v1 operation contract defines a 24,000-character bounded context, 2,048 output tokens, temperature 0.7, a 60-second provider timeout, and structured candidates. These are implementation defaults, not measured acceptance targets; actual quota/access, usage, and model behavior require verification. Training/fine-tuning and local inference remain excluded. |
 | **DEC07** | Complete mathematical/disclosure coverage for generated content and reviewed fallback coverage | Unresolved; critical to GAP02/GAP03 and the strength of any correctness claim. |
 | **DEC08** | Supported client/workload environment and persistence/failure-recovery model | Unresolved; required for operational claims and tests. |
 | **DEC09** | Account-security and email-delivery parameters | Selected v1 profile (2026-10-25), recorded in [DEC09 — v1 account-security profile](#dec09--v1-account-security-profile), including accepted deviations from SPEC21–SPEC23. These are parameters of the agreed DEC04 scope, not a reopening of that scope. |
-| **DEC10–DEC13** | Admin and Teacher roles: record visibility, consent for minors, account deletion, staff session parameters | Defined for v2 in [v2_scope.md](v2_scope.md) with SPEC25–SPEC29; DEC11 remains open. No v1 obligation. |
+| **DEC10–DEC13** | Admin and Teacher roles: record visibility, consent for minors, account deletion, staff session parameters | Defined in the [release scope](Scope.md) with SPEC25–SPEC29. DEC11 remains an open release gate. |
 
 ### DEC09 — v1 account-security profile
 
@@ -365,11 +365,11 @@ For this case, these premises give a conditional argument for BR03, BR04, and th
 
 **Known ceiling:** exposure of `SECRET_KEY` allows forging any session or link; rotating the key logs out every student and voids all outstanding links.
 
-## Deferred contracts and traceability — outside v1
+## Reserved guest contracts and traceability
 
 | Reserved ID(s) | Status |
 | --- | --- |
-| **SPEC24** | Guest lifetime and explicit guest-to-account saving are deferred to a later version. No active v1 software contract or implementation obligation. |
-| BR24, BR26, BR27; QR19 | Guest behavior and transfer quality are excluded from the v1 argument matrices above. Their reserved subjects are recorded in the requirements documents; revisit the contracts and assumptions when guest scope returns. |
+| **SPEC24** | Guest lifetime and transfer to a verified account are outside release scope. |
+| BR24, BR26, BR27; QR19 | Guest behavior and transfer quality remain reserved in the requirements documents. |
 
 The documents provide a candidate requirements argument and explicit implementation obligations. No implementation, assumption validation, learner study, numerical quality approval, or completed entailment proof is claimed by this specification.
