@@ -30,6 +30,7 @@ class PathCheck:
     predecessor_step_id: int | None
     outcome: CheckStatus
     feedback: str = ""
+    is_terminal: bool = False
 
 
 @dataclass(frozen=True)

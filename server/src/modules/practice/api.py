@@ -9,7 +9,7 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstra
 from server.src.api_contract import SESSION_ERRORS, STORAGE_ERROR, ValidationResponse, error_response
 from server.src.modules.accounts import SessionEvidence, VerifiedAccount, VerifiedSessionResolver
 
-from .model import AttemptState, PathCheck, StepRevision, Exercise, PracticeAttempt
+from .model import AttemptState, Exercise, PathCheck, PracticeAttempt, StepRevision
 from .service import PracticeService
 
 
@@ -56,6 +56,10 @@ class RemoveLastStepRequest(RequestModel):
     expected_state_version: StateVersion
 
 
+class RetryCheckRequest(RequestModel):
+    expected_state_version: StateVersion
+
+
 class CreateExerciseRequest(RequestModel):
     exercise_key: Annotated[str, StringConstraints(min_length=1, max_length=100)]
     equation_text: Annotated[str, StringConstraints(min_length=1, max_length=1024)]
@@ -63,6 +67,18 @@ class CreateExerciseRequest(RequestModel):
 
 class UpdateExerciseRequest(RequestModel):
     equation_text: Annotated[str, StringConstraints(min_length=1, max_length=1024)]
+
+
+class PreviewExerciseRequest(RequestModel):
+    equation_text: Annotated[str, StringConstraints(min_length=1, max_length=1024)]
+
+
+class PreviewExerciseResponse(BaseModel):
+    status: str
+    reason: str | None = None
+    message: str | None = None
+    params: dict[str, str | int] = Field(default_factory=dict)
+    solution: str | None = None
 
 
 class StepResponse(BaseModel):
@@ -213,6 +229,26 @@ def build_practice_router(
         )
 
     @router.post(
+        "/attempts/{attempt_id}/steps/{step_id}/retry-check",
+        response_model=AttemptResponse,
+        status_code=200,
+    )
+    def retry_check(
+        attempt_id: PositiveId,
+        step_id: PositiveId,
+        request: RetryCheckRequest,
+        owner_id: Annotated[int, Depends(write_account)],
+    ) -> AttemptResponse:
+        return _attempt_response(
+            service.retry_check(
+                owner_id,
+                int(attempt_id),
+                int(step_id),
+                int(request.expected_state_version),
+            )
+        )
+
+    @router.post(
         "/attempts/{attempt_id}/steps/remove-last",
         response_model=AttemptResponse,
         responses={404: RESOURCE_MISSING, 409: STATE_CONFLICT},
@@ -257,13 +293,24 @@ def build_practice_router(
             for exercise in service.list_exercises(owner_id)
         ]
 
+    @router.post("/exercises/preview", response_model=PreviewExerciseResponse)
+    def preview_exercise(
+        request: PreviewExerciseRequest,
+        actor: Annotated[VerifiedAccount, Depends(write_caller)],
+    ) -> PreviewExerciseResponse:
+        return PreviewExerciseResponse(
+            **service.preview_exercise(actor, request.equation_text)
+        )
+
     @router.post("/exercises", response_model=ExerciseResponse, status_code=201)
     def create_exercise(
         request: CreateExerciseRequest,
         actor: Annotated[VerifiedAccount, Depends(write_caller)],
     ) -> ExerciseResponse:
         return _exercise_response(
-            service.create_exercise(actor, request.exercise_key, request.equation_text)
+            service.create_exercise(
+                actor, request.exercise_key, request.equation_text
+            )
         )
 
     @router.patch("/exercises/{exercise_id}", response_model=ExerciseResponse)
@@ -273,7 +320,9 @@ def build_practice_router(
         actor: Annotated[VerifiedAccount, Depends(write_caller)],
     ) -> ExerciseResponse:
         return _exercise_response(
-            service.update_exercise(actor, int(exercise_id), request.equation_text)
+            service.update_exercise(
+                actor, int(exercise_id), request.equation_text
+            )
         )
 
     @router.delete("/exercises/{exercise_id}", status_code=204)

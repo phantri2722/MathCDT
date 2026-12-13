@@ -5,9 +5,17 @@ from uuid import UUID
 import psycopg.errors
 
 from server.src.modules.accounts import VerifiedAccount
-from server.src.modules.mathematics import check_step, is_terminal_answer
+from server.src.modules.mathematics import (
+    CheckStatus,
+    StackConfigurationError,
+    StackTechnicalError,
+    check_stack_step,
+    solve_stack_equation,
+    stack_feedback,
+    validate_stack_equation,
+)
 
-from .model import AttemptState, PracticeAttempt, StepRevision, Exercise
+from .model import AttemptState, Exercise, PracticeAttempt, StepRevision
 from .path import evaluate_path
 from .repository import PracticeRepository, PracticeTransaction
 
@@ -29,8 +37,24 @@ class PracticeValidationError(Exception):
 
 
 def _validate_equation(equation_text: str) -> None:
-    if check_step(equation_text, equation_text).status != "valid" or is_terminal_answer(equation_text):
-        raise PracticeValidationError("Equation is outside supported domain or already solved")
+    try:
+        validate_stack_equation(equation_text)
+    except StackConfigurationError as error:
+        raise PracticeValidationError(str(error)) from error
+
+
+def _run_check(
+    original_equation: str,
+    prior_steps: list[str],
+    current_text: str,
+) -> tuple[CheckStatus, str, bool]:
+    # ponytail: holds the attempt FOR UPDATE row lock across the STACK HTTP call (up to 8s);
+    # split the transaction if DB pool contention appears under high concurrency.
+    try:
+        res = check_stack_step(original_equation, prior_steps, current_text)
+    except StackTechnicalError:
+        return "check_failed", stack_feedback("check_failed"), False
+    return res.status, stack_feedback(res.status), res.status == "valid" and res.terminal
 
 
 class PracticeService:
@@ -96,20 +120,20 @@ class PracticeService:
             )
             for next_position in range(position, len(refreshed) + 1):
                 step = refreshed[next_position]
-                if next_position == 1:
-                    predecessor_id = None
-                    predecessor_text = attempt.original_equation
-                else:
-                    predecessor = refreshed[next_position - 1]
-                    predecessor_id = predecessor.id
-                    predecessor_text = predecessor.equation_text
-                result = check_step(predecessor_text, step.equation_text)
+                predecessor_id = None if next_position == 1 else refreshed[next_position - 1].id
+                prior_steps = [refreshed[p].equation_text for p in range(1, next_position)]
+                outcome, feedback, is_terminal = _run_check(
+                    attempt.original_equation,
+                    prior_steps,
+                    step.equation_text,
+                )
                 transaction.add_check(
                     attempt_id,
                     step.id,
                     predecessor_id,
-                    result.status,
-                    result.feedback,
+                    outcome,
+                    feedback,
+                    is_terminal=is_terminal,
                 )
 
             return _finish_mutation(transaction, attempt)
@@ -134,26 +158,27 @@ class PracticeService:
             if current_check is None or current_check.outcome != "check_failed":
                 raise PracticeConflict("failed check is no longer current")
 
-            step = next(
-                step
-                for step in state.current_path.steps
-                if step.id == current_check.step_id
+            step_index = next(
+                index
+                for index, item in enumerate(state.current_path.steps)
+                if item.id == current_check.step_id
             )
-            if current_check.predecessor_step_id is None:
-                predecessor_text = attempt.original_equation
-            else:
-                predecessor_text = next(
-                    item.equation_text
-                    for item in state.current_path.steps
-                    if item.id == current_check.predecessor_step_id
-                )
-            result = check_step(predecessor_text, step.equation_text)
+            step = state.current_path.steps[step_index]
+            prior_steps = [
+                item.equation_text for item in state.current_path.steps[:step_index]
+            ]
+            outcome, feedback, is_terminal = _run_check(
+                attempt.original_equation,
+                prior_steps,
+                step.equation_text,
+            )
             transaction.add_check(
                 attempt_id,
                 step.id,
                 current_check.predecessor_step_id,
-                result.status,
-                result.feedback,
+                outcome,
+                feedback,
+                is_terminal=is_terminal,
             )
             return _finish_mutation(transaction, attempt)
 
@@ -220,13 +245,16 @@ class PracticeService:
             return transaction.list_attempts(owner_id)
 
     def create_exercise(
-        self, actor: VerifiedAccount, exercise_key: str, equation_text: str
+        self,
+        actor: VerifiedAccount,
+        exercise_key: str,
+        equation_text: str,
     ) -> Exercise:
         if actor.role not in ("teacher", "admin"):
             raise PracticeForbidden("Role not permitted")
         if not exercise_key or not exercise_key.strip():
             raise PracticeValidationError("exercise_key cannot be blank")
-        _validate_equation(equation_text)
+        _validate_equation(equation_text.strip())
         try:
             with self.repository.transaction() as transaction:
                 return transaction.create_exercise(
@@ -236,7 +264,10 @@ class PracticeService:
             raise PracticeConflict("exercise_key is already in use") from error
 
     def update_exercise(
-        self, actor: VerifiedAccount, exercise_id: int, equation_text: str
+        self,
+        actor: VerifiedAccount,
+        exercise_id: int,
+        equation_text: str,
     ) -> Exercise:
         if actor.role not in ("teacher", "admin"):
             raise PracticeForbidden("Role not permitted")
@@ -248,7 +279,7 @@ class PracticeService:
                 raise PracticeForbidden("Role not permitted")
             if transaction.has_any_attempts(exercise_id):
                 raise PracticeConflict("Cannot edit exercise after attempts exist")
-            _validate_equation(equation_text)
+            _validate_equation(equation_text.strip())
             transaction.update_exercise_equation(exercise_id, equation_text.strip())
             return Exercise(
                 id=row["id"],
@@ -258,6 +289,40 @@ class PracticeService:
                 completed=False,
                 author_id=row["author_id"],
             )
+
+    def preview_exercise(
+        self,
+        actor: VerifiedAccount,
+        equation_text: str,
+    ) -> dict:
+        if actor.role not in ("teacher", "admin"):
+            raise PracticeForbidden("Role not permitted")
+        equation = equation_text.strip()
+        try:
+            res = solve_stack_equation(equation)
+        except StackConfigurationError as error:
+            return {
+                "status": "invalid",
+                "reason": error.code,
+                "message": str(error),
+                "params": error.params,
+                "solution": None,
+            }
+        except StackTechnicalError:
+            return {
+                "status": "check_failed",
+                "reason": "checker_unavailable",
+                "message": stack_feedback("check_failed"),
+                "params": {},
+                "solution": None,
+            }
+        return {
+            "status": res.status,
+            "reason": res.reason,
+            "message": res.message,
+            "params": {},
+            "solution": res.solution,
+        }
 
     def delete_exercise(self, actor: VerifiedAccount, exercise_id: int) -> None:
         if actor.role not in ("teacher", "admin"):

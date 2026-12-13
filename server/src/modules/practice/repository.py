@@ -7,7 +7,7 @@ from uuid import UUID
 import psycopg
 from psycopg.rows import dict_row
 
-from .model import PathCheck, PracticeAttempt, StepRevision, Exercise
+from .model import Exercise, PathCheck, PracticeAttempt, StepRevision
 
 
 class PracticeRepository:
@@ -131,14 +131,16 @@ class PracticeTransaction:
         predecessor_step_id: int | None,
         outcome: str,
         feedback: str,
+        *,
+        is_terminal: bool = False,
     ) -> None:
         self.cursor.execute(
             """
             insert into practice_checks (
-                attempt_id, step_id, predecessor_step_id, outcome, feedback
-            ) values (%s, %s, %s, %s, %s)
+                attempt_id, step_id, predecessor_step_id, outcome, feedback, is_terminal
+            ) values (%s, %s, %s, %s, %s, %s)
             """,
-            (attempt_id, step_id, predecessor_step_id, outcome, feedback),
+            (attempt_id, step_id, predecessor_step_id, outcome, feedback, is_terminal),
         )
 
     def update_attempt(self, attempt_id: int, completed: bool) -> tuple[int, bool]:
@@ -178,7 +180,7 @@ class PracticeTransaction:
     def load_checks(self, attempt_id: int) -> tuple[PathCheck, ...]:
         self.cursor.execute(
             """
-            select id, step_id, predecessor_step_id, outcome, feedback
+            select id, step_id, predecessor_step_id, outcome, feedback, is_terminal
             from practice_checks
             where attempt_id = %s
             order by id
@@ -192,6 +194,7 @@ class PracticeTransaction:
                 row["predecessor_step_id"],
                 row["outcome"],
                 row["feedback"],
+                is_terminal=row["is_terminal"],
             )
             for row in self.cursor.fetchall()
         )
@@ -223,7 +226,10 @@ class PracticeTransaction:
         return tuple(Exercise(**row) for row in self.cursor.fetchall())
 
     def create_exercise(
-        self, exercise_key: str, equation_text: str, author_id: int
+        self,
+        exercise_key: str,
+        equation_text: str,
+        author_id: int,
     ) -> Exercise:
         self.cursor.execute(
             """
@@ -263,7 +269,11 @@ class PracticeTransaction:
         row = self.cursor.fetchone()
         return bool(row["exists"]) if row else False
 
-    def update_exercise_equation(self, exercise_id: int, equation_text: str) -> None:
+    def update_exercise_equation(
+        self,
+        exercise_id: int,
+        equation_text: str,
+    ) -> None:
         self.cursor.execute(
             "update exercises set equation_text = %s where id = %s",
             (equation_text, exercise_id),
