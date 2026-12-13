@@ -130,23 +130,23 @@ class ExerciseAuthoringApiTests(unittest.TestCase):
         # Blank key -> 422
         res_blank = self.client.post(
             "/exercises",
-            json={"exercise_key": "   ", "equation_text": "2(x+3)=10"},
+            json={"exercise_key": "   ", "equation_text": "2*(x+3)=10"},
             headers=teacher_headers,
         )
         self.assertEqual(res_blank.status_code, 422)
 
-        # Already solved equation (e.g. x=3) -> 422
-        res_solved = self.client.post(
+        # Equation without variables (e.g. 1=1) -> 422
+        res_no_var = self.client.post(
             "/exercises",
-            json={"exercise_key": "ex-solved", "equation_text": "x=3"},
+            json={"exercise_key": "ex-no-var", "equation_text": "1=1"},
             headers=teacher_headers,
         )
-        self.assertEqual(res_solved.status_code, 422)
+        self.assertEqual(res_no_var.status_code, 422)
 
-        # Unsupported equation -> 422
+        # Unsupported equation (implicit multiplication / unsafe identifier) -> 422
         res_unsupp = self.client.post(
             "/exercises",
-            json={"exercise_key": "ex-unsupp", "equation_text": "x^2=4"},
+            json={"exercise_key": "ex-unsupp", "equation_text": "system(1)=1"},
             headers=teacher_headers,
         )
         self.assertEqual(res_unsupp.status_code, 422)
@@ -154,13 +154,13 @@ class ExerciseAuthoringApiTests(unittest.TestCase):
         # Valid creation -> 201
         res_created = self.client.post(
             "/exercises",
-            json={"exercise_key": "ex-linear", "equation_text": "2(x+3)=10"},
+            json={"exercise_key": "ex-linear", "equation_text": "2*(x+3)=10"},
             headers=teacher_headers,
         )
         self.assertEqual(res_created.status_code, 201)
         data = res_created.json()
         self.assertEqual(data["exercise_key"], "ex-linear")
-        self.assertEqual(data["equation_text"], "2(x+3)=10")
+        self.assertEqual(data["equation_text"], "2*(x+3)=10")
         self.assertEqual(data["author_id"], str(t_id))
         self.assertFalse(data["has_attempt"])
         self.assertFalse(data["completed"])
@@ -168,7 +168,7 @@ class ExerciseAuthoringApiTests(unittest.TestCase):
         # Duplicate key -> 409
         res_dup = self.client.post(
             "/exercises",
-            json={"exercise_key": "ex-linear", "equation_text": "3x=9"},
+            json={"exercise_key": "ex-linear", "equation_text": "3*x=9"},
             headers=teacher_headers,
         )
         self.assertEqual(res_dup.status_code, 409)
@@ -194,7 +194,7 @@ class ExerciseAuthoringApiTests(unittest.TestCase):
         # Teacher 1 creates exercise
         res_create = self.client.post(
             "/exercises",
-            json={"exercise_key": "patchable", "equation_text": "2x+4=8"},
+            json={"exercise_key": "patchable", "equation_text": "2*x+4=8"},
             headers=t1_headers,
         )
         self.assertEqual(res_create.status_code, 201)
@@ -203,7 +203,7 @@ class ExerciseAuthoringApiTests(unittest.TestCase):
         # Student calling PATCH -> 403
         res_s_patch = self.client.patch(
             f"/exercises/{ex_id}",
-            json={"equation_text": "2x+4=10"},
+            json={"equation_text": "2*x+4=10"},
             headers=student_headers,
         )
         self.assertEqual(res_s_patch.status_code, 403)
@@ -211,7 +211,7 @@ class ExerciseAuthoringApiTests(unittest.TestCase):
         # Teacher 2 (not author) calling PATCH -> 403
         res_t2_patch = self.client.patch(
             f"/exercises/{ex_id}",
-            json={"equation_text": "2x+4=10"},
+            json={"equation_text": "2*x+4=10"},
             headers=t2_headers,
         )
         self.assertEqual(res_t2_patch.status_code, 403)
@@ -219,11 +219,11 @@ class ExerciseAuthoringApiTests(unittest.TestCase):
         # Teacher 1 (author) PATCH before any attempt -> 200
         res_t1_patch = self.client.patch(
             f"/exercises/{ex_id}",
-            json={"equation_text": "2x+4=10"},
+            json={"equation_text": "2*x+4=10"},
             headers=t1_headers,
         )
         self.assertEqual(res_t1_patch.status_code, 200)
-        self.assertEqual(res_t1_patch.json()["equation_text"], "2x+4=10")
+        self.assertEqual(res_t1_patch.json()["equation_text"], "2*x+4=10")
 
         # Student starts attempt
         res_attempt = self.client.post(
@@ -280,7 +280,7 @@ class ExerciseAuthoringApiTests(unittest.TestCase):
         # but let's test with a non-hidden attempt on a second exercise!
         res_ex2 = self.client.post(
             "/exercises",
-            json={"exercise_key": "ex-stay-readable", "equation_text": "3x+3=9"},
+            json={"exercise_key": "ex-stay-readable", "equation_text": "3*x+3=9"},
             headers=t1_headers,
         )
         self.assertEqual(res_ex2.status_code, 201)
@@ -301,7 +301,7 @@ class ExerciseAuthoringApiTests(unittest.TestCase):
         # Attempt 2 remains readable via GET /attempts/{id}
         res_read_att2 = self.client.get(f"/attempts/{att2_id}", headers=self._auth(s_cookie))
         self.assertEqual(res_read_att2.status_code, 200)
-        self.assertEqual(res_read_att2.json()["original_equation"], "3x+3=9")
+        self.assertEqual(res_read_att2.json()["original_equation"], "3*x+3=9")
 
     def test_owner_id_parameter_rules(self) -> None:
         s1_id, s1_cookie, s1_csrf = self._create_user("student1@example.com", role="student")
@@ -312,7 +312,7 @@ class ExerciseAuthoringApiTests(unittest.TestCase):
         # Create exercise as admin
         res_ex = self.client.post(
             "/exercises",
-            json={"exercise_key": "owner-test-ex", "equation_text": "5x=10"},
+            json={"exercise_key": "owner-test-ex", "equation_text": "5*x=10"},
             headers=self._auth(a_cookie, a_csrf),
         )
         self.assertEqual(res_ex.status_code, 201)

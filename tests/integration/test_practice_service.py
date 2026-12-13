@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 import psycopg
 
 from server.src.app import create_app
-from server.src.modules.mathematics import CheckResult
+from server.src.modules.mathematics import StackCheck
 from server.src.modules.accounts import SessionEvidence, VerifiedAccount
 from server.src.modules.practice import (
     PracticeConflict,
@@ -137,6 +137,19 @@ class PracticeServiceTests(unittest.TestCase):
         self.session_resolver.add("owner-session", self.owner_id, "owner-csrf")
         self.client = TestClient(create_app(self.database_url, b"test-secret-key-" * 2, self.session_resolver), base_url="http://testserver/api/v1")
         self.addCleanup(self.client.close)
+        self._stack_patch = patch(
+            "server.src.modules.practice.service.check_stack_step",
+            side_effect=lambda _prob, prior, cur: (
+                StackCheck("unsupported", False)
+                if "x^2" in cur.replace(" ", "") or "x*x" in cur.replace(" ", "")
+                else StackCheck("invalid", False)
+                if cur.replace(" ", "") in ("2x+3=10", "x=3", "2x=16", "x=8", "x=5")
+                or (prior and prior[-1].replace(" ", "") in ("2x+3=10", "x=3", "2x=16"))
+                else StackCheck("valid", terminal=cur.replace(" ", "") in ("x=2", "x=4"))
+            ),
+        )
+        self._stack_patch.start()
+        self.addCleanup(self._stack_patch.stop)
 
     def test_create_is_idempotent_and_a_fresh_service_can_resume(self):
         key = "10000000-0000-4000-8000-000000000001"
@@ -393,15 +406,9 @@ class PracticeServiceTests(unittest.TestCase):
 
     def test_failed_current_check_can_be_retried_without_another_step(self):
         attempt = self._create_attempt()
-        failure = CheckResult(
-            status="check_failed",
-            feedback="Checker unavailable.",
-            previous_text="2(x+3)=10",
-            current_text="x=2",
-            reason="internal_error",
-        )
+        failure = StackCheck("check_failed", terminal=False)
         with patch(
-            "server.src.modules.practice.service.check_step", return_value=failure
+            "server.src.modules.practice.service.check_stack_step", return_value=failure
         ):
             failed = self.service.submit_step(
                 self.owner_id,
@@ -452,15 +459,10 @@ class PracticeServiceTests(unittest.TestCase):
 
     def test_storage_rejection_rolls_back_the_entire_enter(self):
         attempt = self._create_attempt()
-        rejected = CheckResult(
-            status="database_reject",
-            feedback="Rejected by storage.",
-            previous_text="2(x+3)=10",
-            current_text="x=2",
-        )
 
         with patch(
-            "server.src.modules.practice.service.check_step", return_value=rejected
+            "server.src.modules.practice.service._run_check",
+            return_value=("database_reject", "Rejected by storage.", False),
         ):
             with self.assertRaises(psycopg.errors.CheckViolation):
                 self.service.submit_step(
@@ -579,9 +581,11 @@ class PracticeServiceTests(unittest.TestCase):
             {
                 "/api/v1/attempts",
                 "/api/v1/attempts/{attempt_id}/steps",
+                "/api/v1/attempts/{attempt_id}/steps/{step_id}/retry-check",
                 "/api/v1/attempts/{attempt_id}/steps/remove-last",
                 "/api/v1/attempts/{attempt_id}",
                 "/api/v1/exercises",
+                "/api/v1/exercises/preview",
                 "/api/v1/exercises/{exercise_id}",
             },
         )

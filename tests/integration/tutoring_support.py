@@ -2,11 +2,13 @@
 
 import os
 from pathlib import Path
+from unittest.mock import patch
 from uuid import uuid4
 
 import psycopg
 from psycopg.conninfo import conninfo_to_dict
 
+from server.src.modules.mathematics import StackCheck
 from server.src.modules.practice import PracticeRepository, PracticeService
 from server.src.modules.tutoring.model import TutoringRequest
 from server.src.modules.tutoring.repository import TutoringRepository
@@ -71,6 +73,25 @@ class TutoringDatabaseFixture:
         self.owner, self.attempt = self.owners[0], self.attempts[0]
         self.provider = FakeTutor([candidate_response()])
         self.service = TutoringService(self.repository, self.provider)
+
+        def _fake_check(problem, prior, cur):
+            c = cur.replace(" ", "")
+            p = problem.replace(" ", "")
+            if "x^2" in c or "x*x" in c:
+                return StackCheck("unsupported", False)
+            if p != "3x=12" and c in ("3x=12", "2x+3=10", "2x=16", "x=8", "x=3", "x=5"):
+                return StackCheck("invalid", False)
+            if prior and prior[-1].replace(" ", "") in ("2x+3=10", "2x=16"):
+                return StackCheck("invalid", False)
+            return StackCheck("valid", terminal=c in ("x=2", "x=4"))
+
+        for target in (
+            patch("server.src.modules.practice.service.check_stack_step", side_effect=_fake_check),
+            patch("server.src.modules.tutoring.policy.check_stack_step", side_effect=_fake_check),
+            patch("server.src.modules.tutoring.policy.validate_stack_equation"),
+        ):
+            target.start()
+            self.addCleanup(target.stop)
 
     def _cleanup(self):
         with psycopg.connect(self.database_url, connect_timeout=5) as connection:
