@@ -251,6 +251,155 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ValidationResponse'
+  /api/v1/accounts:
+    get:
+      tags:
+      - accounts
+      summary: List Accounts
+      operationId: list_accounts_api_v1_accounts_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - SessionCookie: []
+      parameters:
+      - name: role
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - enum:
+            - student
+            - teacher
+            - admin
+            type: string
+          - type: 'null'
+          title: Role
+      - name: q
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 254
+          - type: 'null'
+          title: Q
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+          default: 20
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+  /api/v1/accounts/{account_id}:
+    get:
+      tags:
+      - accounts
+      summary: Get Account
+      operationId: get_account_api_v1_accounts__account_id__get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - SessionCookie: []
+      parameters:
+      - name: account_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 1
+          title: Account Id
+    patch:
+      tags:
+      - accounts
+      summary: Update Account Role
+      operationId: update_account_role_api_v1_accounts__account_id__patch
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchRoleRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - CsrfToken: []
+        SessionCookie: []
+      parameters:
+      - name: account_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 1
+          title: Account Id
+    delete:
+      tags:
+      - accounts
+      summary: Delete Account
+      operationId: delete_account_api_v1_accounts__account_id__delete
+      responses:
+        '204':
+          description: Successful Response
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - CsrfToken: []
+        SessionCookie: []
+      parameters:
+      - name: account_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          maximum: 9223372036854775807
+          minimum: 1
+          title: Account Id
   /api/v1/attempts:
     post:
       tags:
@@ -343,8 +492,25 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MessageResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
       security:
       - SessionCookie: []
+      parameters:
+      - name: owner_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 19
+            pattern: ^[1-9][0-9]*$
+          - type: 'null'
+          title: Owner Id
   /api/v1/attempts/{attempt_id}/steps:
     post:
       tags:
@@ -413,6 +579,69 @@ paths:
           maxLength: 19
           pattern: ^[1-9][0-9]*$
           title: Attempt Id
+  /api/v1/attempts/{attempt_id}/steps/{step_id}/retry-check:
+    post:
+      tags:
+      - practice
+      summary: Retry Check
+      operationId: retry_check_api_v1_attempts__attempt_id__steps__step_id__retry_check_post
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RetryCheckRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttemptResponse'
+        '401':
+          description: Session cookie is missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '403':
+          description: Session is invalid, or a write lacks a valid CSRF token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '503':
+          description: Database is temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - CsrfToken: []
+        SessionCookie: []
+      parameters:
+      - name: attempt_id
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 19
+          pattern: ^[1-9][0-9]*$
+          title: Attempt Id
+      - name: step_id
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 19
+          pattern: ^[1-9][0-9]*$
+          title: Step Id
   /api/v1/attempts/{attempt_id}/steps/remove-last:
     post:
       tags:
@@ -592,6 +821,16 @@ paths:
           maxLength: 19
           pattern: ^[1-9][0-9]*$
           title: Attempt Id
+      - name: owner_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 19
+            pattern: ^[1-9][0-9]*$
+          - type: 'null'
+          title: Owner Id
   /api/v1/exercises:
     get:
       tags:
@@ -628,6 +867,196 @@ paths:
                 $ref: '#/components/schemas/MessageResponse'
       security:
       - SessionCookie: []
+    post:
+      tags:
+      - practice
+      summary: Create Exercise
+      operationId: create_exercise_api_v1_exercises_post
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateExerciseRequest'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server__src__modules__practice__api__ExerciseResponse'
+        '401':
+          description: Session cookie is missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '403':
+          description: Session is invalid, or a write lacks a valid CSRF token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '503':
+          description: Database is temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - CsrfToken: []
+        SessionCookie: []
+  /api/v1/exercises/preview:
+    post:
+      tags:
+      - practice
+      summary: Preview Exercise
+      operationId: preview_exercise_api_v1_exercises_preview_post
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PreviewExerciseRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PreviewExerciseResponse'
+        '401':
+          description: Session cookie is missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '403':
+          description: Session is invalid, or a write lacks a valid CSRF token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '503':
+          description: Database is temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - CsrfToken: []
+        SessionCookie: []
+  /api/v1/exercises/{exercise_id}:
+    patch:
+      tags:
+      - practice
+      summary: Update Exercise
+      operationId: update_exercise_api_v1_exercises__exercise_id__patch
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateExerciseRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/server__src__modules__practice__api__ExerciseResponse'
+        '401':
+          description: Session cookie is missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '403':
+          description: Session is invalid, or a write lacks a valid CSRF token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '503':
+          description: Database is temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - CsrfToken: []
+        SessionCookie: []
+      parameters:
+      - name: exercise_id
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 19
+          pattern: ^[1-9][0-9]*$
+          title: Exercise Id
+    delete:
+      tags:
+      - practice
+      summary: Delete Exercise
+      operationId: delete_exercise_api_v1_exercises__exercise_id__delete
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Session cookie is missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '403':
+          description: Session is invalid, or a write lacks a valid CSRF token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '503':
+          description: Database is temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - CsrfToken: []
+        SessionCookie: []
+      parameters:
+      - name: exercise_id
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 19
+          pattern: ^[1-9][0-9]*$
+          title: Exercise Id
   /api/v1/recommendations:
     get:
       tags:
@@ -1082,6 +1511,24 @@ components:
       - expected_state_version
       - client_request_key
       title: CreateExchangeRequest
+    CreateExerciseRequest:
+      properties:
+        exercise_key:
+          type: string
+          maxLength: 100
+          minLength: 1
+          title: Exercise Key
+        equation_text:
+          type: string
+          maxLength: 1024
+          minLength: 1
+          title: Equation Text
+      additionalProperties: false
+      type: object
+      required:
+      - exercise_key
+      - equation_text
+      title: CreateExerciseRequest
     CredentialsRequest:
       properties:
         email:
@@ -1308,6 +1755,62 @@ components:
       required:
       - detail
       title: MessageResponse
+    PatchRoleRequest:
+      properties:
+        role:
+          type: string
+          enum:
+          - student
+          - teacher
+          title: Role
+      additionalProperties: false
+      type: object
+      required:
+      - role
+      title: PatchRoleRequest
+    PreviewExerciseRequest:
+      properties:
+        equation_text:
+          type: string
+          maxLength: 1024
+          minLength: 1
+          title: Equation Text
+      additionalProperties: false
+      type: object
+      required:
+      - equation_text
+      title: PreviewExerciseRequest
+    PreviewExerciseResponse:
+      properties:
+        status:
+          type: string
+          title: Status
+        reason:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Reason
+        message:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Message
+        params:
+          additionalProperties:
+            anyOf:
+            - type: string
+            - type: integer
+          type: object
+          title: Params
+        solution:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Solution
+      type: object
+      required:
+      - status
+      title: PreviewExerciseResponse
     RecommendationResponse:
       properties:
         exercise:
@@ -1359,6 +1862,18 @@ components:
       - token
       - new_password
       title: ResetRequest
+    RetryCheckRequest:
+      properties:
+        expected_state_version:
+          type: string
+          maxLength: 19
+          pattern: ^(0|[1-9][0-9]*)$
+          title: Expected State Version
+      additionalProperties: false
+      type: object
+      required:
+      - expected_state_version
+      title: RetryCheckRequest
     SessionResponse:
       properties:
         csrf_token:
@@ -1370,6 +1885,10 @@ components:
         email:
           type: string
           title: Email
+        role:
+          type: string
+          title: Role
+          default: student
       type: object
       required:
       - csrf_token
@@ -1479,6 +1998,18 @@ components:
       required:
       - detail
       title: TutoringValidationResponse
+    UpdateExerciseRequest:
+      properties:
+        equation_text:
+          type: string
+          maxLength: 1024
+          minLength: 1
+          title: Equation Text
+      additionalProperties: false
+      type: object
+      required:
+      - equation_text
+      title: UpdateExerciseRequest
     ValidationError:
       properties:
         loc:
@@ -1579,6 +2110,11 @@ components:
         equation_text:
           type: string
           title: Equation Text
+        author_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Author Id
         has_attempt:
           type: boolean
           title: Has Attempt
