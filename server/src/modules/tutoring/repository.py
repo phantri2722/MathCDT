@@ -7,6 +7,7 @@ import psycopg
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
+from server.src.modules.adaptation.repository import load_evidence
 from server.src.modules.practice.model import AttemptState, PracticeAttempt
 from server.src.modules.practice.path import evaluate_path
 from server.src.modules.practice.repository import PracticeTransaction
@@ -27,11 +28,13 @@ class TutoringRepository:
         self.database_url = database_url
 
     @contextmanager
-    def transaction(self) -> Iterator["TutoringTransaction"]:
+    def transaction(self, *, repeatable_read: bool = False) -> Iterator["TutoringTransaction"]:
         with psycopg.connect(
             self.database_url, connect_timeout=5, row_factory=dict_row
         ) as connection:
             with connection.cursor() as cursor:
+                if repeatable_read:
+                    cursor.execute("set transaction isolation level repeatable read")
                 yield TutoringTransaction(cursor)
 
 
@@ -46,6 +49,9 @@ class TutoringTransaction:
     def __init__(self, cursor):
         self.cursor = cursor
         self.practice = PracticeTransaction(cursor)
+
+    def load_adaptation_evidence(self, owner_id: int):
+        return load_evidence(self.cursor, owner_id)
 
     def _owned_attempt(
         self, owner_id: int, attempt_id: int, *, for_update: bool = False

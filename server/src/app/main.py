@@ -5,6 +5,7 @@ from fastapi.responses import JSONResponse
 import psycopg
 
 from server.src.api_contract import describe_session_security
+from server.src.modules.adaptation.repository import AdaptationRepository
 from server.src.modules.accounts import (
     AccountConflict,
     AccountNotFound,
@@ -45,20 +46,29 @@ def create_app(
     base_url: str = "http://127.0.0.1:8000",
     *,
     tutor_provider: GeminiTutor | None = None,
+    adaptation_recommendations: str = "baseline",
+    adaptation_tutoring: str = "off",
 ) -> FastAPI:
+    if adaptation_tutoring not in ("off", "on"):
+        raise ValueError("Invalid tutoring adaptation configuration")
     app = FastAPI(title="MathCDT API", version="1.0.0")
     accounts = AccountService(database_url, secret_key, base_url)
     resolver = session_resolver or SignedSessionResolver(accounts)
     service = PracticeService(PracticeRepository(database_url))
+    adaptation = AdaptationRepository(database_url)
     provider = tutor_provider if tutor_provider is not None else GeminiTutor(load_system_instruction())
-    tutor_service = TutoringService(TutoringRepository(database_url), provider)
+    tutor_service = TutoringService(
+        TutoringRepository(database_url), provider, adaptation_enabled=adaptation_tutoring == "on",
+    )
     for error_type in (TutoringAccessDenied, TutoringNotFound, TutoringConflict, TutoringContextTooLarge, TutoringFailure):
         app.add_exception_handler(error_type, tutoring_exception_handler)
     for router in (
         build_accounts_router(accounts, resolver),
         build_account_management_router(accounts, resolver),
         build_practice_router(service, resolver),
-        build_recommendation_router(RecommendationService(service), resolver),
+        build_recommendation_router(
+            RecommendationService(service, adaptation, mode=adaptation_recommendations), resolver,
+        ),
         build_tutoring_router(tutor_service, resolver),
     ):
         app.include_router(router, prefix=API_V1_PREFIX)

@@ -133,21 +133,51 @@ class PracticeTransaction:
         feedback: str,
         *,
         is_terminal: bool = False,
-    ) -> None:
+        recorded_state_version: int | None = None,
+    ) -> int:
         self.cursor.execute(
             """
             insert into practice_checks (
-                attempt_id, step_id, predecessor_step_id, outcome, feedback, is_terminal
-            ) values (%s, %s, %s, %s, %s, %s)
+                attempt_id, step_id, predecessor_step_id, outcome, feedback,
+                is_terminal, checked_at, recorded_state_version
+            ) values (%s, %s, %s, %s, %s, %s, clock_timestamp(), %s)
+            returning id
             """,
-            (attempt_id, step_id, predecessor_step_id, outcome, feedback, is_terminal),
+            (attempt_id, step_id, predecessor_step_id, outcome, feedback, is_terminal,
+             recorded_state_version),
+        )
+        return self.cursor.fetchone()["id"]
+
+    def add_error_observation(
+        self, check_id: int, exercise_id: int, skill_key: str, pattern_key: str,
+        revision_number: int,
+    ) -> None:
+        self.cursor.execute(
+            """
+            insert into error_observations (check_id, error_pattern_id)
+            select %s, p.id
+            from exercise_skills tag
+            join skills s on s.id = tag.skill_id
+            join error_patterns p on p.skill_id = s.id
+            where tag.exercise_id = %s and s.skill_key = %s
+              and p.pattern_key = %s and p.revision_number = %s
+              and s.retired_at is null and p.retired_at is null
+              and not exists (
+                  select 1 from error_patterns newer
+                  where newer.pattern_key = p.pattern_key
+                    and newer.revision_number > p.revision_number
+                    and newer.retired_at is null
+              )
+            on conflict (check_id) do nothing
+            """,
+            (check_id, exercise_id, skill_key, pattern_key, revision_number),
         )
 
     def update_attempt(self, attempt_id: int, completed: bool) -> tuple[int, bool]:
         self.cursor.execute(
             """
             update practice_attempts
-            set completed = %s, state_version = state_version + 1, updated_at = now()
+            set completed = %s, state_version = state_version + 1, updated_at = clock_timestamp()
             where id = %s
             returning state_version, completed
             """,
@@ -275,8 +305,16 @@ class PracticeTransaction:
         equation_text: str,
     ) -> None:
         self.cursor.execute(
-            "update exercises set equation_text = %s where id = %s",
-            (equation_text, exercise_id),
+            """
+            with changed as (
+                update exercises set equation_text = %s, difficulty_rank = null
+                where id = %s and equation_text is distinct from %s
+                returning id
+            )
+            delete from exercise_skills tags using changed
+            where tags.exercise_id = changed.id
+            """,
+            (equation_text, exercise_id, equation_text),
         )
 
     def retire_exercise(self, exercise_id: int) -> None:

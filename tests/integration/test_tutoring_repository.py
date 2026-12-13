@@ -14,6 +14,7 @@ import psycopg
 from psycopg.conninfo import conninfo_to_dict
 
 from server.src.modules.practice import PracticeRepository, PracticeService
+from server.src.modules.mathematics import StackCheck
 from server.src.modules.tutoring.model import (
     TutoringConflict,
     TutoringNotFound,
@@ -21,6 +22,7 @@ from server.src.modules.tutoring.model import (
 )
 from server.src.modules.tutoring.repository import TutoringRepository
 from server.src.modules.tutoring.context import build_context
+from tests.integration.tutoring_support import ensure_test_schema
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -45,19 +47,7 @@ class TutoringRepositoryTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.database_url = _test_database_url()
-        with psycopg.connect(cls.database_url, connect_timeout=5, autocommit=True) as connection:
-            if connection.execute("select current_database()").fetchone()[0] != "mathcdt_test":
-                raise RuntimeError("Refusing to migrate any database except mathcdt_test")
-            # Existing practice suites deliberately restore migration 001 only.
-            # Add missing migrations, without resetting or deleting other test data.
-            for table, filename in [
-                ("practice_attempts", "001_create_practice_schema.sql"),
-                ("tutoring_exchanges", "002_create_tutoring_exchanges.sql"),
-            ]:
-                if connection.execute("select to_regclass(%s)", (f"public.{table}",)).fetchone()[0] is None:
-                    connection.execute((ROOT / "server/migrations" / filename).read_text(encoding="utf-8"))
-            if connection.execute("select 1 from information_schema.columns where table_schema='public' and table_name='accounts' and column_name='email'").fetchone() is None:
-                connection.execute((ROOT / "server/migrations/002_add_account_credentials.sql").read_text(encoding="utf-8"))
+        ensure_test_schema(cls.database_url)
 
     def setUp(self):
         self.repository = TutoringRepository(self.database_url)
@@ -136,9 +126,11 @@ class TutoringRepositoryTests(unittest.TestCase):
             return transaction.finish_exchange(self.owner, self.attempt, exchange_id, **values)
 
     def _submit(self, equation="2x+6=10", position=1, version=0):
-        return self.practice.submit_step(
-            self.owner, self.attempt, position, equation, uuid4(), version,
-        )
+        verdict = StackCheck("invalid") if equation == "2x=16" else StackCheck("valid", equation == "x=2")
+        with patch("server.src.modules.practice.service.check_stack_step", return_value=verdict):
+            return self.practice.submit_step(
+                self.owner, self.attempt, position, equation, uuid4(), version,
+            )
 
     def test_round_trip_publication_and_owned_practice_state(self):
         request = self._request(question="  Why?  ", reasoning="  I subtracted six.  ")

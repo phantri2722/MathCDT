@@ -8,7 +8,7 @@ from pathlib import Path
 from server.src.app.main import create_app
 
 
-def _setting(name: str) -> str:
+def _setting(name: str, default: str | None = None) -> str:
     if name in os.environ:
         return os.environ[name]
     env_path = Path(__file__).resolve().parents[3] / ".env"
@@ -17,6 +17,8 @@ def _setting(name: str) -> str:
             key, sep, val = line.partition("=")
             if sep and key.strip() == name:
                 return val.strip()
+    if default is not None:
+        return default
     raise RuntimeError(f"{name} is required")
 
 
@@ -35,4 +37,6 @@ app = create_app(
     _setting("DATABASE_URL"),
     _setting("SECRET_KEY").encode(),
     base_url=os.environ.get("MATHCDT_BASE_URL", "http://127.0.0.1:8000"),
+    adaptation_recommendations=_setting("ADAPTATION_RECOMMENDATIONS", "baseline"),
+    adaptation_tutoring=_setting("ADAPTATION_TUTORING", "off"),
 )
