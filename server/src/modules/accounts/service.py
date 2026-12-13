@@ -28,6 +28,14 @@ class AccountValidationError(Exception):
     """Raised when an account input fails syntactic or length validation."""
 
 
+class AccountNotFound(Exception):
+    """Raised when an account is not found."""
+
+
+class AccountConflict(Exception):
+    """Raised when an account operation conflicts with account state or business rules."""
+
+
 class InvalidCredentials(Exception):
     """Raised when authentication fails due to invalid email or password."""
 
@@ -38,6 +46,14 @@ class UnverifiedAccount(Exception):
 
 class InvalidLink(Exception):
     """Raised when a verification or password reset token is malformed, expired, or invalid."""
+
+
+def _escape_like(text: str) -> str:
+    return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+def _account(row: dict[str, Any]) -> dict[str, Any]:
+    return {**row, "id": str(row["id"])}
 
 
 def _now() -> int:
@@ -208,7 +224,7 @@ class AccountService:
 
     def resolve_session(
         self, cookie: str, csrf_token: str | None, method: str
-    ) -> int | None:
+    ) -> VerifiedAccount | None:
         if not isinstance(cookie, str):
             return None
         match = re.fullmatch(
@@ -239,7 +255,7 @@ class AccountService:
         with self._connect() as conn:
             with conn.cursor() as cur:
                 cur.execute(
-                    "select session_epoch, verified_at from accounts where id = %s",
+                    "select session_epoch, verified_at, role from accounts where id = %s",
                     (account_id,),
                 )
                 row = cur.fetchone()
@@ -249,7 +265,7 @@ class AccountService:
                     or row["verified_at"] is None
                 ):
                     return None
-                return account_id
+                return VerifiedAccount(account_id, row["role"])
 
     def account_email(self, account_id: int) -> str:
         with self._connect() as conn:
@@ -348,6 +364,97 @@ class AccountService:
             "Mật khẩu tài khoản của bạn vừa được đặt lại. Nếu không phải bạn, hãy đặt lại mật khẩu ngay.",
         )
 
+    def list_accounts(
+        self,
+        role: str | None = None,
+        q: str | None = None,
+        limit: int = 20,
+        offset: int = 0,
+    ) -> tuple[list[dict[str, Any]], int]:
+        clauses = []
+        params: list[Any] = []
+        if role is not None:
+            clauses.append("role = %s")
+            params.append(role)
+        if q is not None and q != "":
+            clauses.append("email ilike %s escape '\\'")
+            params.append(f"%{_escape_like(q)}%")
+
+        where_sql = f"where {' and '.join(clauses)}" if clauses else ""
+
+        with self._connect() as conn:
+            with conn.cursor() as cur:
+                count_query = f"select count(*) from accounts {where_sql}"
+                cur.execute(count_query, params)
+                total = cur.fetchone()["count"]
+
+                data_query = (
+                    f"select id, email, role, (verified_at is not null) as verified, created_at "
+                    f"from accounts {where_sql} "
+                    f"order by id "
+                    f"limit %s offset %s"
+                )
+                cur.execute(data_query, (*params, limit, offset))
+                rows = cur.fetchall()
+                items = [_account(r) for r in rows]
+                return items, total
+
+    def get_account(self, account_id: int) -> dict[str, Any]:
+        with self._connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "select id, email, role, (verified_at is not null) as verified, created_at "
+                    "from accounts where id = %s",
+                    (account_id,),
+                )
+                row = cur.fetchone()
+                if row is None:
+                    raise AccountNotFound("Account not found")
+                return _account(row)
+
+    def set_role(self, account_id: int, role: str) -> dict[str, Any]:
+        with self._connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "select id, email, role, (verified_at is not null) as verified, created_at "
+                    "from accounts where id = %s for update",
+                    (account_id,),
+                )
+                row = cur.fetchone()
+                if row is None:
+                    raise AccountNotFound("Account not found")
+                if row["role"] == "admin":
+                    raise AccountConflict("Cannot change role of admin account")
+                if row["role"] == role:
+                    return _account(row)
+                cur.execute(
+                    """
+                    update accounts
+                    set role = %s, session_epoch = session_epoch + 1
+                    where id = %s
+                    returning id, email, role, (verified_at is not null) as verified, created_at
+                    """,
+                    (role, account_id),
+                )
+                updated = cur.fetchone()
+                return _account(updated)
+
+    def delete_account(self, actor_id: int, account_id: int) -> None:
+        if actor_id == account_id:
+            raise AccountConflict("Cannot delete own account")
+        with self._connect() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "select id, role from accounts where id = %s for update",
+                    (account_id,),
+                )
+                row = cur.fetchone()
+                if row is None:
+                    raise AccountNotFound("Account not found")
+                if row["role"] == "admin":
+                    raise AccountConflict("Cannot delete admin account")
+                cur.execute("delete from accounts where id = %s", (account_id,))
+
 
 class SignedSessionResolver:
     """VerifiedSessionResolver backed by AccountService signed cookies."""
@@ -356,7 +463,6 @@ class SignedSessionResolver:
         self.service = service
 
     def resolve(self, evidence: SessionEvidence) -> VerifiedAccount | None:
-        account_id = self.service.resolve_session(
+        return self.service.resolve_session(
             evidence.session_token, evidence.csrf_token, evidence.method
         )
-        return VerifiedAccount(account_id) if account_id else None

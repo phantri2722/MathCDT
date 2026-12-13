@@ -2,7 +2,12 @@
 
 from pydantic import ValidationError
 
-from server.src.modules.mathematics import check_step, is_terminal_answer
+from server.src.modules.mathematics import (
+    StackConfigurationError,
+    StackTechnicalError,
+    check_stack_step,
+    validate_stack_equation,
+)
 
 from .model import CandidateResponse, TutoringContext
 
@@ -47,10 +52,12 @@ def validate_candidate(candidate: object, context: TutoringContext) -> Candidate
     if request.presentation == "example":
         if sequence.target != "example" or not sequence.equations:
             raise TutoringCandidateRejected("example requires a separate worked sequence")
-        # 'invalid' means both equations are supported but have different
-        # solution sets. Unsupported/failed comparisons establish no difference.
-        if check_step(context.original_equation, sequence.root).status != "invalid":
-            raise TutoringCandidateRejected("example must have a different supported solution set")
+        try:
+            validate_stack_equation(sequence.root)
+            if check_stack_step(context.original_equation, [], sequence.root).status != "invalid":
+                raise TutoringCandidateRejected("example must have a different supported solution set")
+        except (StackConfigurationError, StackTechnicalError):
+            raise TutoringCandidateRejected("example could not be verified") from None
     else:
         if sequence.target != "current":
             raise TutoringCandidateRejected("current work requires a current sequence")
@@ -64,15 +71,19 @@ def validate_candidate(candidate: object, context: TutoringContext) -> Candidate
             if sequence.root != context.original_equation:
                 raise TutoringCandidateRejected("full solution must start at the original equation")
 
-    # Also check roots of zero-transformation terminal solutions. No private
-    # parser calls or duplicate algebra: reuse the checker's supported domain.
-    if check_step(sequence.root, sequence.root).status != "valid":
-        raise TutoringCandidateRejected("worked root is unsupported or could not be checked")
-    previous = sequence.root
-    for equation in sequence.equations:
-        if check_step(previous, equation).status != "valid":
-            raise TutoringCandidateRejected("worked transition is not verified valid")
-        previous = equation
-    if request.help_level == "full_solution" and not is_terminal_answer(previous):
+    try:
+        validate_stack_equation(sequence.root)
+        if sequence.equations:
+            result = check_stack_step(
+                sequence.root, sequence.equations[:-1], sequence.equations[-1]
+            )
+        else:
+            result = check_stack_step(sequence.root, [], sequence.root)
+    except (StackConfigurationError, StackTechnicalError):
+        raise TutoringCandidateRejected("worked root is unsupported or could not be checked") from None
+
+    if result.status != "valid":
+        raise TutoringCandidateRejected("worked transition is not verified valid")
+    if request.help_level == "full_solution" and not result.terminal:
         raise TutoringCandidateRejected("full solution is not terminal")
     return response

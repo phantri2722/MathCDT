@@ -1,4 +1,7 @@
 import unittest
+from dataclasses import replace
+from pathlib import Path
+import re
 from unittest.mock import Mock
 
 from server.src.modules.practice.model import Exercise
@@ -64,6 +67,23 @@ class RecommendationServiceTests(unittest.TestCase):
         self.assertEqual(
             (attempted.exercise, attempted.reason_code), (None, "all_attempted")
         )
+
+    def test_expanded_seed_bank_recommends_every_unattempted_exercise(self):
+        seed = Path(__file__).resolve().parents[5] / "server/seeds/dev_exercises.sql"
+        rows = re.findall(r"\('([^']+)',\s*'([^']+)'", seed.read_text())
+        bank = [Exercise(index, key, equation, False, False) for index, (key, equation) in enumerate(rows, start=1)]
+        self.assertEqual(len(bank), 45)
+        original_order = ["linear-two-step", "linear-distribute", "linear-both-sides", "linear-fraction"]
+        expected_order = original_order + [item.exercise_key for item in bank if item.exercise_key not in original_order]
+        for index, key in enumerate(expected_order):
+            with self.subTest(exercise=key):
+                result = self.recommend(bank)
+                self.assertEqual(result.exercise.exercise_key, key)
+                self.assertEqual(result.reason_code, "not_attempted" if index < 4 else "fallback_not_attempted")
+                bank = [replace(item, has_attempt=True, completed=index % 2 == 0) if item.id == result.exercise.id else item for item in bank]
+        result = self.recommend(bank)
+        self.assertIsNone(result.exercise)
+        self.assertEqual(result.reason_code, "all_attempted")
 
     def test_storage_error_propagates(self):
         practice = Mock()

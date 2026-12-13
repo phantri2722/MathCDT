@@ -33,5 +33,40 @@ services:
       timeout: 5s
       retries: 15
 
+  maxima:
+    profiles: ["stack"]
+    image: mathinstitut/goemaxima:2026062900-latest
+    platform: linux/amd64
+    restart: unless-stopped
+    tmpfs: ["/tmp"]
+    cap_add: [SETGID, SETUID]
+    cap_drop: [ALL]
+    read_only: true
+    environment:
+      GOEMAXIMA_QUEUE_LEN: ${GOEMAXIMA_QUEUE_LEN:-32}
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/goemaxima?health=1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  stack:
+    profiles: ["stack"]
+    image: stackmaths/stackapi:2026062900-latest
+    platform: linux/amd64
+    restart: unless-stopped
+    depends_on:
+      maxima:
+        condition: service_healthy
+    ports:
+      - "${STACK_BIND:-127.0.0.1}:${STACK_PORT:-3080}:80"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost/sample.php"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
 volumes:
   postgres_dev_data:

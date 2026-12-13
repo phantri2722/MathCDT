@@ -2,13 +2,12 @@
 
 from typing import Iterable
 
-from server.src.modules.mathematics import is_terminal_answer
-
 from .model import PathCheck, PathEvaluation, StepRevision
 
 
 def evaluate_path(
-    steps: Iterable[StepRevision], checks: Iterable[PathCheck]
+    steps: Iterable[StepRevision],
+    checks: Iterable[PathCheck],
 ) -> PathEvaluation:
     """Select current revisions/checks and determine mathematical completion."""
     current_by_position: dict[int, StepRevision] = {}
@@ -43,10 +42,12 @@ def evaluate_path(
         current_checks.append(latest_by_pair.get((predecessor_id, step.id)))
         predecessor_id = step.id
 
+    last_check = current_checks[-1] if current_checks else None
+    is_terminal = bool(last_check is not None and last_check.is_terminal)
     completed = (
         bool(current_steps)
         and contiguous
         and all(check is not None and check.outcome == "valid" for check in current_checks)
-        and is_terminal_answer(current_steps[-1].equation_text)
+        and is_terminal
     )
     return PathEvaluation(current_steps, tuple(current_checks), completed)

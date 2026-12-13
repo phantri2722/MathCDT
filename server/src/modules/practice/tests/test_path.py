@@ -15,7 +15,7 @@ class PathEvaluationTests(unittest.TestCase):
         checks = [
             PathCheck(1, 1, None, "valid"),
             PathCheck(2, 2, 1, "valid"),
-            PathCheck(3, 3, 2, "valid"),
+            PathCheck(3, 3, 2, "valid", is_terminal=True),
         ]
 
         result = evaluate_path(steps, checks)
@@ -55,8 +55,8 @@ class PathEvaluationTests(unittest.TestCase):
         checks = [
             PathCheck(1, 10, None, "invalid"),
             PathCheck(2, 11, None, "valid"),
-            PathCheck(3, 20, 10, "valid"),
-            PathCheck(4, 20, 11, "valid"),
+            PathCheck(3, 20, 10, "valid", is_terminal=True),
+            PathCheck(4, 20, 11, "valid", is_terminal=True),
         ]
 
         result = evaluate_path(steps, checks)
@@ -84,7 +84,7 @@ class PathEvaluationTests(unittest.TestCase):
         steps = [StepRevision(1, 1, 1, "x = 2")]
         checks = [
             PathCheck(1, 1, None, "check_failed"),
-            PathCheck(2, 1, None, "valid"),
+            PathCheck(2, 1, None, "valid", is_terminal=True),
         ]
 
         result = evaluate_path(steps, checks)
@@ -111,7 +111,7 @@ class PathEvaluationTests(unittest.TestCase):
         checks = [
             PathCheck(1, 1, None, "valid"),
             PathCheck(2, 2, 1, "valid"),
-            PathCheck(3, 3, 2, "valid"),
+            PathCheck(3, 3, 2, "valid", is_terminal=True),
         ]
 
         result = evaluate_path(steps, checks)

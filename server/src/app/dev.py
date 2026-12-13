@@ -1,5 +1,6 @@
 """Local server entrypoint: uv run uvicorn server.src.app.dev:app."""
 
+from contextlib import suppress
 import logging
 import os
 from pathlib import Path
@@ -21,6 +22,15 @@ def _setting(name: str) -> str:
 
 logging.basicConfig(level=logging.INFO)
 
+# Optional: without a key, tutoring answers 503 and everything else still works.
+with suppress(RuntimeError):
+    os.environ["GEMINI_API_KEY"] = _setting("GEMINI_API_KEY")
+
+# Optional: without STACK_API_URL, stack_v1 checks report check_failed.
+with suppress(RuntimeError):
+    os.environ["STACK_API_URL"] = _setting("STACK_API_URL")
+with suppress(RuntimeError):
+    os.environ["STACK_MAX_CONCURRENCY"] = _setting("STACK_MAX_CONCURRENCY")
 app = create_app(
     _setting("DATABASE_URL"),
     _setting("SECRET_KEY").encode(),

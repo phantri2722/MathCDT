@@ -7,7 +7,7 @@ from uuid import UUID
 import psycopg
 from psycopg.rows import dict_row
 
-from .model import PathCheck, PracticeAttempt, StepRevision, Exercise
+from .model import Exercise, PathCheck, PracticeAttempt, StepRevision
 
 
 class PracticeRepository:
@@ -131,14 +131,16 @@ class PracticeTransaction:
         predecessor_step_id: int | None,
         outcome: str,
         feedback: str,
+        *,
+        is_terminal: bool = False,
     ) -> None:
         self.cursor.execute(
             """
             insert into practice_checks (
-                attempt_id, step_id, predecessor_step_id, outcome, feedback
-            ) values (%s, %s, %s, %s, %s)
+                attempt_id, step_id, predecessor_step_id, outcome, feedback, is_terminal
+            ) values (%s, %s, %s, %s, %s, %s)
             """,
-            (attempt_id, step_id, predecessor_step_id, outcome, feedback),
+            (attempt_id, step_id, predecessor_step_id, outcome, feedback, is_terminal),
         )
 
     def update_attempt(self, attempt_id: int, completed: bool) -> tuple[int, bool]:
@@ -178,7 +180,7 @@ class PracticeTransaction:
     def load_checks(self, attempt_id: int) -> tuple[PathCheck, ...]:
         self.cursor.execute(
             """
-            select id, step_id, predecessor_step_id, outcome, feedback
+            select id, step_id, predecessor_step_id, outcome, feedback, is_terminal
             from practice_checks
             where attempt_id = %s
             order by id
@@ -192,6 +194,7 @@ class PracticeTransaction:
                 row["predecessor_step_id"],
                 row["outcome"],
                 row["feedback"],
+                is_terminal=row["is_terminal"],
             )
             for row in self.cursor.fetchall()
         )
@@ -199,7 +202,7 @@ class PracticeTransaction:
     def list_exercises(self, owner_id: int) -> tuple[Exercise, ...]:
         self.cursor.execute(
             """
-            select e.id, e.exercise_key, e.equation_text,
+            select e.id, e.exercise_key, e.equation_text, e.author_id,
                 exists (
                     select 1
                     from practice_attempts a
@@ -221,6 +224,66 @@ class PracticeTransaction:
             (owner_id, owner_id),
         )
         return tuple(Exercise(**row) for row in self.cursor.fetchall())
+
+    def create_exercise(
+        self,
+        exercise_key: str,
+        equation_text: str,
+        author_id: int,
+    ) -> Exercise:
+        self.cursor.execute(
+            """
+            insert into exercises (exercise_key, equation_text, reviewed_at, author_id)
+            values (%s, %s, now(), %s)
+            returning id, exercise_key, equation_text, author_id
+            """,
+            (exercise_key, equation_text, author_id),
+        )
+        row = self.cursor.fetchone()
+        return Exercise(
+            id=row["id"],
+            exercise_key=row["exercise_key"],
+            equation_text=row["equation_text"],
+            has_attempt=False,
+            completed=False,
+            author_id=row["author_id"],
+        )
+
+    def get_exercise_for_update(self, exercise_id: int) -> dict | None:
+        self.cursor.execute(
+            """
+            select id, exercise_key, equation_text, author_id, reviewed_at, retired_at
+            from exercises
+            where id = %s
+            for update
+            """,
+            (exercise_id,),
+        )
+        return self.cursor.fetchone()
+
+    def has_any_attempts(self, exercise_id: int) -> bool:
+        self.cursor.execute(
+            "select exists(select 1 from practice_attempts where exercise_id = %s)",
+            (exercise_id,),
+        )
+        row = self.cursor.fetchone()
+        return bool(row["exists"]) if row else False
+
+    def update_exercise_equation(
+        self,
+        exercise_id: int,
+        equation_text: str,
+    ) -> None:
+        self.cursor.execute(
+            "update exercises set equation_text = %s where id = %s",
+            (equation_text, exercise_id),
+        )
+
+    def retire_exercise(self, exercise_id: int) -> None:
+        self.cursor.execute(
+            "update exercises set retired_at = now() where id = %s",
+            (exercise_id,),
+        )
 
     def list_attempts(self, owner_id: int) -> tuple[PracticeAttempt, ...]:
         self.cursor.execute(

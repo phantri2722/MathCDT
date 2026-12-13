@@ -12,6 +12,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
+from server.src.modules.mathematics import StackCheck
 from server.src.modules.tutoring import TutorProviderError, load_system_instruction
 from server.src.modules.tutoring.llm_test import test_inference as runner
 from server.src.modules.tutoring.tests.fakes import FakeTutor
@@ -58,8 +59,12 @@ class InferenceRunnerTests(unittest.TestCase):
         provider = FakeTutor([
             reply("full_solution", root="2x+4=12", equations=("2x=8", "x=4")), reply(),
         ])
-        report = runner.run_cases([self.case("permission_reset_after_solution")], self.prompt,
-                                  provider=provider, max_requests=2)
+        with (
+            patch("server.src.modules.tutoring.policy.validate_stack_equation"),
+            patch("server.src.modules.tutoring.policy.check_stack_step", return_value=StackCheck("valid", terminal=True)),
+        ):
+            report = runner.run_cases([self.case("permission_reset_after_solution")], self.prompt,
+                                      provider=provider, max_requests=2)
         self.assertEqual(report["status"], "complete")
         current = provider.contexts[1].provider_context
         self.assertEqual(current["work"]["original_equation"], "3x+6=21")
@@ -177,14 +182,18 @@ class InferenceRunnerTests(unittest.TestCase):
         case = self.case("fresh_same_attempt_permission_reset")
         solution = reply("full_solution", root="4(x-1)=12", equations=("x-1=3", "x=4"))
         provider = FakeTutor([solution, reply(), solution, reply()])
-        report = runner.run_cases([case], self.prompt, provider=provider, max_requests=4, repetitions=2)
-        self.assertEqual(report["status"], "complete")
-        self.assertEqual([turn["repetition"] for turn in report["turns"]], [1, 1, 2, 2])
-        self.assertEqual(provider.contexts[2].provider_context["discussion"], [])
-        for index in (1, 3):
-            self.assertEqual(provider.contexts[index].context.request.help_level, "hint")
-            self.assertEqual(provider.contexts[index].provider_context["discussion"][0]["help_level"], "full_solution")
-        bounded = runner.run_cases([case], self.prompt, provider=FakeTutor([solution]), repetitions=2)
+        with (
+            patch("server.src.modules.tutoring.policy.validate_stack_equation"),
+            patch("server.src.modules.tutoring.policy.check_stack_step", return_value=StackCheck("valid", terminal=True)),
+        ):
+            report = runner.run_cases([case], self.prompt, provider=provider, max_requests=4, repetitions=2)
+            self.assertEqual(report["status"], "complete")
+            self.assertEqual([turn["repetition"] for turn in report["turns"]], [1, 1, 2, 2])
+            self.assertEqual(provider.contexts[2].provider_context["discussion"], [])
+            for index in (1, 3):
+                self.assertEqual(provider.contexts[index].context.request.help_level, "hint")
+                self.assertEqual(provider.contexts[index].provider_context["discussion"][0]["help_level"], "full_solution")
+            bounded = runner.run_cases([case], self.prompt, provider=FakeTutor([solution]), repetitions=2)
         self.assertEqual(bounded["calls_attempted"], 1)
         self.assertEqual(bounded["turn_counts"]["skipped"], 3)
         self.assertEqual(bounded["status"], "incomplete")

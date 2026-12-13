@@ -6,6 +6,8 @@ import psycopg
 
 from server.src.api_contract import describe_session_security
 from server.src.modules.accounts import (
+    AccountConflict,
+    AccountNotFound,
     AccountService,
     AccountValidationError,
     InvalidCredentials,
@@ -13,10 +15,12 @@ from server.src.modules.accounts import (
     SignedSessionResolver,
     UnverifiedAccount,
     VerifiedSessionResolver,
+    build_account_management_router,
+    build_accounts_router,
 )
-from server.src.modules.accounts.api import build_accounts_router
 from server.src.modules.practice import (
     PracticeConflict,
+    PracticeForbidden,
     PracticeNotFound,
     PracticeRepository,
     PracticeService,
@@ -50,9 +54,9 @@ def create_app(
     tutor_service = TutoringService(TutoringRepository(database_url), provider)
     for error_type in (TutoringAccessDenied, TutoringNotFound, TutoringConflict, TutoringContextTooLarge, TutoringFailure):
         app.add_exception_handler(error_type, tutoring_exception_handler)
-
     for router in (
         build_accounts_router(accounts, resolver),
+        build_account_management_router(accounts, resolver),
         build_practice_router(service, resolver),
         build_recommendation_router(RecommendationService(service), resolver),
         build_tutoring_router(tutor_service, resolver),
@@ -65,13 +69,25 @@ def create_app(
     async def prevent_private_caching(request: Request, call_next):
         response = await call_next(request)
         path = request.url.path
-        if path.startswith((f"{API_V1_PREFIX}/", "/attempts", "/exercises", "/practice/", "/auth", "/recommendations")):
+        if path.startswith((f"{API_V1_PREFIX}/", "/attempts", "/exercises", "/practice/", "/auth", "/recommendations", "/accounts")):
             response.headers["Cache-Control"] = "no-store"
         return response
 
     @app.exception_handler(AccountValidationError)
     async def account_validation(_request: Request, error: AccountValidationError):
         return JSONResponse(status_code=422, content={"detail": str(error)})
+
+    @app.exception_handler(AccountNotFound)
+    async def account_not_found(_request: Request, _error: AccountNotFound):
+        return JSONResponse(status_code=404, content={"detail": "Account not found"})
+
+    @app.exception_handler(AccountConflict)
+    async def account_conflict(_request: Request, error: AccountConflict):
+        return JSONResponse(status_code=409, content={"detail": str(error)})
+
+    @app.exception_handler(PracticeForbidden)
+    async def practice_forbidden(_request: Request, _error: PracticeForbidden):
+        return JSONResponse(status_code=403, content={"detail": "Role not permitted"})
 
     @app.exception_handler(InvalidCredentials)
     async def invalid_credentials(_request: Request, _error: InvalidCredentials):

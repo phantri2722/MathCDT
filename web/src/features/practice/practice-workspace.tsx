@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import {
   ArrowRight, BookOpen, CheckCircle2, ChevronRight, CircleHelp, Clock3,
   CornerDownLeft, History, Info, LoaderCircle, MessageCircle, Pencil,
@@ -10,11 +10,10 @@ import {
 import { Button, Tag } from "@/shared/ui/primitives";
 import { Modal } from "@/shared/ui/dialog";
 import { displayMathVariables } from "@/shared/math/format";
+import { MathStepInput, MaximaMath } from "@/shared/math/math-step-input";
 import { ApiError } from "@/shared/api/client";
 import { useLearning } from "@/shared/learning";
 import type { HelpLevel, Presentation, StepStatus, TutorExchange, TutorRequestInput } from "@/shared/learning/types";
-import { EquationEditor, type EquationEditorHandle } from "@/features/math-symbol/equation-editor";
-import { readEquationText } from "@/features/math-symbol/submission";
 import "./practice-workspace.css";
 
 type RequestIssue = { message: string; status?: number; code?: string };
@@ -34,11 +33,6 @@ const presentations: { value: Presentation; title: string }[] = [
 const statusLabels: Record<StepStatus, string> = {
   valid: "Hợp lệ", invalid: "Chưa tương đương", unsupported: "Chưa hỗ trợ",
   check_failed: "Chưa kiểm tra được", pending: "Đang kiểm tra", outdated: "Chưa có kết quả hiện tại",
-};
-const equationErrors = {
-  empty: "Hãy nhập phương trình trước khi gửi.",
-  incomplete: "Hãy điền đầy đủ các phần của phương trình trước khi gửi.",
-  tooLong: "Hãy rút gọn phương trình còn tối đa 1.024 ký tự trước khi gửi.",
 };
 const exchangeLabels = {
   pending: "Yêu cầu đã được lưu, đang chờ phản hồi.",
@@ -65,7 +59,7 @@ function FeedbackIcon({ status, size = 14 }: { status: StepStatus; size?: number
 
 export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
   const {
-    exercises, ready: learningReady, getAttempt, loadAttempt, submitStep, removeLastStep, tutorHistories,
+    exercises, ready: learningReady, getAttempt, loadAttempt, submitStep, retryCheck, removeLastStep, tutorHistories,
     loadTutorHistory, askTutor, refreshExchange,
   } = useLearning();
   const attempt = getAttempt(attemptId);
@@ -79,7 +73,6 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
   const [draft, setDraft] = useState("");
   const [editingPosition, setEditingPosition] = useState<number | null>(null);
   const [editingDraft, setEditingDraft] = useState("");
-  const [equationIssue, setEquationIssue] = useState<string | null>(null);
   const [pendingPosition, setPendingPosition] = useState<number | null>(null);
   const [removing, setRemoving] = useState(false);
   const [submitIssue, setSubmitIssue] = useState<RequestIssue | null>(null);
@@ -99,8 +92,8 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
   const generation = useRef(0);
   const submitBusy = useRef(false);
   const tutorBusy = useRef(false);
-  const draftInput = useRef<EquationEditorHandle>(null);
-  const editInput = useRef<EquationEditorHandle>(null);
+  const draftInput = useRef<HTMLTextAreaElement>(null);
+  const editInput = useRef<HTMLTextAreaElement>(null);
   const questionInput = useRef<HTMLTextAreaElement>(null);
   const chatLog = useRef<HTMLDivElement>(null);
 
@@ -126,7 +119,7 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
     const requestGeneration = ++generation.current;
     setLoading(true); setLoadIssue(null); setAccessLost(false); setSelectedId(null);
     setDraft(""); setEditingPosition(null); setEditingDraft(""); setPendingPosition(null); setRemoving(false);
-    setSubmitIssue(null); setEquationIssue(null); setConflictNeedsReload(false); setHistoryPosition(null);
+    setSubmitIssue(null); setConflictNeedsReload(false); setHistoryPosition(null);
     setQuestion(""); setReasoning(""); setParentExchangeId(null); setAsking(false);
     setLevel("hint"); setPresentation("standard"); setTutorLoading(true); setTutorIssue(null);
     setPollPaused(false); submitBusy.current = false; tutorBusy.current = false;
@@ -214,7 +207,7 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
       setSelectedId(committed.steps.find(step => step.position === target)?.id ?? null);
       setAnnouncement(`Đã lưu bước ${target} trên máy chủ. Các kết quả liên quan đã được cập nhật.`);
       void reloadTutorHistory();
-      if (position === undefined) requestAnimationFrame(() => { if (generation.current === requestGeneration) draftInput.current?.field.focus(); });
+      if (position === undefined) requestAnimationFrame(() => { if (generation.current === requestGeneration) draftInput.current?.focus(); });
     } catch (error) {
       if (generation.current !== requestGeneration) return;
       const issue = issueFrom(error); setSubmitIssue(issue); handleAccess(issue);
@@ -224,19 +217,27 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
     }
   }
 
-  function submitEquation(position?: number) {
-    const editor = position === undefined ? draftInput.current : editInput.current;
-    if (!editor || inputBlocked || submitBusy.current) return;
-    const { field, initialEquation, initialLatex } = editor;
-    setSubmitIssue(null);
-    const result = readEquationText(field);
-    if (!result.ok) {
-      setEquationIssue(equationErrors[result.reason]);
-      return;
+  async function retryStepCheck(stepId: string) {
+    if (!attempt || submitBusy.current || conflictNeedsReload || accessLost || loading || loadIssue) return;
+    const requestGeneration = generation.current;
+    submitBusy.current = true; setSubmitIssue(null);
+    try {
+      await retryCheck(attemptId, stepId);
+      if (generation.current !== requestGeneration) return;
+      setAnnouncement("Đã kiểm tra lại bước giải.");
+    } catch (error) {
+      if (generation.current !== requestGeneration) return;
+      const issue = issueFrom(error); setSubmitIssue(issue); handleAccess(issue);
+      if (issue.status === 409) setConflictNeedsReload(true);
+    } finally {
+      if (generation.current === requestGeneration) submitBusy.current = false;
     }
-    setEquationIssue(null);
-    const unchangedRevision = position !== undefined && field.value === initialLatex;
-    void commitStep(unchangedRevision ? initialEquation : result.equationText, position);
+  }
+
+  function handleStepKey(event: KeyboardEvent<HTMLTextAreaElement>, value: string, position?: number) {
+    if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+      event.preventDefault(); void commitStep(value, position);
+    }
   }
 
   async function removeLast() {
@@ -248,7 +249,7 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
       await removeLastStep(attemptId);
       if (generation.current !== requestGeneration) return;
       if (selectedId === removed.id) setSelectedId(null);
-      if (editingPosition === removed.position) { setEditingPosition(null); setEditingDraft(""); setEquationIssue(null); }
+      if (editingPosition === removed.position) { setEditingPosition(null); setEditingDraft(""); }
       setAnnouncement(`Đã xóa bước ${removed.position}. Lịch sử phiên bản vẫn được lưu trên máy chủ.`);
       void reloadTutorHistory();
     } catch (error) {
@@ -327,13 +328,13 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
 
   return <div className="practice-workspace">
     <nav className="practice-breadcrumb" aria-label="Đường dẫn"><Link href="/exercises">Thư viện bài tập</Link><ChevronRight size={12} /><span>{exercise?.topic ?? "Luyện tập toán"}</span><ChevronRight size={12} /><span>Bài làm #{attempt.id}</span></nav>
-    <div className="practice-page-heading"><div><h1>{exercise?.title ?? "Luyện tập từng bước"}</h1><p>Viết từng bước biến đổi. Hiểu rõ cách bạn đi đến đáp án.</p></div><div className="practice-heading-meta">{exercise && <Tag tone="primary">{exercise.kind}</Tag>}<Tag>Bài làm #{attempt.id}</Tag></div></div>
+    <div className="practice-page-heading"><div><h1>{exercise?.title ?? "Luyện tập từng bước"}</h1><p>Viết từng bước biến đổi. Hiểu rõ cách bạn đi đến đáp án.</p></div><div className="practice-heading-meta">{attempt.completed && <Tag tone="success">Đã hoàn thành</Tag>}{exercise && <Tag tone="primary">{exercise.kind}</Tag>}<Tag>Bài làm #{attempt.id}</Tag></div></div>
     {(loadIssue || conflictNeedsReload) && <div className={`practice-sync-error ${conflictNeedsReload ? "practice-conflict" : ""}`} role="alert"><div><p>{conflictNeedsReload ? "Bài làm đã thay đổi trên máy chủ. Bản nháp của bạn vẫn được giữ; hãy tải bản mới nhất và kiểm tra trước khi gửi lại." : loadIssue?.message}</p><Button size="sm" variant="outline" disabled={loading} onClick={() => void reloadCurrentAttempt()}><RefreshCw size={13} />{loading ? "Đang tải…" : "Tải bản mới nhất"}</Button></div></div>}
     <div className="practice-columns">
       <div className="practice-main-column">
-        <button className={`practice-original ${selectedId === null ? "is-selected" : ""}`} onClick={() => setSelectedId(null)} aria-pressed={selectedId === null} aria-label={`Chọn đề bài gốc: ${displayMathVariables(attempt.originalEquation)}`}>
+        <button className={`practice-original ${selectedId === null ? "is-selected" : ""}`} onClick={() => setSelectedId(null)} aria-pressed={selectedId === null} aria-label={`Chọn đề bài gốc: ${attempt.originalEquation}`}>
           <div className="practice-original-top"><span className="practice-eyebrow">BÀI TOÁN CỦA BẠN</span><BookOpen size={18} color="#8b7abc" /></div>
-          <p>{displayMathVariables(exercise?.description ?? "Giải phương trình bằng các phép biến đổi tương đương.")}</p><span className="practice-equation">{displayMathVariables(attempt.originalEquation)}</span><p>Tìm X và trình bày các phép biến đổi tương đương.</p>
+          <p>{exercise?.description ?? "Giải phương trình bằng các phép biến đổi tương đương."}</p><span className="practice-equation"><MaximaMath value={attempt.originalEquation} /></span><p>Nhập từng bước biến đổi tương đương (hỗ trợ x, y, căn, trị tuyệt đối, bất phương trình).</p>
         </button>
         <section className="practice-card" aria-labelledby="practice-work-heading">
           <div className="practice-card-heading"><div><h2 id="practice-work-heading">Lời giải của bạn</h2><p>Mỗi phép biến đổi là một bước tiến.</p></div><span className="practice-save-state">{pending ? <><LoaderCircle size={13} className="practice-status-spin" />Đang gửi và kiểm tra…</> : loading ? <><RefreshCw size={13} />Đang đồng bộ…</> : loadIssue || conflictNeedsReload ? <><TriangleAlert size={13} />Cần đồng bộ lại</> : submitIssue ? <><TriangleAlert size={13} />Chưa xác nhận bước vừa gửi</> : <><ShieldCheck size={14} />Đã lưu trên máy chủ</>}</span></div>
@@ -341,59 +342,40 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
             const status: StepStatus = pendingPosition !== null && step.position >= pendingPosition ? step.position === pendingPosition ? "pending" : "outdated" : step.status;
             const isEditing = editingPosition === step.position;
             return <article key={step.position} className={`practice-step ${selectedId === step.id ? "is-selected" : ""} ${isEditing ? "is-editing" : ""}`} data-status={status} data-step-id={step.id} data-check-id={step.checkId ?? undefined}>
-              <div className="practice-step-top"><button className="practice-step-select" onClick={() => setSelectedId(step.id)} aria-pressed={selectedId === step.id} aria-label={`Chọn bước ${step.position}: ${displayMathVariables(step.equation)}`}><span className="practice-step-number">{step.position}</span><span className="practice-equation">{displayMathVariables(step.equation)}</span></button><span className="practice-step-status" data-status={status}><FeedbackIcon status={status} size={11} />{statusLabels[status]}</span><div className="practice-step-actions"><button className="practice-icon-button" aria-label={`Sửa bước ${step.position}`} title="Sửa bước" disabled={inputBlocked} onClick={() => {
-                if (isEditing) { editInput.current?.field.focus(); return; }
+              <div className="practice-step-top"><button className="practice-step-select" onClick={() => setSelectedId(step.id)} aria-pressed={selectedId === step.id} aria-label={`Chọn bước ${step.position}: ${step.equation}`}><span className="practice-step-number">{step.position}</span><span className="practice-equation"><MaximaMath value={step.equation} /></span></button><span className="practice-step-status" data-status={status}><FeedbackIcon status={status} size={11} />{attempt.completed && step.position === steps.length && status === "valid" ? "Đáp án cuối" : statusLabels[status]}</span><div className="practice-step-actions"><button className="practice-icon-button" aria-label={`Sửa bước ${step.position}`} title="Sửa bước" disabled={inputBlocked} onClick={() => {
                 setSelectedId(step.id);
                 setEditingPosition(step.position);
                 setEditingDraft(step.equation);
                 setSubmitIssue(null);
-                setEquationIssue(null);
               }}><Pencil size={14} /></button><button className="practice-icon-button" aria-label={`Lịch sử bước ${step.position}`} title="Lịch sử phiên bản" onClick={() => setHistoryPosition(step.position)}><History size={15} /></button>{step.position === steps.length && <button className="practice-icon-button" aria-label={`Xóa bước ${step.position}`} title="Xóa bước cuối" disabled={inputBlocked} onClick={() => void removeLast()}><Trash2 size={14} /></button>}</div></div>
               <p className="practice-step-feedback"><FeedbackIcon status={status} />{status === "pending" ? "Đang gửi phiên bản mới và chờ máy chủ xác nhận…" : status === "outdated" && pending ? "Phản hồi trước không còn là kết quả hiện tại. Máy chủ sẽ kiểm tra lại bước này." : step.feedback || "Máy chủ chưa cung cấp phản hồi cho phiên bản này."}</p>
-              <p className="practice-step-interpreted">Phương trình đã gửi: {displayMathVariables(step.equation)} · Phiên bản {step.revision}</p>
-              {step.status === "check_failed" && !isEditing && !pending && <div className="practice-step-edit"><Button variant="outline" size="sm" disabled={inputBlocked} onClick={() => void commitStep(step.equation, step.position)}><RefreshCw size={13} />Gửi lại bước này</Button></div>}
+              <p className="practice-step-interpreted">Phương trình đã gửi: <MaximaMath value={step.equation} /> · Phiên bản {step.revision}</p>
+              {step.status === "check_failed" && !isEditing && !pending && <div className="practice-step-edit"><Button variant="outline" size="sm" disabled={inputBlocked} onClick={() => void retryStepCheck(step.id)}><RefreshCw size={13} />Thử kiểm tra lại</Button></div>}
               {isEditing && <div className="practice-step-edit">
                 <p className="practice-draft-note">Bản nháp đang sửa · Phản hồi ở trên dành cho phiên bản đã gửi.</p>
-                <EquationEditor
-                  id={`practice-edit-${step.position}`}
-                  label={`Sửa phương trình bước ${step.position}`}
-                  editorRef={editInput}
-                  value={editingDraft}
-                  disabled={pending || loading}
-                  autoFocus
-                  onValueChange={value => { setEditingDraft(value); setEquationIssue(null); }}
-                  onSubmit={() => submitEquation(step.position)}
-                />
-                <div className="practice-input-help">Enter để gửi bản sửa và kiểm tra lại các bước sau</div>
-                {equationIssue && <p className="practice-error" role="alert">{equationIssue}</p>}
+                <label className="sr-only" htmlFor={`practice-edit-${step.position}`}>Sửa phương trình bước {step.position}</label>
+                <MathStepInput value={editingDraft} onChange={val => setEditingDraft(boundedText(val, 1024))} onEnter={() => void commitStep(editingDraft, step.position)} readOnly={pending || loading} ariaLabel={`Sửa phương trình bước ${step.position}`} fallback={<textarea ref={editInput} id={`practice-edit-${step.position}`} className="practice-textarea" rows={2} value={editingDraft} disabled={pending || loading} onChange={event => setEditingDraft(boundedText(event.target.value, 1024))} onKeyDown={event => handleStepKey(event, editingDraft, step.position)} />} />
+                <div className="practice-input-help"><span>Enter để gửi bản sửa và kiểm tra lại các bước sau</span><span>{textLength(editingDraft)}/1024</span></div>
                 <div className="practice-edit-actions">
-                  <Button variant="text" disabled={pending} onClick={() => { setEditingPosition(null); setEditingDraft(""); setEquationIssue(null); }}>Hủy sửa</Button>
-                  <Button disabled={inputBlocked || !editingDraft.trim()} onClick={() => submitEquation(step.position)}>{pending ? "Đang gửi…" : "Gửi bản sửa"}<CornerDownLeft size={13} /></Button>
+                  <Button variant="text" disabled={pending} onClick={() => { setEditingPosition(null); setEditingDraft(""); }}>Hủy sửa</Button>
+                  <Button disabled={inputBlocked || !editingDraft.trim()} onClick={() => void commitStep(editingDraft, step.position)}>{pending ? "Đang gửi…" : "Gửi bản sửa"}<CornerDownLeft size={13} /></Button>
                 </div>
               </div>}
             </article>;
           })}</div> : <p className="practice-empty-steps">Bắt đầu bằng một phép biến đổi bạn đã biết. Không cần vội.</p>}
+          {attempt.completed && !pending && !conflictNeedsReload && <section className="practice-complete" aria-labelledby="practice-complete-title"><Trophy size={28} /><div><h2 id="practice-complete-title">Bạn đã hoàn thành bài này!</h2><p>Máy chủ đã xác nhận một chuỗi bước hợp lệ đến dạng đáp án cuối.{tutorHistory ? tutorHistory.completed_without_tutoring ? " Bài làm hoàn thành chưa nhận trợ giúp gia sư." : tutorHistory.has_published_tutoring ? " Bài làm có nhận trợ giúp gia sư." : "" : ""}</p><Link href="/exercises" className="ui-button" data-size="md">Chọn bài luyện tập tiếp theo<ArrowRight size={14} /></Link></div></section>}
           <div className="practice-composer">
             <label htmlFor="practice-next-step"><span>{steps.length + 1}</span>{attempt.completed ? "Thử tiếp một phép biến đổi khác nếu bạn muốn" : "Bước tiếp theo của bạn"}</label>
-            <EquationEditor
-              id="practice-next-step"
-              label="Bước tiếp theo của bạn"
-              editorRef={draftInput}
-              value={draft}
-              disabled={pending || loading || editingPosition !== null}
-              onValueChange={value => { setDraft(value); setEquationIssue(null); }}
-              onSubmit={() => submitEquation()}
-            />
-            <div className="practice-input-help">Enter để gửi · Mở bàn phím toán học bằng biểu tượng trong ô nhập{draft && " · Bản nháp chưa gửi"}</div>
-            {equationIssue && editingPosition === null && <p className="practice-error" role="alert">{equationIssue}</p>}
+            <MathStepInput value={draft} onChange={val => setDraft(boundedText(val, 1024))} onEnter={() => void commitStep(draft)} readOnly={pending || loading || editingPosition !== null} ariaLabel="Bước tiếp theo của bạn" fallback={<textarea ref={draftInput} id="practice-next-step" className="practice-textarea" rows={2} placeholder="Nhập biểu thức Maxima, ví dụ: x^2 = 2 hoặc x = sqrt(2) or x = -sqrt(2)" value={draft} disabled={pending || loading || editingPosition !== null} onChange={event => setDraft(boundedText(event.target.value, 1024))} onKeyDown={event => handleStepKey(event, draft)} />} />
+            <div className="practice-input-help"><span>Enter để gửi · Shift + Enter để xuống dòng{draft ? " · Bản nháp chưa gửi" : ""}</span><span>{textLength(draft)}/1024</span></div>
             <div className="practice-composer-bottom">
-              <Button size="md" disabled={inputBlocked || !draft.trim() || editingPosition !== null} onClick={() => submitEquation()}>{pending ? <LoaderCircle size={14} className="practice-status-spin" /> : <CornerDownLeft size={14} />}Gửi bước</Button>
+              <span className="text-xs text-neutral-70">Nhập công thức toán trực tiếp (hoặc gõ <code>sqrt(...)</code>, <code>abs(...)</code>, <code>and</code>, <code>or</code>)</span>
+              <Button size="md" disabled={inputBlocked || !draft.trim() || editingPosition !== null} onClick={() => void commitStep(draft)}>{pending ? <LoaderCircle size={14} className="practice-status-spin" /> : <CornerDownLeft size={14} />}Gửi bước</Button>
             </div>
             {submitIssue && <div className="practice-error" role="alert"><TriangleAlert size={15} /><div><p>{submitIssue.message}</p><p>Nội dung chưa được xác nhận vẫn được giữ trong bản nháp.{submitIssue.status === 409 ? " Tải lại bài làm trước khi gửi lại." : " Bạn có thể gửi lại bằng Enter hoặc nút gửi."}</p></div></div>}
-            <details className="practice-input-instructions"><summary>Cách nhập phương trình được hỗ trợ</summary><p>Dùng một dấu <code>=</code>, biến <code>X</code>, số nguyên hoặc số thập phân có dấu chấm, ngoặc và các phép <code>+ - * /</code>. Ví dụ cách viết: <code>2X + 1 = 7</code>, <code>X/3 = 2</code>. Mẫu số phải là một hằng số khác 0; lũy thừa, hàm số và nhiều biến chưa được hỗ trợ.</p></details>
+            <details className="practice-input-instructions"><summary>Cách nhập phương trình được hỗ trợ</summary><p>Hỗ trợ biến <code>x</code>, <code>y</code>, lũy thừa nguyên <code>0–10</code>, <code>sqrt(...)</code>, <code>abs(...)</code>, quan hệ <code>= &lt; &gt; &lt;= &gt;=</code> và <code>and</code> / <code>or</code>.</p></details>
           </div><div className="practice-checker-note">Bản nháp chưa gửi không thay đổi kết quả đã lưu. Kết quả và hoàn thành được xác nhận từ máy chủ theo đúng phiên bản bước giải.</div>
         </section>
-        {attempt.completed && !pending && !conflictNeedsReload && <section className="practice-complete" aria-labelledby="practice-complete-title"><Trophy size={28} /><div><h2 id="practice-complete-title">Bạn đã hoàn thành bài này!</h2><p>Máy chủ đã xác nhận một chuỗi bước hợp lệ đến dạng đáp án cuối.{tutorHistory ? tutorHistory.completed_without_tutoring ? " Bài làm hoàn thành chưa nhận trợ giúp gia sư." : tutorHistory.has_published_tutoring ? " Bài làm có nhận trợ giúp gia sư." : "" : ""}</p><Link href="/exercises" className="ui-button" data-size="md">Chọn bài luyện tập tiếp theo<ArrowRight size={14} /></Link></div></section>}
         <div className="practice-note"><Info size={15} /><p>Chọn một bước để trao đổi cùng trợ giảng. “Chưa hỗ trợ” không có nghĩa là phép toán sai. Bạn vẫn có thể tiếp tục luyện tập khi trợ giảng tạm thời không hoạt động.</p></div>
       </div>
       <aside className="practice-card practice-tutor" aria-labelledby="practice-tutor-title">

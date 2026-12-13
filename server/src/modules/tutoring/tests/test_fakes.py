@@ -6,6 +6,7 @@ from threading import Event
 import unittest
 from unittest.mock import patch
 
+from server.src.modules.mathematics import StackCheck
 from server.src.modules.tutoring import TutorProviderError, validate_candidate
 from server.src.modules.tutoring.tests.fakes import FakeTutor, candidate_response
 from server.src.modules.tutoring.tests.test_context import build, saved_state
@@ -20,7 +21,7 @@ class FakeTutorTests(unittest.TestCase):
             ("worked_step", candidate_response("worked_step", root="2x+6=10", equations=("2x=4",))),
             ("full_solution", candidate_response("full_solution", root="2(x+3)=10", equations=("x+3=5", "x=2"))),
             ("hint", candidate_response("clarification", kind="clarification")),
-            ("concept", candidate_response("concept", root="3x=12", equations=("x=4",), target="example")),
+            ("concept", candidate_response("concept", root="3*x=12", equations=("x=4",), target="example")),
         ):
             presentation = "example" if candidate.worked_sequences and candidate.worked_sequences[0].target == "example" else "standard"
             context = build(saved_state(), 102, instruction=instruction, help_level=level,
@@ -29,7 +30,16 @@ class FakeTutorTests(unittest.TestCase):
             with patch("server.src.modules.tutoring.provider.genai.Client") as client:
                 result = fake.generate(context)
             client.assert_not_called()
-            self.assertEqual(validate_candidate(result.candidate, context.context), candidate)
+            with (
+                patch("server.src.modules.tutoring.policy.validate_stack_equation"),
+                patch(
+                    "server.src.modules.tutoring.policy.check_stack_step",
+                    side_effect=[StackCheck("invalid"), StackCheck("valid", terminal=True)]
+                    if presentation == "example"
+                    else [StackCheck("valid", terminal=True)],
+                ),
+            ):
+                self.assertEqual(validate_candidate(result.candidate, context.context), candidate)
             self.assertEqual(fake.contexts, [context])
             self.assertEqual(fake.prompt_version, sha256(instruction.encode("utf-8")).hexdigest())
             self.assertEqual(result.returned_model_version, "offline-fake")

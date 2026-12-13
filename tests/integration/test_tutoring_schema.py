@@ -257,7 +257,7 @@ class TutoringSchemaTests(unittest.TestCase):
                              lambda: self._insert(**self._published(published_response=response)),
                              "tutoring_exchanges_published_type_matches")
 
-    def test_all_tutoring_foreign_keys_have_covering_indexes_and_restrict_delete(self):
+    def test_all_tutoring_foreign_keys_have_covering_indexes_and_cascade_delete(self):
         references = self.connection.execute(
             "select conkey, confdeltype from pg_constraint "
             "where conrelid='tutoring_exchanges'::regclass and contype='f'",
@@ -268,21 +268,22 @@ class TutoringSchemaTests(unittest.TestCase):
             "where indrelid='tutoring_exchanges'::regclass and indisvalid and indpred is null",
         ).fetchall()
         for keys, delete_action in references:
-            self.assertEqual(delete_action, "r")
+            # Migration 004: account deletion cascades through the ownership chain.
+            self.assertEqual(delete_action, "c")
             # INCLUDE columns carry data but are not searchable index keys.
             self.assertTrue(any(index[:key_count][:len(keys)] == keys
                                 for index, key_count in indexes), keys)
         parent = self._insert()
-        self._insert(parent_exchange_id=parent)
-        for statement, key in [
-            ("delete from practice_attempts where id=%s", self.attempts[0]),
-            ("delete from practice_steps where id=%s", self.steps[0]),
-            ("delete from practice_checks where id=%s", self.checks[0]),
-            ("delete from tutoring_exchanges where id=%s", parent),
-        ]:
-            with self.subTest(statement=statement):
-                self._reject(psycopg.errors.ForeignKeyViolation,
-                             lambda: self.connection.execute(statement, (key,)))
+        child = self._insert(parent_exchange_id=parent)
+        other = self._insert(attempt_id=self.attempts[1], selected_step_id=self.steps[2],
+                             check_id=self.checks[2])
+        self.connection.execute("delete from tutoring_exchanges where id=%s", (parent,))
+        self.assertIsNone(self.connection.execute(
+            "select 1 from tutoring_exchanges where id=%s", (child,)).fetchone())
+        self._insert()
+        self.connection.execute("delete from practice_attempts where id=%s", (self.attempts[0],))
+        self.assertEqual(self.connection.execute(
+            "select array_agg(id) from tutoring_exchanges").fetchone()[0], [other])
 
     def test_failed_transaction_rolls_back_all_exchange_writes(self):
         with self.assertRaises(psycopg.errors.CheckViolation):

@@ -7,7 +7,7 @@ from uuid import UUID
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
-from server.src.modules.mathematics import checker
+from server.src.modules.mathematics import MAX_STACK_LINE_CHARS
 from server.src.modules.practice.model import PathCheck, StepRevision
 
 
@@ -32,7 +32,7 @@ def _nonblank(value: str) -> str:
 
 
 EquationText = Annotated[
-    str, Field(min_length=1, max_length=checker.MAX_INPUT_LENGTH), AfterValidator(_nonblank),
+    str, Field(min_length=1, max_length=MAX_STACK_LINE_CHARS), AfterValidator(_nonblank),
 ]
 
 

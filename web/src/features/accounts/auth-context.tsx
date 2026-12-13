@@ -6,7 +6,8 @@ import { LoaderCircle, Sigma } from "lucide-react";
 import { ApiError, apiRequest, setCsrfToken, SESSION_EXPIRED_EVENT } from "@/shared/api/client";
 import "./auth.css";
 
-export type AuthUser = { accountId: string; email: string };
+export type UserRole = "student" | "teacher" | "admin";
+export type AuthUser = { accountId: string; email: string; role?: UserRole };
 type AuthStatus = "loading" | "authenticated" | "anonymous" | "error";
 type AuthContextValue = {
   user: AuthUser | null;
@@ -17,7 +18,7 @@ type AuthContextValue = {
   refreshSession: () => Promise<void>;
   clearSession: () => void;
 };
-type SessionResponse = { account_id: string; email: string; csrf_token: string };
+type SessionResponse = { account_id: string; email: string; csrf_token: string; role?: UserRole };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 const publicRequest = { csrf: false, notifyAuth: false };
@@ -67,7 +68,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const session = validateSession(await apiRequest<SessionResponse>("/auth/me", publicRequest));
       if (currentGeneration !== generation.current) return;
       setCsrfToken(session.csrf_token);
-      setUser({ accountId: String(session.account_id), email: session.email });
+      setUser({ accountId: String(session.account_id), email: session.email, role: session.role });
       setStatus("authenticated");
     } catch (failure) {
       if (currentGeneration !== generation.current) return;

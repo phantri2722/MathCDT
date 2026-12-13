@@ -2,11 +2,13 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, BookOpen, ChevronDown, Compass, Info, Keyboard, RotateCcw, Search, SearchX, X } from "lucide-react";
+import { ArrowRight, BookOpen, ChevronDown, Compass, Info, Keyboard, Plus, RotateCcw, Search, SearchX, X } from "lucide-react";
 import { Button, LinkButton, Tag } from "@/shared/ui/primitives";
+import { Modal } from "@/shared/ui/dialog";
 import { PageState } from "@/shared/ui/page-state";
-import { useLearning, type ExerciseWithProgress } from "@/shared/learning";
-import { displayMathVariables } from "@/shared/math/format";
+import { useAuth } from "@/features/accounts/auth-context";
+import { useLearning, type ExerciseWithProgress, type StackPreview } from "@/shared/learning";
+import { MaximaMath } from "@/shared/math/math-step-input";
 import "./exercise-catalog.css";
 
 type StatusFilter = "all" | ExerciseWithProgress["status"];
@@ -19,20 +21,29 @@ function searchable(value: string) {
   return value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/[−–]/g, "-").replace(/\s+/g, "");
 }
 function equation(value: string) {
-  return displayMathVariables(value.replace(/\s+/g, "").replace(/-/g, " − ").replace(/\+/g, " + ").replace(/=/g, " = "));
+  return <MaximaMath value={value} />;
 }
 function StatusTag({ status }: { status: ExerciseWithProgress["status"] }) {
   return <Tag tone={status === "completed" ? "success" : status === "in_progress" ? "primary" : "neutral"}>{statusLabels[status]}</Tag>;
 }
 
 export function ExerciseCatalog() {
-  const { exercises, recommendation, recommendationError, createAttempt, ready, loading, error, reload } = useLearning();
+  const { user } = useAuth();
+  const { exercises, recommendation, recommendationError, createAttempt, createExercise, previewExercise, ready, loading, error, reload } = useLearning();
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<StatusFilter>("all");
   const [kind, setKind] = useState("all");
   const [pending, setPending] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [authorOpen, setAuthorOpen] = useState(false);
+  const [newKey, setNewKey] = useState("");
+  const [newEq, setNewEq] = useState("");
+  const [preview, setPreview] = useState<StackPreview | null>(null);
+  const [previewing, setPreviewing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [authorError, setAuthorError] = useState<string | null>(null);
+  const canAuthor = user?.role === "teacher" || user?.role === "admin";
   const kinds = useMemo(() => Array.from(new Set(exercises.map(item => item.kind))), [exercises]);
   const matching = useMemo(() => exercises.filter(item =>
     (status === "all" || item.status === status) && (kind === "all" || item.kind === kind)
@@ -52,11 +63,30 @@ export function ExerciseCatalog() {
   }
   function resetFilters() { setQuery(""); setStatus("all"); setKind("all"); }
 
+  async function handlePreview() {
+    if (!newEq.trim() || previewing) return;
+    setPreviewing(true); setAuthorError(null); setPreview(null);
+    try { setPreview(await previewExercise({ equationText: newEq })); }
+    catch (failure) { setAuthorError(failure instanceof Error ? failure.message : "Chưa thể xem trước đề bài."); }
+    finally { setPreviewing(false); }
+  }
+
+  async function handleCreate() {
+    if (!newKey.trim() || !newEq.trim() || saving) return;
+    setSaving(true); setAuthorError(null);
+    try {
+      await createExercise({ exerciseKey: newKey, equationText: newEq });
+      setAuthorOpen(false); setNewKey(""); setNewEq(""); setPreview(null);
+    } catch (failure) {
+      setAuthorError(failure instanceof Error ? failure.message : "Chưa thể tạo bài tập.");
+    } finally { setSaving(false); }
+  }
+
   if (!ready) return <PageState loading title="Đang tải bài tập…" />;
   if (error) return <PageState title="Chưa thể tải bài tập" message={error} onRetry={() => void reload()} />;
 
   return <div className="exercise-catalog" aria-busy={loading || !!pending}>
-    <header className="catalog-intro"><div><h1>Bài tập</h1><p>Chọn một bài và giải từng bước theo cách của bạn.</p></div><div className="catalog-subject"><BookOpen size={15} aria-hidden="true" /><span>Phương trình bậc nhất một ẩn</span></div></header>
+    <header className="catalog-intro"><div><h1>Bài tập</h1><p>Chọn một bài và giải từng bước theo cách của bạn.</p></div><div className="flex items-center gap-3"><div className="catalog-subject"><BookOpen size={15} aria-hidden="true" /><span>Đại số &amp; Phương trình</span></div>{canAuthor && <Button size="md" onClick={() => { setAuthorOpen(true); setAuthorError(null); setPreview(null); }}><Plus size={15} aria-hidden="true" />Tạo bài tập</Button>}</div></header>
     {actionError && <p className="catalog-action-error" role="alert">{actionError} Bạn có thể nhấn lại để thử cùng yêu cầu.</p>}
     <div className="catalog-featured-grid">
       {continued ? <section className="catalog-featured-card" aria-labelledby="continue-title">
@@ -100,5 +130,18 @@ export function ExerciseCatalog() {
       <div className="catalog-table-footer"><p>Hiển thị {matching.length} / {exercises.length} bài tập</p><div className="catalog-keyboard-tip"><Keyboard size={14} aria-hidden="true" /><span>Nhấn Enter để gửi từng bước giải khi luyện tập.</span></div></div>
     </section>
     <aside className="catalog-filters-note"><Info size={16} aria-hidden="true" /><p><strong>Luyện tập theo cách của bạn.</strong> Bài làm được lưu vào tài khoản sau khi máy chủ xác nhận. Khi cần, hãy chọn bước giải đang làm và mức trợ giúp phù hợp.</p></aside>
+    <Modal open={authorOpen} onClose={() => setAuthorOpen(false)} title="Tạo bài tập mới">
+      <div className="flex flex-col gap-3 text-sm">
+        <label className="flex flex-col gap-1"><span>Mã bài tập</span><input className="rounded-lg border border-neutral-30 px-3 py-2" placeholder="vd: quad-irrational-1" value={newKey} onChange={e => setNewKey(e.target.value)} /></label>
+        <label className="flex flex-col gap-1"><span>Đề bài (cú pháp Maxima/STACK, vd: <code>2*(x+3)=10</code>, <code>x^2 - 2 = 0</code>)</span><input className="rounded-lg border border-neutral-30 px-3 py-2 font-mono" value={newEq} onChange={e => { setNewEq(e.target.value); setPreview(null); }} /></label>
+        {newEq.trim() && <div className="rounded-lg bg-neutral-10 px-3 py-2">Hiển thị: <MaximaMath value={newEq} /></div>}
+        {preview && <div className="rounded-lg border border-neutral-30 px-3 py-2"><p>Trạng thái: <strong>{preview.status}</strong>{preview.message ? ` — ${preview.message}` : ""}</p>{preview.solution && <p className="mt-1">Nghiệm Maxima: <MaximaMath value={preview.solution} /></p>}</div>}
+        {authorError && <p role="alert" className="text-rose-600">{authorError}</p>}
+        <div className="flex justify-end gap-2 pt-2">
+          <Button variant="outline" disabled={previewing || !newEq.trim()} onClick={() => void handlePreview()}>{previewing ? "Đang kiểm tra…" : "Xem trước"}</Button>
+          <Button disabled={saving || !newKey.trim() || !newEq.trim()} onClick={() => void handleCreate()}>{saving ? "Đang tạo…" : "Tạo bài tập"}</Button>
+        </div>
+      </div>
+    </Modal>
   </div>;
 }

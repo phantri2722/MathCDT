@@ -1,8 +1,8 @@
 """HTTP routes for registration, verification, login, logout and recovery."""
 
-from typing import Annotated
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, Cookie, Header, HTTPException, Query, Response
+from fastapi import APIRouter, Cookie, Header, HTTPException, Path, Query, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from server.src.api_contract import (
@@ -40,11 +40,18 @@ class LoginResponse(BaseModel):
 class SessionResponse(LoginResponse):
     account_id: str
     email: str
+    role: str = "student"
 
 
 SESSION_COOKIE_HEADER = {"Set-Cookie": {"schema": {"type": "string"}}}
 INVALID_LINK = error_response("Verification or reset token is invalid or expired.")
 INVALID_ACCOUNT = error_response("Account fields failed validation.", ValidationResponse)
+
+AccountId = Annotated[int, Path(ge=1, le=9_223_372_036_854_775_807)]
+
+
+class PatchRoleRequest(RequestModel):
+    role: Literal["student", "teacher"]
 
 
 def build_accounts_router(
@@ -95,6 +102,7 @@ def build_accounts_router(
             "account_id": str(account.id),
             "email": service.account_email(account.id),
             "csrf_token": service.csrf_for(cookie),
+            "role": account.role,
         }
 
     @router.post("/logout", status_code=204, responses={
@@ -129,6 +137,87 @@ def build_accounts_router(
     @router.post("/reset", status_code=204, responses={400: INVALID_LINK, 422: INVALID_ACCOUNT})
     def reset(request: ResetRequest) -> Response:
         service.reset_password(request.token, request.new_password)
+        return Response(status_code=204)
+
+    return router
+
+
+def build_account_management_router(
+    service: AccountService, session_resolver: VerifiedSessionResolver
+) -> APIRouter:
+    router = APIRouter(prefix="/accounts", tags=["accounts"])
+
+    def _auth(
+        cookie: str | None,
+        csrf_token: str | None,
+        method: str,
+    ):
+        if cookie is None:
+            raise HTTPException(status_code=401, detail="Authentication required")
+        account = session_resolver.resolve(
+            SessionEvidence(cookie, csrf_token, method)
+        )
+        if account is None:
+            raise HTTPException(status_code=403, detail="Verified session required")
+        return account
+
+    @router.get("")
+    def list_accounts(
+        role: Literal["student", "teacher", "admin"] | None = Query(default=None),
+        q: Annotated[str | None, Query(max_length=254)] = None,
+        limit: Annotated[int, Query(ge=1, le=100)] = 20,
+        offset: Annotated[int, Query(ge=0)] = 0,
+        cookie: Annotated[str | None, Cookie(alias=SESSION_COOKIE)] = None,
+    ):
+        account = _auth(cookie, None, "GET")
+        if account.role == "student":
+            raise HTTPException(status_code=403, detail="Role not permitted")
+        if account.role == "teacher":
+            if role is not None and role != "student":
+                raise HTTPException(status_code=403, detail="Role not permitted")
+            effective_role = "student"
+        else:
+            effective_role = role
+        items, total = service.list_accounts(
+            role=effective_role, q=q, limit=limit, offset=offset
+        )
+        return {"items": items, "total": total}
+
+    @router.get("/{account_id}")
+    def get_account(
+        account_id: AccountId,
+        cookie: Annotated[str | None, Cookie(alias=SESSION_COOKIE)] = None,
+    ):
+        account = _auth(cookie, None, "GET")
+        if account.role == "student":
+            raise HTTPException(status_code=403, detail="Role not permitted")
+        target = service.get_account(account_id)
+        if account.role == "teacher" and target["role"] != "student":
+            raise HTTPException(status_code=404, detail="Account not found")
+        return target
+
+    @router.patch("/{account_id}")
+    def update_account_role(
+        account_id: AccountId,
+        request: PatchRoleRequest,
+        cookie: Annotated[str | None, Cookie(alias=SESSION_COOKIE)] = None,
+        csrf_token: Annotated[str | None, Header(alias="X-CSRF-Token")] = None,
+    ):
+        account = _auth(cookie, csrf_token, "PATCH")
+        if account.role != "admin":
+            raise HTTPException(status_code=403, detail="Role not permitted")
+        return service.set_role(account_id, request.role)
+
+    @router.delete("/{account_id}", status_code=204)
+    def delete_account(
+        account_id: AccountId,
+        cookie: Annotated[str | None, Cookie(alias=SESSION_COOKIE)] = None,
+        csrf_token: Annotated[str | None, Header(alias="X-CSRF-Token")] = None,
+    ) -> Response:
+        account = _auth(cookie, csrf_token, "DELETE")
+        if account.role != "admin":
+            raise HTTPException(status_code=403, detail="Role not permitted")
+        service.delete_account(account.id, account_id)
         return Response(status_code=204)
 
     return router
