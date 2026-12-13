@@ -80,6 +80,7 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
   const [announcement, setAnnouncement] = useState("");
   const [historyPosition, setHistoryPosition] = useState<number | null>(null);
   const [level, setLevel] = useState<HelpLevel>("hint");
+  const [supportDismissed, setSupportDismissed] = useState(false);
   const [presentation, setPresentation] = useState<Presentation>("standard");
   const [question, setQuestion] = useState("");
   const [reasoning, setReasoning] = useState("");
@@ -122,6 +123,7 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
     setSubmitIssue(null); setConflictNeedsReload(false); setHistoryPosition(null);
     setQuestion(""); setReasoning(""); setParentExchangeId(null); setAsking(false);
     setLevel("hint"); setPresentation("standard"); setTutorLoading(true); setTutorIssue(null);
+    setSupportDismissed(false);
     setPollPaused(false); submitBusy.current = false; tutorBusy.current = false;
     void loadAttempt(attemptId).then(() => {
       if (generation.current !== requestGeneration) return;
@@ -320,6 +322,9 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
   const publishedExchanges = exchanges.filter(exchange => exchange.status === "published" && exchange.published_response);
   const parentExchange = publishedExchanges.find(exchange => exchange.exchange_id === parentExchangeId);
   const inputBlocked = pending || loading || conflictNeedsReload || accessLost || Boolean(loadIssue);
+  const suggestion = tutorHistory?.support_suggestion;
+  const showSuggestion = suggestion && !supportDismissed && !attempt?.completed &&
+    suggestion.attempt_state_version === attempt?.stateVersion && !inputBlocked;
   const loginUrl = `/login?next=${encodeURIComponent(`/practice/${attemptId}`)}`;
 
   if (accessLost) return <section className="practice-session-state" aria-labelledby="practice-access-title"><ShieldCheck size={30} className="text-primary" /><h1 id="practice-access-title">Phiên truy cập cần được xác thực lại</h1><p>Đăng nhập lại để mở bài làm cá nhân. Các bước đã được máy chủ xác nhận vẫn được giữ trong tài khoản.</p><Link href={loginUrl} className="ui-button" data-size="md">Đăng nhập lại<ArrowRight size={14} /></Link></section>;
@@ -354,7 +359,7 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
               {isEditing && <div className="practice-step-edit">
                 <p className="practice-draft-note">Bản nháp đang sửa · Phản hồi ở trên dành cho phiên bản đã gửi.</p>
                 <label className="sr-only" htmlFor={`practice-edit-${step.position}`}>Sửa phương trình bước {step.position}</label>
-                <MathStepInput value={editingDraft} onChange={val => setEditingDraft(boundedText(val, 1024))} onEnter={() => void commitStep(editingDraft, step.position)} readOnly={pending || loading} ariaLabel={`Sửa phương trình bước ${step.position}`} fallback={<textarea ref={editInput} id={`practice-edit-${step.position}`} className="practice-textarea" rows={2} value={editingDraft} disabled={pending || loading} onChange={event => setEditingDraft(boundedText(event.target.value, 1024))} onKeyDown={event => handleStepKey(event, editingDraft, step.position)} />} />
+                <MathStepInput id={`practice-edit-${step.position}`} value={editingDraft} onChange={val => setEditingDraft(boundedText(val, 1024))} onEnter={value => void commitStep(value, step.position)} readOnly={pending || loading} ariaLabel={`Sửa phương trình bước ${step.position}`} fallback={<textarea ref={editInput} id={`practice-edit-${step.position}`} className="practice-textarea" rows={2} value={editingDraft} disabled={pending || loading} onChange={event => setEditingDraft(boundedText(event.target.value, 1024))} onKeyDown={event => handleStepKey(event, editingDraft, step.position)} />} />
                 <div className="practice-input-help"><span>Enter để gửi bản sửa và kiểm tra lại các bước sau</span><span>{textLength(editingDraft)}/1024</span></div>
                 <div className="practice-edit-actions">
                   <Button variant="text" disabled={pending} onClick={() => { setEditingPosition(null); setEditingDraft(""); }}>Hủy sửa</Button>
@@ -366,7 +371,7 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
           {attempt.completed && !pending && !conflictNeedsReload && <section className="practice-complete" aria-labelledby="practice-complete-title"><Trophy size={28} /><div><h2 id="practice-complete-title">Bạn đã hoàn thành bài này!</h2><p>Máy chủ đã xác nhận một chuỗi bước hợp lệ đến dạng đáp án cuối.{tutorHistory ? tutorHistory.completed_without_tutoring ? " Bài làm hoàn thành chưa nhận trợ giúp gia sư." : tutorHistory.has_published_tutoring ? " Bài làm có nhận trợ giúp gia sư." : "" : ""}</p><Link href="/exercises" className="ui-button" data-size="md">Chọn bài luyện tập tiếp theo<ArrowRight size={14} /></Link></div></section>}
           <div className="practice-composer">
             <label htmlFor="practice-next-step"><span>{steps.length + 1}</span>{attempt.completed ? "Thử tiếp một phép biến đổi khác nếu bạn muốn" : "Bước tiếp theo của bạn"}</label>
-            <MathStepInput value={draft} onChange={val => setDraft(boundedText(val, 1024))} onEnter={() => void commitStep(draft)} readOnly={pending || loading || editingPosition !== null} ariaLabel="Bước tiếp theo của bạn" fallback={<textarea ref={draftInput} id="practice-next-step" className="practice-textarea" rows={2} placeholder="Nhập biểu thức Maxima, ví dụ: x^2 = 2 hoặc x = sqrt(2) or x = -sqrt(2)" value={draft} disabled={pending || loading || editingPosition !== null} onChange={event => setDraft(boundedText(event.target.value, 1024))} onKeyDown={event => handleStepKey(event, draft)} />} />
+            <MathStepInput id="practice-next-step" value={draft} onChange={val => setDraft(boundedText(val, 1024))} onEnter={value => void commitStep(value)} readOnly={pending || loading || editingPosition !== null} ariaLabel="Bước tiếp theo của bạn" fallback={<textarea ref={draftInput} id="practice-next-step" className="practice-textarea" rows={2} placeholder="Nhập biểu thức Maxima, ví dụ: x^2 = 2 hoặc x = sqrt(2) or x = -sqrt(2)" value={draft} disabled={pending || loading || editingPosition !== null} onChange={event => setDraft(boundedText(event.target.value, 1024))} onKeyDown={event => handleStepKey(event, draft)} />} />
             <div className="practice-input-help"><span>Enter để gửi · Shift + Enter để xuống dòng{draft ? " · Bản nháp chưa gửi" : ""}</span><span>{textLength(draft)}/1024</span></div>
             <div className="practice-composer-bottom">
               <span className="text-xs text-neutral-70">Nhập công thức toán trực tiếp (hoặc gõ <code>sqrt(...)</code>, <code>abs(...)</code>, <code>and</code>, <code>or</code>)</span>
@@ -382,6 +387,15 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
         <div className="practice-card-heading"><div className="practice-tutor-heading"><span className="practice-tutor-mark"><Sparkles size={20} /></span><div><h2 id="practice-tutor-title">Trợ giảng của bạn</h2><p>Cùng hiểu rõ từng phép biến đổi.</p></div></div><MessageCircle size={17} color="#bcb0f5" /></div>
         <div className="practice-tutor-context"><strong>ĐANG TRAO ĐỔI VỀ · {selectedLabel.toLocaleUpperCase("vi-VN")}</strong><span className="practice-equation">{displayMathVariables(selectedEquation)}</span>{editingPosition === selectedStep?.position && <p>Đang dùng phiên bản đã gửi, không dùng bản nháp.</p>}</div>
         <div className="practice-help-level practice-tutor-controls"><div><label htmlFor="practice-help-level">Mức trợ giúp<span>Bạn chủ động lựa chọn</span></label><select id="practice-help-level" className="practice-select" value={level} onChange={event => changeLevel(event.target.value as HelpLevel)} disabled={asking}>{helpLevels.map(item => <option value={item.value} key={item.value}>{item.title}</option>)}</select><p className="practice-help-description">{helpLevels.find(item => item.value === level)?.description}</p></div><div><label htmlFor="practice-presentation">Cách giải thích</label><select id="practice-presentation" className="practice-select" value={presentation} disabled={asking} onChange={event => setPresentation(event.target.value as Presentation)}>{presentations.map(item => <option value={item.value} key={item.value} disabled={item.value === "example" && level !== "concept" && level !== "hint"}>{item.title}</option>)}</select>{level !== "concept" && level !== "hint" && <p className="practice-help-description">Ví dụ tương tự chỉ dùng với mức khái niệm hoặc gợi ý.</p>}</div></div>
+        {showSuggestion && <div className="practice-tutor-context">
+          <p>{suggestion.label}</p>
+          <Button type="button" variant="outline" size="sm" disabled={asking} onClick={() => {
+            changeLevel(suggestion.help_level);
+            setSupportDismissed(true);
+            questionInput.current?.focus();
+          }}>Chọn mức này</Button>
+          <Button type="button" variant="text" size="sm" onClick={() => setSupportDismissed(true)}>Bỏ qua đề xuất</Button>
+        </div>}
         {tutorIssue && <div className="practice-tutor-error" role="alert"><p>{tutorIssue.message}</p><p>Bạn vẫn có thể tiếp tục nhập và kiểm tra bước giải.</p><Button variant="text" tone="danger" size="sm" disabled={tutorLoading || loading} onClick={() => { if (tutorIssue.status === 409) void reloadCurrentAttempt(); else void reloadTutorHistory(); }}><RefreshCw size={12} />{tutorIssue.status === 409 ? "Đồng bộ lại bài làm" : "Tải lại hội thoại"}</Button></div>}
         <div ref={chatLog} className="practice-chat" role="log" aria-label="Trao đổi với trợ giảng" aria-live="polite" aria-busy={tutorLoading}>
           {tutorLoading && !exchanges.length ? <p className="practice-chat-status" role="status"><LoaderCircle size={14} className="practice-status-spin" />Đang tải hội thoại đã lưu…</p> : !exchanges.length ? <div className="practice-chat-message"><div className="practice-chat-author"><Sparkles size={12} />MathCDT</div><div className="practice-chat-bubble"><p>Chọn một bước và mức trợ giúp, rồi đặt câu hỏi của bạn. Hội thoại được lưu cùng bài làm để bạn có thể tiếp tục sau.</p></div></div> : exchanges.map(exchange => <div className="practice-exchange" key={exchange.exchange_id}>

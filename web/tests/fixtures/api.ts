@@ -80,6 +80,17 @@ export async function installApi(page: Page, options: { authenticated?: boolean;
     return null;
   }
 
+  function saveCheck(attempt: ApiAttempt, item: ApiAttempt["steps"][number], before: ApiAttempt["steps"][number] | null, override?: string) {
+    const exerciseId = state.attemptExercises[attempt.id];
+    const previousGroup = equationGroup(exerciseId, before?.equation_text ?? attempt.original_equation);
+    const group = equationGroup(exerciseId, item.equation_text);
+    const outcome = override || (!group || !previousGroup ? "unsupported" : group === previousGroup ? "valid" : "invalid");
+    const feedback = outcome === "valid" ? "Phép biến đổi tương đương hợp lệ." : outcome === "unsupported" ? "Dạng nhập này chưa được hỗ trợ; không khẳng định phương trình sai." : outcome === "check_failed" ? "Chưa kiểm tra được bước này. Bạn có thể gửi lại để thử lại." : "Phép biến đổi chưa tương đương. Hãy kiểm tra lại phép tính trên hai vế.";
+    const check = { id: String(nextCheck++), step_id: item.id, predecessor_step_id: before?.id ?? null, outcome, feedback };
+    attempt.checks.push(check);
+    return check;
+  }
+
   function applyStep(attempt: ApiAttempt, body: Record<string, unknown>) {
     const exerciseId = state.attemptExercises[attempt.id];
     const position = Number(body.position);
@@ -90,12 +101,8 @@ export async function installApi(page: Page, options: { authenticated?: boolean;
     const outcomes: string[] = [];
     const checkIds = path.map((item, index) => {
       const before = index ? path[index - 1] : null;
-      const previousGroup = equationGroup(exerciseId, before?.equation_text ?? attempt.original_equation);
-      const group = equationGroup(exerciseId, item.equation_text);
-      const outcome = item.id === step.id && state.nextCheckOutcome ? state.nextCheckOutcome : !group || !previousGroup ? "unsupported" : group === previousGroup ? "valid" : "invalid";
-      const feedback = outcome === "valid" ? "Phép biến đổi tương đương hợp lệ." : outcome === "unsupported" ? "Dạng nhập này chưa được hỗ trợ; không khẳng định phương trình sai." : outcome === "check_failed" ? "Chưa kiểm tra được bước này. Bạn có thể gửi lại để thử lại." : "Phép biến đổi chưa tương đương. Hãy kiểm tra lại phép tính trên hai vế.";
-      const check = { id: String(nextCheck++), step_id: item.id, predecessor_step_id: before?.id ?? null, outcome, feedback };
-      attempt.checks.push(check); outcomes.push(outcome); return check.id;
+      const check = saveCheck(attempt, item, before, item.id === step.id ? state.nextCheckOutcome : undefined);
+      outcomes.push(check.outcome); return check.id;
     });
     state.nextCheckOutcome = undefined;
     attempt.current_path = { step_ids: path.map(item => item.id), check_ids: checkIds };
@@ -189,6 +196,23 @@ export async function installApi(page: Page, options: { authenticated?: boolean;
       const attempt: ApiAttempt = { id, original_equation: exercise.equation_text, state_version: "0", completed: false, steps: [], checks: [], current_path: { step_ids: [], check_ids: [] } };
       state.attempts[id] = attempt; state.attemptExercises[id] = exercise.id; created.set(String(body.client_attempt_key), id); syncProgress();
       await respond(route, 201, attempt); return;
+    }
+    const retryMatch = /^\/attempts\/(\d+)\/steps\/(\d+)\/retry-check$/.exec(path);
+    if (retryMatch && method === "POST") {
+      const attempt = state.attempts[retryMatch[1]];
+      if (!attempt) { await respond(route, 404, { detail: "Practice resource not found" }); return; }
+      const index = attempt.current_path.step_ids.indexOf(retryMatch[2]);
+      const step = attempt.steps.find(item => item.id === retryMatch[2]);
+      const existing = attempt.checks.find(check => check.id === attempt.current_path.check_ids[index]);
+      if (body.expected_state_version !== attempt.state_version || !step || existing?.outcome !== "check_failed") {
+        await respond(route, 409, { detail: "failed check is no longer current" }); return;
+      }
+      const predecessor = attempt.steps.find(item => item.id === existing.predecessor_step_id) ?? null;
+      const check = saveCheck(attempt, step, predecessor, state.nextCheckOutcome);
+      state.nextCheckOutcome = undefined;
+      attempt.current_path.check_ids[index] = check.id;
+      attempt.state_version = String(BigInt(attempt.state_version) + 1n);
+      await respond(route, 200, attempt); return;
     }
     const attemptMatch = /^\/attempts\/(\d+)(\/steps(?:\/remove-last)?)?$/.exec(path);
     if (attemptMatch) {
