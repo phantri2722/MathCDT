@@ -145,6 +145,11 @@ export interface TutorHistory {
   has_published_tutoring: boolean;
   completed_without_tutoring: boolean;
   exchanges: TutorExchange[];
+  support_suggestion?: {
+    help_level: "concept" | "hint";
+    label: string;
+    attempt_state_version: Identifier;
+  } | null;
 }
 export interface TutorRequestInput {
   selectedStepId: Identifier | null;

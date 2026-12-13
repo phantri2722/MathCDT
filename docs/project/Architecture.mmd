@@ -20,12 +20,11 @@ flowchart LR
         Exercises["Exercise management<br/>Catalog, authoring, preview, and retirement"]
         Practice["Solution process tracking<br/>Attempts, step revisions, and completion"]
         Tutoring["AI tutoring and feedback<br/>Selected-step help, hints, and worked guidance"]
-        Recommendations["Adaptive learning<br/>Current: fixed-order suggestions<br/>Planned: error-aware follow-up practice"]
+        Recommendations["Adaptive exercise selection<br/>Fixed order, targeted practice, or profile mode"]
         Checker["Mathematical verification<br/>STACK adapter and verdict mapping"]
         History["Learning analytics<br/>Current: practice history<br/>Extension: skill and recurring-error reports"]
-        Errors["Error analysis · planned<br/>Classify and retain recognized errors"]
-        Strategy["Strategy analysis · extension<br/>Identify the learner's solution approach"]
-        Learner["Learner modeling · extension<br/>Estimate proficiency by skill"]
+        Errors["Error analysis<br/>Record reviewed matches to saved checks"]
+        Learner["Learner model built on read<br/>Mastery, error, strategy, performance, and support"]
 
         Routes --> Accounts
         Routes --> Exercises
@@ -38,19 +37,16 @@ flowchart LR
         Practice -->|Check or retry a solution step| Checker
         History -->|Read saved attempts| Practice
         Tutoring -->|Verify declared worked mathematics| Checker
-        Checker -.->|Checked step evidence| Errors
-        Practice -.->|Solution paths| Strategy
-        Exercises -.->|Reviewed skill and difficulty metadata| Recommendations
-        Errors -.->|Recognized difficulties| Recommendations
-        Strategy -.->|Approach evidence when relevant| Recommendations
-        Practice -.->|Attempts and assistance evidence| Learner
-        Errors -.->|Skill-level error evidence| Learner
-        Learner -.->|Estimated proficiency| Recommendations
+        Practice -->|Saved check and exact transformation| Errors
+        Learner -->|Eligible attempts and current errors| Recommendations
+        Learner -->|Mastery and recent performance in profile mode| Recommendations
+        Learner -->|Relevant diagnosis and strategy in enabled mode| Tutoring
+        Learner -->|Optional concept or hint suggestion in enabled mode| Routes
         Errors -.->|Recurring difficulties| History
         Learner -.->|Skill progress| History
     end
 
-    Database[("PostgreSQL<br/>Accounts, exercises, attempts, checks, and tutoring exchanges")]
+    Database[("PostgreSQL<br/>Accounts, exercises, attempts, checks, tutoring exchanges, and reviewed metadata")]
     Gemini["Hosted Gemini API<br/>Generates contextual tutoring responses"]
     EmailLog["Development email adapter<br/>Verification and recovery links go to server logs"]
 
@@ -71,6 +67,8 @@ flowchart LR
     Accounts -->|Verification and recovery messages| EmailLog
     Exercises -->|Exercise content and authorship| Database
     Practice -->|Exercises and saved practice| Database
+    Errors -->|Versioned observations| Database
+    Database -->|Consistent snapshot of owned visible evidence| Learner
     Tutoring -->|Owned practice context and tutoring exchanges| Database
     Tutoring -->|Bounded context and tutoring request| Gemini
     Checker -->|Grade request| Stack
@@ -88,7 +86,7 @@ flowchart LR
     classDef partial fill:#ccfbf1,stroke:#0f766e,color:#134e4a,stroke-width:2px;
     classDef planned fill:#fef3c7,stroke:#92400e,color:#451a03,stroke-width:2px;
     classDef extension fill:#ede9fe,stroke:#6d28d9,color:#2e1065,stroke-width:2px;
-    class Accounts,Exercises,Practice,Tutoring,Checker,CurrentKey current;
-    class Recommendations,History,PartialKey partial;
-    class Errors,PlannedKey planned;
-    class Strategy,Learner,ExtensionKey extension;
+    class Accounts,Exercises,Practice,Tutoring,Checker,Recommendations,Errors,Learner,CurrentKey current;
+    class History,PartialKey partial;
+    class PlannedKey planned;
+    class ExtensionKey extension;

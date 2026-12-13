@@ -2,7 +2,7 @@
 
 from collections.abc import Callable
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Cookie, Depends, Header, HTTPException, Request, Response
@@ -81,11 +81,18 @@ class ExchangeResponse(BaseModel):
     published_at: datetime | None
 
 
+class SupportSuggestionResponse(BaseModel):
+    help_level: Literal["concept", "hint"]
+    label: str
+    attempt_state_version: str
+
+
 class ExchangeHistoryResponse(BaseModel):
     attempt_id: str
     has_published_tutoring: bool
     completed_without_tutoring: bool
     exchanges: list[ExchangeResponse]
+    support_suggestion: SupportSuggestionResponse | None = None
 
 
 class TutoringErrorDetail(BaseModel):
@@ -248,7 +255,7 @@ def build_tutoring_router(service: TutoringService, session_resolver: VerifiedSe
         response.headers["Cache-Control"] = "no-store"
         return _exchange_response(result.exchange)
 
-    @router.get("", response_model=ExchangeHistoryResponse)
+    @router.get("", response_model=ExchangeHistoryResponse, response_model_exclude_unset=True)
     def list_exchanges(
         attempt_id: PositiveId, response: Response,
         session: Annotated[SessionBinding, Depends(read_session)],
@@ -258,10 +265,17 @@ def build_tutoring_router(service: TutoringService, session_resolver: VerifiedSe
             owner_id, int(attempt_id), reauthorize=reauthorize,
         ))
         response.headers["Cache-Control"] = "no-store"
+        suggestion = {}
+        if history.support_suggestion:
+            help_level, label = history.support_suggestion
+            suggestion["support_suggestion"] = SupportSuggestionResponse(
+                help_level=help_level, label=label, attempt_state_version=str(history.state_version),
+            )
         return ExchangeHistoryResponse(
             attempt_id=str(history.attempt_id), has_published_tutoring=history.has_published_tutoring,
             completed_without_tutoring=history.completed_without_tutoring,
             exchanges=[_exchange_response(view) for view in history.exchanges],
+            **suggestion,
         )
 
     @router.get("/{exchange_id}", response_model=ExchangeResponse)

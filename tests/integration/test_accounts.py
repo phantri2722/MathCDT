@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient
 import psycopg
 
 from server.src.app import create_app
+from server.src.modules.mathematics import StackCheck
 from server.src.modules.tutoring.tests.fakes import FakeTutor, candidate_response
 
 
@@ -179,8 +180,12 @@ class AccountsApiTests(unittest.TestCase):
         self._register_and_verify("pipeline@example.test", "password123")
         cookie, csrf = self._login("pipeline@example.test", "password123")
         headers = self._auth(cookie, csrf)
-        with patch("server.src.modules.tutoring.provider.genai.Client",
-                   side_effect=AssertionError("Live Gemini access is forbidden")) as sdk:
+        with (
+            patch("server.src.modules.tutoring.provider.genai.Client",
+                  side_effect=AssertionError("Live Gemini access is forbidden")) as sdk,
+            patch("server.src.modules.practice.service.check_stack_step",
+                  side_effect=[StackCheck("invalid"), StackCheck("valid", True)]),
+        ):
             exercises = client.get("/exercises", headers=headers)
             self.assertEqual(exercises.status_code, 200)
             self.assertEqual(exercises.json()[0]["id"], str(self.exercise_id))

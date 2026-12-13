@@ -2,8 +2,11 @@
 
 from collections.abc import Callable
 from contextlib import contextmanager
+from dataclasses import replace
 
 import psycopg
+
+from server.src.modules.adaptation.policy import select_support_suggestion, select_tutoring_context
 
 from .context import build_context
 from .model import (
@@ -61,9 +64,13 @@ def _ask_result(exchange, history, *, replayed):
 
 
 class TutoringService:
-    def __init__(self, repository: TutoringRepository, provider: GeminiTutor | None = None):
+    def __init__(
+        self, repository: TutoringRepository, provider: GeminiTutor | None = None,
+        *, adaptation_enabled: bool = False,
+    ):
         self.repository = repository
         self.provider = provider
+        self.adaptation_enabled = adaptation_enabled
 
     @contextmanager
     def _transaction(self):
@@ -77,6 +84,22 @@ class TutoringService:
         # Do not retain SQL exception bodies or acknowledge an uncertain commit.
         raise TutoringFailure("storage_unavailable") from None
 
+    def _preflight(self, operation):
+        if not self.adaptation_enabled:
+            with self._transaction() as transaction:
+                return operation(transaction)
+        for retry in (False, True):
+            try:
+                with self.repository.transaction(repeatable_read=True) as transaction:
+                    return operation(transaction)
+            except psycopg.errors.SerializationFailure:
+                if not retry:
+                    continue
+            except psycopg.Error:
+                pass
+            break
+        raise TutoringFailure("storage_unavailable") from None
+
     def ask(
         self, owner_id: int, attempt_id: int, request: TutoringRequest, *,
         reauthorize: Callable[[], bool],
@@ -88,8 +111,8 @@ class TutoringService:
         """
         _require_access(reauthorize)
         provider = self.provider
-        replay = None
-        with self._transaction() as transaction:
+        def prepare(transaction):
+            _require_access(reauthorize)
             state = transaction.load_attempt_state(owner_id, attempt_id, for_update=True)
             _require_access(reauthorize)
             transaction.expire_pending(owner_id, attempt_id)
@@ -97,24 +120,32 @@ class TutoringService:
             if previous is not None:
                 if previous.request != request:
                     raise TutoringConflict("request key was reused with different content")
-                replay = _ask_result(previous, _history(transaction, owner_id, state), replayed=True)
-            else:
-                if provider is None:
-                    raise TutoringFailure("provider_configuration")
-                try:
-                    provider.ensure_configured()
-                except TutorProviderError:
-                    raise TutoringFailure("provider_configuration") from None
-                ancestors = transaction.load_ancestor_exchanges(owner_id, attempt_id, request.parent_exchange_id)
-                context = build_context(
-                    state, request, ancestors, system_instruction=provider.system_instruction,
+                return _ask_result(previous, _history(transaction, owner_id, state), replayed=True), None, None
+            if provider is None:
+                raise TutoringFailure("provider_configuration")
+            try:
+                provider.ensure_configured()
+            except TutorProviderError:
+                raise TutoringFailure("provider_configuration") from None
+            ancestors = transaction.load_ancestor_exchanges(owner_id, attempt_id, request.parent_exchange_id)
+            adaptation = None
+            if self.adaptation_enabled:
+                adaptation = select_tutoring_context(
+                    transaction.load_adaptation_evidence(owner_id), attempt_id, request.selected_step_id,
                 )
-                reserved = transaction.reserve_exchange(
-                    owner_id, attempt_id, request,
-                    check_id=context.context.selected_check.id if context.context.selected_check else None,
-                    context_manifest=context.context_manifest, model_id=provider.model_id,
-                    prompt_version=provider.prompt_version, policy_version=POLICY_VERSION,
-                )
+            context = build_context(
+                state, request, ancestors, system_instruction=provider.system_instruction,
+                adaptation=adaptation,
+            )
+            reserved = transaction.reserve_exchange(
+                owner_id, attempt_id, request,
+                check_id=context.context.selected_check.id if context.context.selected_check else None,
+                context_manifest=context.context_manifest, model_id=provider.model_id,
+                prompt_version=provider.prompt_version, policy_version=POLICY_VERSION,
+            )
+            return None, context, reserved
+
+        replay, context, reserved = self._preflight(prepare)
         if replay is not None:
             _require_access(reauthorize)
             return replay
@@ -195,10 +226,18 @@ class TutoringService:
         self, owner_id: int, attempt_id: int, *, reauthorize: Callable[[], bool],
     ) -> TutoringHistory:
         _require_access(reauthorize)
-        with self._transaction() as transaction:
+        def read(transaction):
+            _require_access(reauthorize)
             state = transaction.load_attempt_state(owner_id, attempt_id, for_update=True)
             _require_access(reauthorize)
             transaction.expire_pending(owner_id, attempt_id)
-            result = _history(transaction, owner_id, state)
+            history = _history(transaction, owner_id, state)
+            if self.adaptation_enabled:
+                suggestion = select_support_suggestion(transaction.load_adaptation_evidence(owner_id), attempt_id)
+                if suggestion:
+                    history = replace(history, support_suggestion=(suggestion.help_level, suggestion.label))
+            return history
+
+        result = self._preflight(read)
         _require_access(reauthorize)
         return result

@@ -30,9 +30,10 @@ export function MaximaMath({
 }
 
 type MathStepInputProps = {
+  id: string;
   value: string;
   onChange: (maxima: string) => void;
-  onEnter: () => void;
+  onEnter: (value: string) => void;
   readOnly?: boolean;
   ariaLabel: string;
   fallback: React.ReactNode;
@@ -70,6 +71,7 @@ const keyboardLayout = (k: { or: string; and: string }) => ({
 
 /** MathLive field for one STACK step; reports Maxima strings and falls back until loaded. */
 export function MathStepInput({
+  id,
   value,
   onChange,
   onEnter,
@@ -81,6 +83,7 @@ export function MathStepInput({
   const hostRef = useRef<HTMLDivElement>(null);
   const fieldRef = useRef<MathfieldElement | null>(null);
   const [ready, setReady] = useState(false);
+  const [incomplete, setIncomplete] = useState(false);
   const shown = useRef("");
   const handlers = useRef({ onChange, onEnter, keyLabels });
   useEffect(() => {
@@ -92,12 +95,27 @@ export function MathStepInput({
     let mf: MathfieldElement | null = null;
     const onInput = () => {
       shown.current = mathliveToMaxima(mf!.getValue("ascii-math"));
+      setIncomplete(false);
       handlers.current.onChange(shown.current);
     };
+    const submit = () => {
+      if (!mf || mf.readOnly) return;
+      if (mf.getValue("latex").includes("\\placeholder")) {
+        setIncomplete(true);
+        return;
+      }
+      handlers.current.onEnter(mathliveToMaxima(mf.getValue("ascii-math")));
+    };
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== "Enter") return;
+      if (e.key !== "Enter" || e.shiftKey || e.isComposing) return;
       e.preventDefault();
-      handlers.current.onEnter();
+      e.stopPropagation();
+      submit();
+    };
+    const onBeforeInput = (event: InputEvent) => {
+      if (event.inputType !== "insertLineBreak") return;
+      event.preventDefault();
+      submit();
     };
     (async () => {
       try {
@@ -107,6 +125,7 @@ export function MathStepInput({
         MathfieldElement.soundsDirectory = null;
         MathfieldElement.fontsDirectory = null;
         mf = new MathfieldElement();
+        mf.id = id;
         mf.smartSuperscript = false;
         mf.className = "w-full outline-none";
         mf.mathVirtualKeyboardPolicy = "auto";
@@ -117,7 +136,8 @@ export function MathStepInput({
           ];
         }
         mf.addEventListener("input", onInput);
-        mf.addEventListener("keydown", onKeyDown);
+        mf.addEventListener("keydown", onKeyDown, true);
+        mf.addEventListener("beforeinput", onBeforeInput);
         hostRef.current.appendChild(mf);
         mf.inlineShortcuts = {
           ...mf.inlineShortcuts,
@@ -132,10 +152,11 @@ export function MathStepInput({
     return () => {
       cancelled = true;
       mf?.removeEventListener("input", onInput);
-      mf?.removeEventListener("keydown", onKeyDown);
+      mf?.removeEventListener("keydown", onKeyDown, true);
+      mf?.removeEventListener("beforeinput", onBeforeInput);
       mf?.remove();
     };
-  }, []);
+  }, [id]);
 
   useEffect(() => {
     const field = fieldRef.current;
@@ -144,7 +165,7 @@ export function MathStepInput({
     field.setAttribute("aria-label", ariaLabel);
     if (value !== shown.current) {
       shown.current = value;
-      field.setValue(value, { format: "ascii-math" });
+      field.setValue(value.replace(/\s+/g, " "), { format: "ascii-math" });
     }
   }, [ready, value, readOnly, ariaLabel]);
 
@@ -156,6 +177,7 @@ export function MathStepInput({
         hidden={!ready}
         className="rounded-lg border border-neutral-30 bg-white px-3 py-2 text-base focus-within:border-primary"
       />
+      {incomplete && <p role="alert">Hãy điền đầy đủ các ô trong biểu thức.</p>}
     </>
   );
 }

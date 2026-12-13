@@ -34,25 +34,37 @@ def _test_database_url():
     return value
 
 
+def ensure_test_schema(database_url):
+    with psycopg.connect(database_url, connect_timeout=5, autocommit=True) as connection:
+        if connection.execute("select current_database()").fetchone()[0] != "mathcdt_test":
+            raise RuntimeError("Refusing to migrate any database except mathcdt_test")
+        for table, filename in [
+            ("practice_attempts", "001_create_practice_schema.sql"),
+            ("tutoring_exchanges", "002_create_tutoring_exchanges.sql"),
+        ]:
+            if connection.execute("select to_regclass(%s)", (f"public.{table}",)).fetchone()[0] is None:
+                connection.execute((ROOT / "server/migrations" / filename).read_text(encoding="utf-8"))
+        for table, column, filename in [
+            ("accounts", "email", "002_add_account_credentials.sql"),
+            ("practice_attempts", "hidden_at", "003_add_attempt_hiding_and_step_removal.sql"),
+            ("accounts", "role", "004_add_roles_and_authorship.sql"),
+            ("practice_checks", "is_terminal", "005_add_check_is_terminal.sql"),
+            ("exercises", "difficulty_rank", "006_add_adaptation_metadata.sql"),
+            ("practice_checks", "recorded_state_version", "007_add_check_evidence_order.sql"),
+        ]:
+            if connection.execute(
+                "select 1 from information_schema.columns "
+                "where table_schema='public' and table_name=%s and column_name=%s",
+                (table, column),
+            ).fetchone() is None:
+                connection.execute((ROOT / "server/migrations" / filename).read_text(encoding="utf-8"))
+
+
 class TutoringDatabaseFixture:
     @classmethod
     def setUpClass(cls):
         cls.database_url = _test_database_url()
-        with psycopg.connect(cls.database_url, connect_timeout=5, autocommit=True) as connection:
-            if connection.execute("select current_database()").fetchone()[0] != "mathcdt_test":
-                raise RuntimeError("Refusing to migrate any database except mathcdt_test")
-            for table, filename in [
-                ("practice_attempts", "001_create_practice_schema.sql"),
-                ("tutoring_exchanges", "002_create_tutoring_exchanges.sql"),
-            ]:
-                if connection.execute("select to_regclass(%s)", (f"public.{table}",)).fetchone()[0] is None:
-                    connection.execute((ROOT / "server/migrations" / filename).read_text(encoding="utf-8"))
-            if connection.execute("select 1 from information_schema.columns where table_schema='public' and table_name='accounts' and column_name='email'").fetchone() is None:
-                connection.execute((ROOT / "server/migrations/002_add_account_credentials.sql").read_text(encoding="utf-8"))
-            if connection.execute("select 1 from information_schema.columns where table_schema='public' and table_name='practice_attempts' and column_name='hidden_at'").fetchone() is None:
-                connection.execute((ROOT / "server/migrations/003_add_attempt_hiding_and_step_removal.sql").read_text(encoding="utf-8"))
-            if connection.execute("select 1 from information_schema.columns where table_schema='public' and table_name='accounts' and column_name='role'").fetchone() is None:
-                connection.execute((ROOT / "server/migrations/004_add_roles_and_authorship.sql").read_text(encoding="utf-8"))
+        ensure_test_schema(cls.database_url)
 
     def setUp(self):
         self.repository = TutoringRepository(self.database_url)

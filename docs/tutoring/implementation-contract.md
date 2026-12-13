@@ -542,3 +542,12 @@ Declared worked sequences must pass the deterministic checker and assistance
 rules. This contract does not establish that arbitrary generated prose has no
 mathematical error, wrong rule, or indirect answer disclosure. Those semantic
 obligations remain subject to actual response review and the documented scope.
+## Adaptive context and suggestion
+
+With `ADAPTATION_TUTORING=on`, the reservation uses one consistent snapshot of
+owned visible evidence. The provider context can include one reviewed diagnosis
+and one applicable prior strategy. Internal source IDs stay in the context
+manifest. The history response may include `support_suggestion` with a
+`concept` or `hint` level, Vietnamese label, and the attempt state version.
+Selecting the suggestion changes the help selector. Publication still requires
+an explicit student request and the existing permission checks.
