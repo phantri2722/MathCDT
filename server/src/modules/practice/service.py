@@ -58,7 +58,7 @@ class PracticeService:
             attempt = _owned_attempt(transaction, owner_id, attempt_id, for_update=True)
             prior_submission = transaction.find_submission(attempt_id, key)
             if prior_submission is not None:
-                if prior_submission != (position, equation_text):
+                if prior_submission[2] or prior_submission[:2] != (position, equation_text):
                     raise PracticeConflict("submission key was reused with different content")
                 return _state(transaction, attempt)
 
@@ -150,6 +150,55 @@ class PracticeService:
             attempt = _owned_attempt(transaction, owner_id, attempt_id)
             return _state(transaction, attempt)
 
+    def remove_last_step(
+        self,
+        owner_id: int,
+        attempt_id: int,
+        client_submission_key: str | UUID,
+        expected_state_version: int,
+    ) -> AttemptState:
+        key = _uuid(client_submission_key)
+        with self.repository.transaction() as transaction:
+            attempt = _owned_attempt(transaction, owner_id, attempt_id, for_update=True)
+            prior = transaction.find_submission(attempt_id, key)
+            if prior is not None:
+                if prior[2]:
+                    return _state(transaction, attempt)
+                raise PracticeConflict("submission key was reused with different content")
+
+            if attempt.state_version != expected_state_version:
+                raise PracticeConflict("attempt state version is stale")
+
+            steps = transaction.load_steps(attempt_id)
+            current = _current_steps(steps)
+            if not current:
+                raise PracticeConflict("there is no step to remove")
+
+            last = current[max(current)]
+            revision_number = (
+                max(
+                    (step.revision_number for step in steps if step.position == last.position),
+                    default=0,
+                )
+                + 1
+            )
+            transaction.add_step(
+                attempt_id,
+                last.position,
+                revision_number,
+                key,
+                last.equation_text,
+                removed=True,
+            )
+            return _finish_mutation(transaction, attempt)
+
+    def hide_attempt(self, owner_id: int, attempt_id: int) -> None:
+        with self.repository.transaction() as transaction:
+            _owned_attempt(transaction, owner_id, attempt_id, for_update=True)
+            if transaction.has_pending_tutoring(attempt_id):
+                raise PracticeConflict("a tutoring request is still pending")
+            transaction.hide_attempt(attempt_id)
+
     def list_exercises(self, owner_id: int) -> tuple[Exercise, ...]:
         with self.repository.transaction() as transaction:
             return transaction.list_exercises(owner_id)
@@ -214,7 +263,11 @@ def _current_steps(steps: tuple[StepRevision, ...]) -> dict[int, StepRevision]:
             or step.revision_number > current[step.position].revision_number
         ):
             current[step.position] = step
-    return current
+    return {
+        position: step
+        for position, step in current.items()
+        if not step.removed
+    }
 
 
 def _uuid(value: str | UUID) -> UUID:

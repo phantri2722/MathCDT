@@ -17,6 +17,12 @@ def evaluate_path(
         if current is None or step.revision_number > current.revision_number:
             current_by_position[step.position] = step
 
+    current_by_position = {
+        position: step
+        for position, step in current_by_position.items()
+        if not step.removed
+    }
+
     current_steps = tuple(
         current_by_position[position] for position in sorted(current_by_position)
     )

@@ -159,6 +159,8 @@ In bash:
 for f in server/migrations/*.sql server/seeds/dev_exercises.sql; do docker compose exec -T postgres-dev psql -U mathcdt -d mathcdt_dev -v ON_ERROR_STOP=1 < "$f"; done
 ```
 
+Existing development databases also need `003_add_attempt_hiding_and_step_removal.sql` before starting the learner frontend.
+
 3. `.env` needs `SECRET_KEY` (>= 32 bytes): `python -c "import secrets; print(secrets.token_hex(32))"`. Never commit it; rotating it logs everyone out and voids all links.
 4. Start from the repo root (Python >= 3.10): `python -m uvicorn server.src.app.dev:app --host 127.0.0.1 --port 8000`. There is no dev login bypass.
 5. Email is log-only: verification links and reset tokens appear in the server console on `email to=... subject=...` lines.

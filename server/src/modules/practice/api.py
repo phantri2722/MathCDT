@@ -3,7 +3,7 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Cookie, Depends, Header, HTTPException
+from fastapi import APIRouter, Cookie, Depends, Header, HTTPException, Response
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
 
 from server.src.modules.accounts import SessionEvidence, VerifiedSessionResolver
@@ -50,11 +50,17 @@ class SubmitStepRequest(RequestModel):
     expected_state_version: StateVersion
 
 
+class RemoveLastStepRequest(RequestModel):
+    client_submission_key: UUID
+    expected_state_version: StateVersion
+
+
 class StepResponse(BaseModel):
     id: str
     position: int
     revision_number: int
     equation_text: str
+    removed: bool
 
 
 class CheckResponse(BaseModel):
@@ -159,6 +165,33 @@ def build_practice_router(
             )
         )
 
+    @router.post(
+        "/attempts/{attempt_id}/steps/remove-last",
+        response_model=AttemptResponse,
+        status_code=200,
+    )
+    def remove_last_step(
+        attempt_id: PositiveId,
+        request: RemoveLastStepRequest,
+        owner_id: Annotated[int, Depends(write_account)],
+    ) -> AttemptResponse:
+        return _attempt_response(
+            service.remove_last_step(
+                owner_id,
+                int(attempt_id),
+                request.client_submission_key,
+                int(request.expected_state_version),
+            )
+        )
+
+    @router.delete("/attempts/{attempt_id}", status_code=204)
+    def hide_attempt(
+        attempt_id: PositiveId,
+        owner_id: Annotated[int, Depends(write_account)],
+    ) -> Response:
+        service.hide_attempt(owner_id, int(attempt_id))
+        return Response(status_code=204)
+
     @router.get("/attempts/{attempt_id}", response_model=AttemptResponse)
     def resume_attempt(
         attempt_id: PositiveId,
@@ -191,6 +224,7 @@ def _step_response(step: StepRevision) -> StepResponse:
         position=step.position,
         revision_number=step.revision_number,
         equation_text=step.equation_text,
+        removed=step.removed,
     )
 
 

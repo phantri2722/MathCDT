@@ -579,11 +579,13 @@ class PracticeServiceTests(unittest.TestCase):
             {
                 "/attempts",
                 "/attempts/{attempt_id}/steps",
+                "/attempts/{attempt_id}/steps/remove-last",
                 "/attempts/{attempt_id}",
                 "/exercises",
             },
         )
         self.assertEqual(set(paths["/attempts"]), {"get", "post"})
+        self.assertEqual(set(paths["/attempts/{attempt_id}"]), {"get", "delete"})
         self.assertEqual(self.client.get("/practice/attempts/1").status_code, 404)
         self.assertEqual(
             self.client.post(
@@ -1017,6 +1019,187 @@ class PracticeServiceTests(unittest.TestCase):
                     headers={"Cookie": "mathcdt_session=invalid-session"},
                 )
                 self.assertEqual(invalid.status_code, 403, invalid.text)
+
+    def test_remove_last_step_tombstone_lifecycle_and_replay(self):
+        attempt = self._create_attempt()
+        s1 = self.service.submit_step(
+            self.owner_id,
+            attempt.id,
+            1,
+            "2x+6=10",
+            "10000000-0000-4000-8000-000000000002",
+            0,
+        )
+        s2 = self.service.submit_step(
+            self.owner_id,
+            attempt.id,
+            2,
+            "2x=4",
+            "10000000-0000-4000-8000-000000000003",
+            s1.state_version,
+        )
+        self.assertEqual(len(s2.current_path.steps), 2)
+
+        remove_key = "10000000-0000-4000-8000-000000000004"
+        with self.assertRaises(PracticeConflict):
+            self.service.remove_last_step(
+                self.owner_id,
+                attempt.id,
+                remove_key,
+                expected_state_version=s1.state_version,
+            )
+
+        removed = self.service.remove_last_step(
+            self.owner_id,
+            attempt.id,
+            remove_key,
+            expected_state_version=s2.state_version,
+        )
+        self.assertEqual(len(removed.current_path.steps), 1)
+        self.assertEqual(removed.current_path.steps[0].position, 1)
+
+        tombstones = [s for s in removed.steps if s.removed]
+        self.assertEqual(len(tombstones), 1)
+        self.assertTrue(tombstones[0].removed)
+        self.assertEqual(tombstones[0].position, 2)
+        self.assertEqual(removed.state_version, s2.state_version + 1)
+
+        step_count_before = len(removed.steps)
+        replayed = self.service.remove_last_step(
+            self.owner_id,
+            attempt.id,
+            remove_key,
+            expected_state_version=removed.state_version,
+        )
+        self.assertEqual(replayed, removed)
+        self.assertEqual(len(replayed.steps), step_count_before)
+
+        resubmitted = self.service.submit_step(
+            self.owner_id,
+            attempt.id,
+            2,
+            "2x=4",
+            "10000000-0000-4000-8000-000000000005",
+            removed.state_version,
+        )
+        self.assertEqual(len(resubmitted.current_path.steps), 2)
+        self.assertEqual(resubmitted.state_version, removed.state_version + 1)
+
+    def test_remove_last_step_of_completed_attempt_clears_completion(self):
+        attempt = self._create_attempt()
+        s1 = self.service.submit_step(
+            self.owner_id,
+            attempt.id,
+            1,
+            "x=2",
+            "20000000-0000-4000-8000-000000000002",
+            0,
+        )
+        self.assertTrue(s1.completed)
+
+        removed = self.service.remove_last_step(
+            self.owner_id,
+            attempt.id,
+            "20000000-0000-4000-8000-000000000003",
+            s1.state_version,
+        )
+        self.assertFalse(removed.completed)
+
+    def test_remove_last_step_on_attempt_with_no_steps_raises_conflict(self):
+        attempt = self._create_attempt()
+        with self.assertRaises(PracticeConflict):
+            self.service.remove_last_step(
+                self.owner_id,
+                attempt.id,
+                "30000000-0000-4000-8000-000000000002",
+                expected_state_version=0,
+            )
+
+    def test_hide_attempt_lifecycle(self):
+        attempt = self._create_attempt()
+        attempts_before = self.service.list_attempts(self.owner_id)
+        self.assertIn(attempt.id, [a.id for a in attempts_before])
+
+        exercises_before = self.service.list_exercises(self.owner_id)
+        ex_before = next(e for e in exercises_before if e.id == self.exercise_id)
+        self.assertTrue(ex_before.has_attempt)
+
+        other_owner_id = self.owner_id + 9999
+        with self.assertRaises(PracticeNotFound):
+            self.service.hide_attempt(other_owner_id, attempt.id)
+
+        self.service.hide_attempt(self.owner_id, attempt.id)
+
+        attempts_after = self.service.list_attempts(self.owner_id)
+        self.assertNotIn(attempt.id, [a.id for a in attempts_after])
+
+        with self.assertRaises(PracticeNotFound):
+            self.service.resume_attempt(self.owner_id, attempt.id)
+
+        exercises_after = self.service.list_exercises(self.owner_id)
+        ex_after = next(e for e in exercises_after if e.id == self.exercise_id)
+        self.assertFalse(ex_after.has_attempt)
+
+        with self.assertRaises(PracticeNotFound):
+            self.service.hide_attempt(self.owner_id, attempt.id)
+
+    def test_api_delete_attempt_and_remove_last_step(self):
+        attempt_id = self._api_create_attempt("a6000000-0000-4000-8000-000000000001")
+
+        s1 = self.client.post(
+            f"/attempts/{attempt_id}/steps",
+            headers=self._api_headers(),
+            json={
+                "position": 1,
+                "equation_text": "2x+6=10",
+                "client_submission_key": "a6000000-0000-4000-8000-000000000002",
+                "expected_state_version": "0",
+            },
+        )
+        self.assertEqual(s1.status_code, 201)
+        step1_id = s1.json()["steps"][0]["id"]
+
+        s2 = self.client.post(
+            f"/attempts/{attempt_id}/steps",
+            headers=self._api_headers(),
+            json={
+                "position": 2,
+                "equation_text": "x=2",
+                "client_submission_key": "a6000000-0000-4000-8000-000000000003",
+                "expected_state_version": s1.json()["state_version"],
+            },
+        )
+        self.assertEqual(s2.status_code, 201)
+        self.assertEqual(len(s2.json()["current_path"]["step_ids"]), 2)
+
+        removed = self.client.post(
+            f"/attempts/{attempt_id}/steps/remove-last",
+            headers=self._api_headers(),
+            json={
+                "client_submission_key": "a6000000-0000-4000-8000-000000000004",
+                "expected_state_version": s2.json()["state_version"],
+            },
+        )
+        self.assertEqual(removed.status_code, 200, removed.text)
+        self.assertEqual(removed.json()["current_path"]["step_ids"], [step1_id])
+
+        no_csrf = self.client.delete(
+            f"/attempts/{attempt_id}",
+            headers={"Cookie": "mathcdt_session=owner-session"},
+        )
+        self.assertEqual(no_csrf.status_code, 403)
+
+        deleted = self.client.delete(
+            f"/attempts/{attempt_id}",
+            headers=self._api_headers(),
+        )
+        self.assertEqual(deleted.status_code, 204)
+
+        resumed = self.client.get(
+            f"/attempts/{attempt_id}",
+            headers=self._api_headers(write=False),
+        )
+        self.assertEqual(resumed.status_code, 404)
 
     def _api_headers(self, *, write: bool = True):
         headers = {"Cookie": "mathcdt_session=owner-session"}

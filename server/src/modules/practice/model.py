@@ -20,6 +20,7 @@ class StepRevision:
     position: int
     revision_number: int
     equation_text: str
+    removed: bool = False
 
 
 @dataclass(frozen=True)

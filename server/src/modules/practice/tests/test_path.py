@@ -101,6 +101,25 @@ class PathEvaluationTests(unittest.TestCase):
             ).completed
         )
 
+    def test_removed_latest_revision_excluded_from_path(self):
+        steps = [
+            StepRevision(1, 1, 1, "2x + 6 = 10"),
+            StepRevision(2, 2, 1, "2x = 4"),
+            StepRevision(3, 3, 1, "x = 2"),
+            StepRevision(4, 3, 2, "x = 2", removed=True),
+        ]
+        checks = [
+            PathCheck(1, 1, None, "valid"),
+            PathCheck(2, 2, 1, "valid"),
+            PathCheck(3, 3, 2, "valid"),
+        ]
+
+        result = evaluate_path(steps, checks)
+
+        self.assertFalse(result.completed)
+        self.assertEqual([step.id for step in result.steps], [1, 2])
+        self.assertEqual([check.id for check in result.checks], [1, 2])
+
 
 if __name__ == "__main__":
     unittest.main()
