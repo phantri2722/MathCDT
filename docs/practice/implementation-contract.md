@@ -1,5 +1,7 @@
 # Practice operation contract — v1
 
+> Historical component reference. For current checking, completion, and schema changes, see the [STACK migration notes](../math-checker/stack-migration.md) and [release scope](../project/Scope.md).
+
 This contract implements the [five-table design](database-design.md). Every
 operation takes the verified account from the server session, never from the
 request body. `BIGINT` IDs and versions travel as decimal strings in JSON.

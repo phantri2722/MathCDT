@@ -5,7 +5,7 @@
 Students solving the same equation can struggle for different reasons: misunderstanding a rule, applying it incorrectly, or not knowing what to do next. A worked solution may be correct yet fail to address the particular difficulty. Even a relevant explanation may need several follow-up conversations before the student understand it
 
 ## The intended value
-The system aims to close the gap between receiving a mathematical answer and receiving help that actually enables learning.
+MathCDT checks students' solution steps, provides contextual help in Vietnamese, and retains work for future practice. The checker handles the reviewed equations, inequalities, and systems described in the [release scope](Scope.md). The tutor uses checking results to explain the work.
 
 ## Why LLM?
 | Benefit |	What it enables | Value for the student	|
@@ -18,7 +18,7 @@ The system aims to close the gap between receiving a mathematical answer and rec
 
 ## Users
 
-Students practise mathematics in Vietnamese, get contextual tutoring, and resume saved work. Teachers publish exercises and review student practice records. Admins have those staff capabilities and manage accounts and teacher roles.
+Students practise mathematics in Vietnamese, get contextual tutoring, and resume saved work. Teachers can preview and publish exercises. Staff practice-record review has an open release authorization condition described in the [release scope](Scope.md). Admins have those staff capabilities and manage accounts and teacher roles.
 
 Learning activities require a verified account. Students can recover access by email. Sessions are limited to the active browser session and provide visible logout. See the [release scope](Scope.md) for role permissions and release boundaries.
 

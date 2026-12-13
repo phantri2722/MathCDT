@@ -1,12 +1,14 @@
 # MathCDT Software Specifications and Requirements Argument
 
+The STACK contracts below describe the current checker. Release requirements and known implementation gaps are identified separately. See the [scope and implementation status](Scope.md) and [STACK migration notes](../math-checker/stack-migration.md).
+
 ## Representations and proposed defaults
 
 Names in backticks are logical fields or events, not a database schema or a selected API format. A conforming implementation may represent them differently while preserving the contracts.
 
 - An `attempt` associates a trusted account owner, reviewed `exercise_key`, original equation, ordered steps/revisions, checking feedback, tutoring exchanges, and assistance evidence. `learner_key` denotes that account owner; an email address is not the owner key. Every attempt belongs to the authenticated account from creation.
 - An account has an email address, a password verifier, and an email-verification state. An authenticated session refers to that account. Neither session evidence nor account credentials may be supplied to the LLM.
-- A `step` retains entered text, parsed equation when available, and a revision identity. A checking result refers to an exact predecessor/current revision pair, not just a position in a list.
+- A `step` retains entered text, parsed equation when available, and a revision identity. A checking result refers to a submitted path prefix and is stored against its predecessor and current revision pair. The saved result includes `is_terminal`.
 - Checking outcomes are `valid`, `invalid`, `unsupported`, or `check_failed`; pending and superseded results are separately identified as not current judgments.
 - A tutoring request binds the selected step/revision, question, optional reasoning, requested presentation, and assistance permission. Relevant prior evidence is optional and its absence is explicit.
 - The first tutor uses Google's hosted Gemini API with `gemini-2.5-flash`, replacing the earlier open-source-model shortlist. Generation is text-only; training, fine-tuning, local inference, and multi-model routing are outside this slice. Current experiments use a free-tier project subject to its access/quota; the model ID alone does not establish free billing.
@@ -20,47 +22,43 @@ Names in backticks are logical fields or events, not a database schema or a sele
 
 **Input:** request to list or select a reviewed `exercise_key` under the current `learner_key`.
 
-**Output/state:** return selectable reviewed exercises with their statements; selection creates or opens an attempt containing that exercise's original equation. Only exercises whose equations pass supported-domain validation are selectable; a bank/domain mismatch is a content-configuration problem, not a student error. Reject missing or unreviewed keys with an explanatory result. Selection does not depend on accepting a recommendation or using tutoring. Content review status is enforced by software; source mathematics and metadata have the external dependencies in ASM05 and ASM06.
+**Output/state:** return selectable reviewed exercises with their statements; selection creates or opens an attempt containing that exercise's original equation. Selection offers reviewed, non-retired exercises. The current authoring endpoint enforces the STACK syntax allowlist. The separate preview can report mathematical warnings, and release-level publication validation remains open under SPEC26. Reject missing or unreviewed keys with an explanatory result. Selection does not depend on accepting a recommendation or using tutoring. Content review status is enforced by software; source mathematics and metadata have the external dependencies in ASM05 and ASM06.
 
 Exercise listing/selection requires verified-account login. Selection creates or opens only an account-owned attempt; a missing, expired, or unverified session returns an access limitation with the applicable login/verification action under SPEC16/SPEC22.
 
 ### SPEC02 — Input interpretation and supported domain
 
-**Input:** entered equation/step text.
+**Input:** the stored exercise and student step text in Maxima-compatible notation. The browser uses MathLive for entry, converts to Maxima notation for submission, and uses KaTeX for display.
 
-**Output:** preserve the original text and return either its interpreted equation plus exact affine representation, or `unsupported` with a reason and an input example. Show the interpretation with the submitted work so transcription can be corrected. Runtime failure produces `check_failed`, not a mathematical judgment.
+**Implemented exercise families:** one-variable linear equations, quadratics (including irrational real roots), equations with a variable in the denominator, absolute-value equations, linear and quadratic inequalities, and systems of two linear equations. Checking uses the real-number context. The families describe the reviewed content and intended use of the adapter. Passing its authoring allowlist alone does not establish that CAS solving or completion is supported for every expression it admits.
 
-**Proposed domain:** equations in one variable `x` over the real numbers whose sides are built from exact rational constants and `x`, using parentheses, addition, subtraction, multiplication with at least one constant operand, and division by a nonzero constant. Decimal literals, if supported, denote exact finite rationals; the accepted decimal notation must be documented. Common forms such as `2x` and `2(x + 3)` are interpreted as multiplication. Variable products, variable denominators, powers/functions, multiple variables, and undefined division are outside this default. Return a reason rather than attempting an unconstrained evaluation of input text.
+**Authoring:** the allowlist accepts only its declared variables, functions, relations, and arithmetic syntax. Write multiplication explicitly, for example `2*(x+3)=10`, and use the documented notation for `sqrt`, `abs`, `and`, and `or`. Authoring and student inputs have separate validation rules and bounds. The student path is limited to 50 steps and a bounded request size. Preserve the submitted step text with its revision.
 
-For each accepted expression, normalization returns `(a, b)` denoting exactly `a*x + b`. Addition/subtraction combine coefficients; multiplication requires a constant operand; division requires a nonzero constant divisor. The parser/normalizer must preserve meaning under the adopted notation. This is an internal correctness obligation, not ASM01. ASM01 supplies the different bridge from entered notation to the student's intended work.
+**Outcomes:** input outside checking limits or rejected by STACK input validation is `unsupported`. A technical checker failure is `check_failed`. The active adapter and supported examples are in the [STACK migration notes](../math-checker/stack-migration.md).
 
 ### SPEC03 — Mathematical checking
 
-**Input:** interpreted predecessor equation and proposed next equation from SPEC02.
+**Input:** the original exercise, the ordered current steps that precede the proposed step, and the proposed step.
 
-For an equation normalized to `A*x + B = 0`, define its solution set over the reals:
+**Current check:** send the chain to STACK/Goemaxima. STACK uses `EquivFirst` with `assume_real` to check it relative to the original exercise. Return `valid` or `invalid` when a supported mathematical verdict is available, `unsupported` on rejected student input, and `check_failed` on a technical failure. A chain failure does not necessarily isolate the last step as the first mathematical error.
 
-- If `A` is nonzero: the singleton containing `-B/A`.
-- If `A = 0` and `B = 0`: all real numbers.
-- Otherwise: the empty set.
-
-**Output:** `valid` exactly when the two supported equations have equal solution sets; otherwise `invalid`. Use exact arithmetic. An unsupported operand returns `unsupported`; an execution failure returns `check_failed`. Neither is converted to `invalid` or `valid`.
-
-This contract accepts supported equivalent routes without requiring a predefined sequence. Equivalence does not establish that a student understands the operation or justify a specific claimed rule; SPEC04 and SPEC08 cover the explanation. Correctness across the domain requires review of parsing, normalization, and comparison, not just a few example tests.
+Preserve support for alternative valid paths. Verify behavior with reviewed cases for each declared family, including domain restrictions and transformations that add or remove solutions. A successful verdict establishes the result of the configured chain check. It does not on its own explain the student's method or establish learner understanding.
 
 ### SPEC04 — Checking feedback and recognized errors
 
-**Input:** checking outcome, its exact step/revision pair, and any matching reviewed transformation-error pattern.
+**Input:** the chain check result and the revision pair to which the attempt saves it.
 
-**Output:** a Vietnamese feedback item attached to that transition, with separate wording for mathematical validity, invalidity, unsupported input, and inability to check. Emit a specific error explanation only when a reviewed pattern applies; otherwise describe the failed equivalence without inventing a misconception. Examples and scope guidance come from the declared input policy. A pattern identifies an observed transformation issue, not a fixed student ability. Mathematics in reviewed patterns and explanations depends on ASM05.
+**Current output:** show distinct Vietnamese feedback for valid, invalid, unsupported, and technical-failure outcomes. The checker currently returns generic wording for these statuses. The contextual tutor may explain a selected step using the saved result and current work.
+
+**Release requirement under BR05:** use a reviewed pattern when one applies to identify and explain the observed transformation error. A reviewed error taxonomy and persistent structured error observations are not supplied by the current STACK adapter. Preserve that gap when interpreting recommendation evidence under SPEC12 and SPEC13.
 
 ### SPEC05 — Revision, result freshness, and completion
 
-**Input:** a step edit or returned checking result.
+**Input:** a submitted step or revision, a retry of a technical check failure, or a change to the active path.
 
-**State/output:** retain the revision history, replace the current revision, and mark dependent checking results superseded until rechecked. Apply a returned result as current only if its predecessor and step revision still match. A locally valid step after an invalid step does not validate the entire path.
+**State/output:** retain revisions and checks. A step submission checks its current prefix. An edit also rechecks affected later prefixes in order. The active path derives results from current step and predecessor references. Retry is available for a current `check_failed` step and records a fresh checking result. A technical failure preserves the submitted work.
 
-Completion requires a current valid path from the original equation to a supported terminal form. For a singleton solution, the terminal form isolates `x` on one side and the matching constant on the other. If exercises with all-real or empty solution sets are admitted, terminal constant equality/contradiction must correspond to that solution-set class. Never infer completion from an answer-shaped string alone. Editing a completed path triggers reassessment and may remove current completion status; prior delivered assistance is retained.
+**Completion:** require a contiguous current path with a `valid` check for every step and true `is_terminal` on the final check. STACK's solved-form predicate checks supported equality or inequality clauses, including conjunctions or disjunctions of clauses, that compare a variable from the problem with a finite real constant. Equality requires the variable on the left. This predicate and the equivalence verdict both matter. A final answer-shaped entry does not repair an invalid earlier path. Teacher preview can identify identities and no-real-solution cases. Its preview status does not guarantee those cases have a recognized student terminal form.
 
 ### SPEC06 — Tutoring context
 
@@ -72,7 +70,7 @@ Use only history authorized for the current account. Never include email address
 
 Current work and explicit student corrections take precedence over older interpretations. If the API context limit requires omission, preserve the current request, selected work, checking state, and permission first; identify omitted history rather than inventing a summary or pretending the context is complete. This contract supplies information; it does not establish that the resulting text meets SPEC08.
 
-The [v1 operation contract](../tutoring/implementation-contract.md) binds these fields to the current database: original equation from the attempt, selected revision from practice steps, and predecessor/outcome/feedback from the exact current check. The browser supplies the selection, question, optional reasoning, help level, presentation, parent exchange, expected practice version, and request key; it cannot supply authoritative checking results or arbitrary model history. Published parent exchanges must belong to the same attempt. An ID-only context manifest records the immutable sources and omissions; the model receives the bounded pedagogical context, not credentials or database access. Cross-attempt personalization is not loaded in this first slice and is explicitly unavailable, rather than inferred as success or difficulty.
+The [tutoring operation contract](../tutoring/implementation-contract.md) binds these fields to the current database: original equation from the attempt, selected revision from practice steps, and predecessor/outcome/feedback from the exact current check. The browser supplies the selection, question, optional reasoning, help level, presentation, parent exchange, expected practice version, and request key; it cannot supply authoritative checking results or arbitrary model history. Published parent exchanges must belong to the same attempt. An ID-only context manifest records the immutable sources and omissions; the model receives the bounded pedagogical context, not credentials or database access. Cross-attempt personalization is not loaded by the current integration and is explicitly unavailable, rather than inferred as success or difficulty.
 
 ### SPEC07 — API requests and response binding
 
@@ -82,7 +80,7 @@ The [v1 operation contract](../tutoring/implementation-contract.md) binds these 
 
 Malformed, failed, or timed-out responses go to SPEC17. A response to superseded work must not be inserted as advice about the current revision: suppress it or attach it only to explicitly identified historical work. Successful candidates pass through the response, permission, and mathematical publication contracts before being shown. No model response can alter stored checking outcomes or select another student's records.
 
-The v1 request is reserved in a short transaction, generated without an open database transaction, and conditionally finalized after session and practice-version checks. No automatic provider retry or model fallback occurs. Same-key replay returns committed state without a second generation; an expired pending request cannot publish a late result. Exact states, time bounds, HTTP behavior, and explicit retry semantics are defined in the operation contract.
+The tutoring request is reserved in a short transaction, generated without an open database transaction, and conditionally finalized after session and practice-version checks. No automatic provider retry or model fallback occurs. Same-key replay returns committed state without a second generation; an expired pending request cannot publish a late result. Exact states, time bounds, HTTP behavior, and explicit retry semantics are defined in the operation contract.
 
 ### SPEC08 — Tutoring response content contract
 
@@ -128,13 +126,13 @@ Associate evidence with the authenticated account from attempt creation and reta
 
 Define `completed_without_tutoring` only from completion plus absence of delivered MathCDT tutoring in that attempt. Do not rename it `mastered`, `understood`, or `fully_unaided`. Publication records show that help was made available, not that the learner read or understood it; external help is unobserved.
 
-The [v1 database design](../tutoring/database-design.md) adds one `tutoring_exchanges` table to the existing five practice tables. Each row binds a question and its request status to an attempt, selected revision/check, optional published parent, requested permission, and any committed published response. Published clarification-only messages and service notices do not count as tutoring assistance; actual explanations, hints, examples, worked steps, and solutions do. Failed, pending, rejected, or stale candidates are not published help. Revision edits retain earlier published assistance; a derived assistance flag does not alter the practice checker's completion judgment.
+The [tutoring database design](../tutoring/database-design.md) adds one `tutoring_exchanges` table to the existing five practice tables. Each row binds a question and its request status to an attempt, selected revision/check, optional published parent, requested permission, and any committed published response. Published clarification-only messages and service notices do not count as tutoring assistance; actual explanations, hints, examples, worked steps, and solutions do. Failed, pending, rejected, or stale candidates are not published help. Revision edits retain earlier published assistance; a derived assistance flag does not alter the practice checker's completion judgment.
 
 ### SPEC13 — Recommendations
 
 **Input:** eligible reviewed exercises, reviewed skill/difficulty metadata, and existing practice evidence.
 
-**Proposed rule-based output:** recommend a different reviewed exercise addressing a recognized difficulty in the latest relevant attempt; if completion required tutoring, prefer comparable practice on that skill; otherwise use the reviewed progression ordering without claiming mastery. With no relevant history or matching candidate, offer the reviewed starting/fallback selection and identify the lack of personalization evidence. Ties use a documented stable ordering. This policy requires review under DEC03.
+**Proposed rule-based output:** recommend a different reviewed exercise addressing a recognized difficulty in the latest relevant attempt; if completion required tutoring, prefer comparable practice on that skill; otherwise use the reviewed progression ordering without claiming mastery. With no relevant history or matching candidate, offer the reviewed starting/fallback selection and identify the lack of personalization evidence. Ties use a documented stable ordering. This release policy requires review under DEC03. The implementation currently offers the first unattempted exercise in its configured practice order, then an unattempted fallback from the bank. It does not yet match errors or tutoring evidence to reviewed skill metadata.
 
 Attach an explanation derived from the selected rule and actual evidence references. Reject fabricated or cross-learner references. Recommendations do not prevent selecting another bank exercise. Correct rule execution depends on the semantic metadata bridge in ASM06; actual educational benefit remains HYP03.
 
@@ -186,7 +184,7 @@ Provide Vietnamese registration, verification/resend, login, forgot-password/res
 
 **Input:** the configured system and a versioned acceptance profile containing mathematical fixtures, supported notation, assistance rules, audience/task conditions, response rubrics and thresholds, model/prompt/configuration identity, deployment/fault conditions, and the account-access/email policy parameters from DEC09.
 
-**Output:** an assessment record for each relevant QR with the sample, configuration, reviewed expectations, observations, pass/fail counts, failures, repeated-run variability, and unresolved conditions. Missing required profile values produce `not_assessable`, not `passed`. A reviewed acceptance sample for QR10 permits no materially incorrect mathematical reasoning; this is a sample gate, not a universal production guarantee.
+**Output:** an assessment record for each relevant QR with the sample, configuration, reviewed expectations, observations, pass/fail counts, failures, repeated-run variability, and unresolved conditions. Missing required profile values produce `not_assessable`, not `passed`. Include family-specific STACK fixtures and injected checker failures as described in QR01 and QR07. A reviewed acceptance sample for QR10 permits no materially incorrect mathematical reasoning; this is a sample gate, not a universal production guarantee.
 
 Test the software contracts directly, including wrong/missing/late model responses, stale revisions, saved-state recovery, account changes, unauthenticated/unverified learning requests, verification/password recovery, and logout/expiry. Include email failure/delay and link replay scenarios. Independently review generated language and observe representative learner tasks. Record reviewer disagreement and its resolution. Sample evaluation does not prove all future output postconditions or causally establish learning; preserve HYP01–HYP04 as empirical questions.
 
@@ -196,7 +194,7 @@ Test the software contracts directly, including wrong/missing/late model respons
 
 **Output:** measure elapsed time using a consistent client-side monotonic clock from submission to complete usable response. Report checking and tutoring separately, with failures/timeouts explicitly counted as not meeting the usable-response objective. Report the 90th-percentile usable-response latency together with the total request count, completed-response count, failure fraction, and fraction meeting the agreed time bound; do not hide failures by reporting only successful latency.
 
-If the time bounds, acceptable failure fraction, workload, output-size policy, or environment are absent, QR06 remains unassessable. The application must enforce configured deadlines and failure behavior, but cannot make an external provider satisfy an unestablished latency bound. ASM09/ASM10 and DEC05/DEC08 constrain any resulting claim.
+If the time bounds, acceptable failure fraction, workload, output-size policy, or environment are absent, QR06 remains unassessable. The application must enforce configured deadlines and failure behavior, but cannot make an external provider satisfy an unestablished latency bound. ASM09, ASM10, ASM15, and DEC05/DEC08 constrain any resulting claim.
 
 ### SPEC21 — Registration, email verification, and login
 
@@ -245,8 +243,8 @@ The matrices below cover student BR and QR items. Staff requirements are traced 
 | --- | --- | --- | --- |
 | **BR01** | SPEC01, SPEC14, SPEC18 | ASM03, ASM05, ASM07 | Conditional: selectable reviewed exercises reach the student; review domain/content. |
 | **BR02** | SPEC01, SPEC02, SPEC18 | ASM01, ASM07 | Conditional: entry and displayed history correspond to the student's work. |
-| **BR03** | SPEC02–SPEC04, SPEC18 | ASM01, ASM07 | Conditional: meaning-preserving parsing and solution-set comparison establish the judgment; DEC01 must be bound. |
-| **BR04** | SPEC03, SPEC04, SPEC18 | ASM01, ASM07 | Conditional: distinct software outcomes become distinct feedback about the intended transformation. |
+| **BR03** | SPEC02–SPEC04, SPEC18 | ASM01, ASM07, ASM15 | Conditional on the declared STACK domain and validated equivalence behavior under ASM15 and DEC01. |
+| **BR04** | SPEC03, SPEC04, SPEC18 | ASM01, ASM07, ASM15 | Conditional: distinct software outcomes become distinct feedback about the intended transformation. |
 | **BR05** | SPEC04, SPEC18 | ASM01, ASM05, ASM07 | Conditional for recognized reviewed patterns; teaching correctness depends on approved pattern/content and correct matching. |
 | **BR06** | SPEC05, SPEC15, SPEC18 | ASM01, ASM07 | Conditional: version matching prevents old feedback being attributed to revised work. |
 | **BR07** | SPEC06–SPEC09, SPEC17, SPEC18 | ASM02, ASM03, ASM07, ASM09 | Open: conversation transport is specified; meaningful Vietnamese tutoring still needs the content assurance in GAP02/GAP04. |
@@ -275,7 +273,7 @@ The matrices below cover student BR and QR items. Staff requirements are traced 
 
 | REQ | SPEC | ASM | Argument status / remaining obligation |
 | --- | --- | --- | --- |
-| **QR01** | SPEC02–SPEC05, SPEC19 | ASM01, ASM05 | Conditional within the proposed exact domain; mathematical/code correctness obligations remain, and tests alone are insufficient. |
+| **QR01** | SPEC02–SPEC05, SPEC19 | ASM01, ASM05, ASM15 | Conditional within the reviewed STACK domain. Validate family-specific equivalence, terminal forms, and result mapping under ASM15. |
 | **QR02** | SPEC03, SPEC10, SPEC11, SPEC19 | ASM01, ASM05 | Open: declared worked blocks can be checked, but all worked mathematics must be covered; GAP02. |
 | **QR03** | SPEC06–SPEC09, SPEC19 | ASM01, ASM02 | Open: relevance postconditions and their thresholds need evidence and binding; GAP02/GAP04. |
 | **QR04** | SPEC08, SPEC18, SPEC19 | ASM03, ASM07 | Open: Vietnamese text is a software output; actual comprehensibility requires learner evidence and thresholds; GAP04. |
@@ -300,11 +298,11 @@ These arguments address BR/QR obligations, not a proof that every organizational
 
 ## Worked conditional argument
 
-Take a student's submitted transition from `2(x + 3) = 10` to `2x + 3 = 10`.
+Take a student's submitted transition from `2*(x + 3) = 10` to `2*x + 3 = 10`.
 
 1. Under ASM01, those entries represent the transformation the student intends to check.
 2. SPEC02 preserves their mathematical meanings. The original equation has solution set `{2}`; the submitted next equation has solution set `{7/2}`.
-3. SPEC03 therefore returns `invalid`; it cannot return `valid` merely because the text resembles a familiar expansion.
+3. The expected STACK verdict under SPEC03 is `invalid`. Check that expectation against the configured service; a fixture's mathematical argument does not verify the adapter by itself.
 4. SPEC04 binds that outcome to the exact transformation. SPEC05 prevents a later edit being judged using this superseded outcome, and SPEC18 presents the corresponding feedback.
 5. Under ASM07, that feedback reaches the student through the supported input/display environment.
 
@@ -325,24 +323,28 @@ For this case, these premises give a conditional argument for BR03, BR04, and th
 
 | ID | Decision | Current status |
 | --- | --- | --- |
-| **DEC01** | Supported notation, exact affine domain, terminal forms, and mathematical/error-pattern coverage | SPEC02–SPEC05 are proposed defaults; review against the actual exercise bank before baselining. |
-| **DEC02** | Permitted information for conceptual help, each hint level, worked current steps, full solutions, and analogous examples | Documented for the first slice as policy `tutoring-v1` in `docs/tutoring/assistance-policy.md`: four explicit levels, per-request permission, correction roots, and analogous-example rules. Runtime enforcement and expanded live evaluation remain pending; GAP03 is not closed. |
+| **DEC01** | STACK notation, supported exercise families, solved forms, and error-pattern coverage | SPEC02 through SPEC05 describe the current checker. Confirm release coverage with reviewed cases and live STACK verification. Structured error-pattern feedback remains open. |
+| **DEC02** | Permitted information for conceptual help, each hint level, worked current steps, full solutions, and analogous examples | Documented as policy `tutoring-v1` in `docs/tutoring/assistance-policy.md`: four explicit levels, per-request permission, correction roots, and analogous-example rules. Runtime enforcement and expanded live evaluation remain pending; GAP03 is not closed. |
 | **DEC03** | Recommendation rules, reviewed metadata, tie order, and no-history fallback | SPEC13 is a proposed simple policy, not an agreed model of student ability. |
 | **DEC04** | Identity mechanism and shared-device/session behavior | Release scope: email/password registration, email verification, and login required before all learning activities; each attempt belongs to its authenticated account from creation. Keep retained history, email password recovery, active-browser-session login without "Remember me", and visible logout. Guest access, temporary guest history, and guest-to-account saving are outside release scope. SPEC16/SPEC21–SPEC23 define the active contracts. Detailed security/delivery parameters are DEC09; identity validation remains GAP05. |
 | **DEC05** | Audience, quality rubrics/thresholds, performance bounds, and evaluation tasks | Pending as recorded in Quality_Requirements.md; no numeric values are invented. |
-| **DEC06** | API provider/model, generation settings, context capacity, and supported response contract | Selected: Google Gemini API, `gemini-2.5-flash`, text-only. The v1 operation contract defines a 24,000-character bounded context, 2,048 output tokens, temperature 0.7, a 60-second provider timeout, and structured candidates. These are implementation defaults, not measured acceptance targets; actual quota/access, usage, and model behavior require verification. Training/fine-tuning and local inference remain excluded. |
+| **DEC06** | API provider/model, generation settings, context capacity, and supported response contract | Selected: Google Gemini API, `gemini-2.5-flash`, text-only. The tutoring operation contract defines a 24,000-character bounded context, 2,048 output tokens, temperature 0.7, a 60-second provider timeout, and structured candidates. These are implementation defaults, not measured acceptance targets; actual quota/access, usage, and model behavior require verification. Training/fine-tuning and local inference remain excluded. |
 | **DEC07** | Complete mathematical/disclosure coverage for generated content and reviewed fallback coverage | Unresolved; critical to GAP02/GAP03 and the strength of any correctness claim. |
 | **DEC08** | Supported client/workload environment and persistence/failure-recovery model | Unresolved; required for operational claims and tests. |
-| **DEC09** | Account-security and email-delivery parameters | Selected v1 profile (2026-10-25), recorded in [DEC09 — v1 account-security profile](#dec09--v1-account-security-profile), including accepted deviations from SPEC21–SPEC23. These are parameters of the agreed DEC04 scope, not a reopening of that scope. |
+| **DEC09** | Account-security and email-delivery parameters | The [development account profile](#dec09--account-security-and-email-delivery) records the current defaults. Verify release email delivery and operating limits under SPEC21 through SPEC23 and QR18. |
 | **DEC10–DEC13** | Admin and Teacher roles: record visibility, consent for minors, account deletion, staff session parameters | Defined in the [release scope](Scope.md) with SPEC25–SPEC29. DEC11 remains an open release gate. |
 
-### DEC09 — v1 account-security profile
+<a id="dec09--v1-account-security-profile"></a>
+
+### DEC09 — Account security and email delivery
+
+The settings below describe development behavior. For release, configure real email delivery and evaluate expiry, resend and recovery limits, replay, session revocation, and access failures under QR18.
 
 **Principle:** no auth-specific tables. Account state lives in `accounts`; sessions, CSRF tokens, and email links are stateless HMAC-SHA256 signatures under one server secret (`SECRET_KEY`, environment only, never committed). Only the standard library is used (`hashlib.scrypt`, `hmac`, `secrets`).
 
 **Stored state** (`accounts`, migration 002): `email` (unique, stored normalized), `password_hash` (scrypt), `verified_at` (null = unverified), `session_epoch` (integer, incremented by logout and password reset).
 
-| Parameter | v1 value |
+| Parameter | Development value |
 | --- | --- |
 | Email service | One `send_email(to, subject, body)` function; development writes the message and link to the server log. A real provider replaces the function body when chosen. |
 | Email comparison | Trim surrounding whitespace and lowercase before storage and lookup; uniqueness is enforced by a database constraint on the normalized value. |
@@ -356,9 +358,9 @@ For this case, these premises give a conditional argument for BR03, BR04, and th
 | Request limits | None in the application. Login and registration are throttled per IP by the reverse proxy (`limit_req`) at deployment; scrypt cost slows online guessing. |
 | Browser close/restore | Not treated as logout (SPEC22). Shared-device protection relies on explicit logout and the 12 h absolute expiry. |
 
-**Accepted deviations from SPEC21–SPEC23 for v1:**
+**Development differences from SPEC21 through SPEC23:**
 
-1. **Verification link has no expiry and is not consumed** (SPEC21 requires "unexpired and unconsumed"). Accepted because verification grants no access without the password.
+1. **Verification link has no expiry and is not consumed** (SPEC21 requires "unexpired and unconsumed"). Verification still requires the password at sign-in.
 2. **No idle session expiry** (SPEC22 requires idle and absolute expiry). An unattended, unclosed shared browser stays logged in for up to 12 h. Revisit when shared-device validation (FM12) is run.
 3. **No application-level request limits** for registration, verification, resend, recovery, or token attempts (SPEC21, SPEC23). Proxy IP throttling covers login/registration at deployment. Add resend/recovery limits before a real email provider is connected, because email can then be used to flood an inbox.
 4. **Logout is account-wide**, a stronger behavior than SPEC22's per-session invalidation.

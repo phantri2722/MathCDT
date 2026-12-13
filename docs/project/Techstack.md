@@ -8,11 +8,13 @@
 | Frontend framework | Next.js (React) | Pages, navigation, and interactive account, practice, and tutoring interfaces. |
 | Frontend language | TypeScript | Typed frontend code and API response representations. |
 | Styling | Tailwind CSS | Styling and responsive layouts for the Vietnamese interface. |
-| Backend language | Python | Practice rules, mathematical checking, tutoring coordination, and recommendations. |
+| Backend language | Python | Practice rules, the STACK adapter, tutoring coordination, and recommendations. |
 | Backend framework | FastAPI | HTTP endpoints under `/api/v1`, request validation, and the [OpenAPI contract](../../openapi.yaml). |
-| Database | PostgreSQL | Persistent account/session records, exercise metadata, attempts, revisions, checking results, tutoring history, and assistance evidence. |
+| Database | PostgreSQL | Persistent account/session records, exercises and authorship, attempts, revisions, checking results, tutoring history, and assistance evidence. |
 | Python environment and dependencies | uv | Manages the project environment and locks dependencies for Python 3.11 or newer. |
-| ORM | | |
-| Hosting | | |
-| LLM | | |
+| Database access | psycopg | SQL repositories and migrations. |
+| Mathematical verification | STACK REST and Goemaxima | Checks solution paths and terminal forms, previews authored exercises, and verifies worked tutoring sequences. |
+| Math entry and display | MathLive and KaTeX | Enters math in the browser, submits Maxima-compatible text, and renders formulas. |
+| LLM | Hosted Gemini API | Contextual Vietnamese tutoring with a separately verified worked-math path. |
 
+See the [STACK migration notes](../math-checker/stack-migration.md) for the Docker profile and local checker setup.
