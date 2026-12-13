@@ -1,0 +1,94 @@
+---
+title: MathCDT system architecture
+---
+flowchart LR
+    Student([Student])
+    Teacher([Teacher])
+    Admin([Admin])
+
+    subgraph Web[Next.js web application]
+        direction TB
+        Browser["Browser interface<br/>Practice, tutoring, history, and exercise authoring<br/>MathLive input and KaTeX rendering"]
+        Proxy["Next.js API proxy<br/>Forwards supported requests and session cookies"]
+        Browser -->|Same-origin requests| Proxy
+    end
+
+    subgraph Backend[FastAPI backend]
+        direction TB
+        Routes["HTTP API at /api/v1<br/>Session and role checks"]
+        Accounts["Accounts<br/>Registration, recovery, and staff account operations"]
+        Exercises["Exercise management<br/>Catalog, authoring, preview, and retirement"]
+        Practice["Solution process tracking<br/>Attempts, step revisions, and completion"]
+        Tutoring["AI tutoring and feedback<br/>Selected-step help, hints, and worked guidance"]
+        Recommendations["Adaptive learning<br/>Current: fixed-order suggestions<br/>Planned: error-aware follow-up practice"]
+        Checker["Mathematical verification<br/>STACK adapter and verdict mapping"]
+        History["Learning analytics<br/>Current: practice history<br/>Extension: skill and recurring-error reports"]
+        Errors["Error analysis · planned<br/>Classify and retain recognized errors"]
+        Strategy["Strategy analysis · extension<br/>Identify the learner's solution approach"]
+        Learner["Learner modeling · extension<br/>Estimate proficiency by skill"]
+
+        Routes --> Accounts
+        Routes --> Exercises
+        Routes --> Practice
+        Routes --> Tutoring
+        Routes --> Recommendations
+        Routes --> History
+        Exercises -->|Preview an authored exercise| Checker
+        Practice -->|Exercise availability and attempt status| Recommendations
+        Practice -->|Check or retry a solution step| Checker
+        History -->|Read saved attempts| Practice
+        Tutoring -->|Verify declared worked mathematics| Checker
+        Checker -.->|Checked step evidence| Errors
+        Practice -.->|Solution paths| Strategy
+        Exercises -.->|Reviewed skill and difficulty metadata| Recommendations
+        Errors -.->|Recognized difficulties| Recommendations
+        Strategy -.->|Approach evidence when relevant| Recommendations
+        Practice -.->|Attempts and assistance evidence| Learner
+        Errors -.->|Skill-level error evidence| Learner
+        Learner -.->|Estimated proficiency| Recommendations
+        Errors -.->|Recurring difficulties| History
+        Learner -.->|Skill progress| History
+    end
+
+    Database[("PostgreSQL<br/>Accounts, exercises, attempts, checks, and tutoring exchanges")]
+    Gemini["Hosted Gemini API<br/>Generates contextual tutoring responses"]
+    EmailLog["Development email adapter<br/>Verification and recovery links go to server logs"]
+
+    subgraph CAS[Mathematical verification services]
+        direction TB
+        Stack["STACK REST API<br/>Equivalence and solved-form checks"]
+        Maxima["Goemaxima<br/>Computer algebra execution"]
+        Stack -->|CAS evaluation| Maxima
+    end
+
+    Student -->|Practise and request help| Browser
+    Teacher -->|Preview and publish exercises| Browser
+    Admin -->|Exercise authoring| Browser
+    %% Staff account-management and practice-read routes exist in the API.
+    %% DEC11 remains open for staff access to real student records.
+    Proxy -->|HTTP API requests| Routes
+    Accounts -->|Account, role, and session state| Database
+    Accounts -->|Verification and recovery messages| EmailLog
+    Exercises -->|Exercise content and authorship| Database
+    Practice -->|Exercises and saved practice| Database
+    Tutoring -->|Owned practice context and tutoring exchanges| Database
+    Tutoring -->|Bounded context and tutoring request| Gemini
+    Checker -->|Grade request| Stack
+
+    subgraph Legend[Module status]
+        direction TB
+        CurrentKey["Implemented"]
+        PartialKey["Basic implementation"]
+        PlannedKey["Planned"]
+        ExtensionKey["Extension"]
+        FlowKey["Solid arrows: current flows<br/>Dashed arrows: proposed flows"]
+    end
+
+    classDef current fill:#dbeafe,stroke:#1d4ed8,color:#172554,stroke-width:2px;
+    classDef partial fill:#ccfbf1,stroke:#0f766e,color:#134e4a,stroke-width:2px;
+    classDef planned fill:#fef3c7,stroke:#92400e,color:#451a03,stroke-width:2px;
+    classDef extension fill:#ede9fe,stroke:#6d28d9,color:#2e1065,stroke-width:2px;
+    class Accounts,Exercises,Practice,Tutoring,Checker,CurrentKey current;
+    class Recommendations,History,PartialKey partial;
+    class Errors,PlannedKey planned;
+    class Strategy,Learner,ExtensionKey extension;

@@ -1,0 +1,351 @@
+{
+  "version": "4.0.0",
+  "darkMode": true,
+  "gridEnabling": false,
+  "currentViewName": null,
+  "defaultView": {
+    "detailLevel": "All",
+    "relationshipMode": "All",
+    "tablePositions": [
+      {
+        "name": "accounts",
+        "schemaName": "public",
+        "x": 16,
+        "y": 160
+      },
+      {
+        "name": "account_action_tokens",
+        "schemaName": "public",
+        "x": 448,
+        "y": 256
+      },
+      {
+        "name": "exercises",
+        "schemaName": "public",
+        "x": 448,
+        "y": 568
+      },
+      {
+        "name": "skills",
+        "schemaName": "public",
+        "x": 448,
+        "y": 16
+      },
+      {
+        "name": "exercise_skills",
+        "schemaName": "public",
+        "x": 944,
+        "y": 168
+      },
+      {
+        "name": "practice_attempts",
+        "schemaName": "public",
+        "x": 944,
+        "y": 816
+      },
+      {
+        "name": "practice_step_revisions",
+        "schemaName": "public",
+        "x": 1424,
+        "y": 416
+      },
+      {
+        "name": "practice_checks",
+        "schemaName": "public",
+        "x": 1880,
+        "y": 504
+      },
+      {
+        "name": "error_patterns",
+        "schemaName": "public",
+        "x": 1424,
+        "y": 72
+      },
+      {
+        "name": "error_observations",
+        "schemaName": "public",
+        "x": 2368,
+        "y": 184
+      },
+      {
+        "name": "tutoring_exchanges",
+        "schemaName": "public",
+        "x": 2368,
+        "y": 912
+      }
+    ],
+    "tableGroupCollapseStates": [],
+    "stickyNoteLayouts": [],
+    "referencePaths": [
+      {
+        "firstFieldNames": [
+          "account_id"
+        ],
+        "firstTableName": "account_action_tokens",
+        "firstSchemaName": "public",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "id"
+        ],
+        "secondTableName": "accounts",
+        "secondSchemaName": "public",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "author_id"
+        ],
+        "firstTableName": "exercises",
+        "firstSchemaName": "public",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "id"
+        ],
+        "secondTableName": "accounts",
+        "secondSchemaName": "public",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "exercise_id"
+        ],
+        "firstTableName": "exercise_skills",
+        "firstSchemaName": "public",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "id"
+        ],
+        "secondTableName": "exercises",
+        "secondSchemaName": "public",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "skill_id"
+        ],
+        "firstTableName": "exercise_skills",
+        "firstSchemaName": "public",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "id"
+        ],
+        "secondTableName": "skills",
+        "secondSchemaName": "public",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "reviewed_by_account_id"
+        ],
+        "firstTableName": "exercise_skills",
+        "firstSchemaName": "public",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "id"
+        ],
+        "secondTableName": "accounts",
+        "secondSchemaName": "public",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "owner_id"
+        ],
+        "firstTableName": "practice_attempts",
+        "firstSchemaName": "public",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "id"
+        ],
+        "secondTableName": "accounts",
+        "secondSchemaName": "public",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "exercise_id"
+        ],
+        "firstTableName": "practice_attempts",
+        "firstSchemaName": "public",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "id"
+        ],
+        "secondTableName": "exercises",
+        "secondSchemaName": "public",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "attempt_id"
+        ],
+        "firstTableName": "practice_step_revisions",
+        "firstSchemaName": "public",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "id"
+        ],
+        "secondTableName": "practice_attempts",
+        "secondSchemaName": "public",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "attempt_id"
+        ],
+        "firstTableName": "practice_checks",
+        "firstSchemaName": "public",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "id"
+        ],
+        "secondTableName": "practice_attempts",
+        "secondSchemaName": "public",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "attempt_id",
+          "step_revision_id"
+        ],
+        "firstTableName": "practice_checks",
+        "firstSchemaName": "public",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "attempt_id",
+          "id"
+        ],
+        "secondTableName": "practice_step_revisions",
+        "secondSchemaName": "public",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "attempt_id",
+          "predecessor_revision_id"
+        ],
+        "firstTableName": "practice_checks",
+        "firstSchemaName": "public",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "attempt_id",
+          "id"
+        ],
+        "secondTableName": "practice_step_revisions",
+        "secondSchemaName": "public",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "skill_id"
+        ],
+        "firstTableName": "error_patterns",
+        "firstSchemaName": "public",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "id"
+        ],
+        "secondTableName": "skills",
+        "secondSchemaName": "public",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "id"
+        ],
+        "firstTableName": "practice_checks",
+        "firstSchemaName": "public",
+        "firstRelation": "1",
+        "secondFieldNames": [
+          "check_id"
+        ],
+        "secondTableName": "error_observations",
+        "secondSchemaName": "public",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "error_pattern_id"
+        ],
+        "firstTableName": "error_observations",
+        "firstSchemaName": "public",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "id"
+        ],
+        "secondTableName": "error_patterns",
+        "secondSchemaName": "public",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "attempt_id"
+        ],
+        "firstTableName": "tutoring_exchanges",
+        "firstSchemaName": "public",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "id"
+        ],
+        "secondTableName": "practice_attempts",
+        "secondSchemaName": "public",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "attempt_id",
+          "selected_step_revision_id",
+          "selected_check_id"
+        ],
+        "firstTableName": "tutoring_exchanges",
+        "firstSchemaName": "public",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "attempt_id",
+          "step_revision_id",
+          "id"
+        ],
+        "secondTableName": "practice_checks",
+        "secondSchemaName": "public",
+        "secondRelation": "1",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "attempt_id",
+          "parent_exchange_id"
+        ],
+        "firstTableName": "tutoring_exchanges",
+        "firstSchemaName": "public",
+        "firstRelation": "*",
+        "secondFieldNames": [
+          "attempt_id",
+          "id"
+        ],
+        "secondTableName": "tutoring_exchanges",
+        "secondSchemaName": "public",
+        "secondRelation": "1",
+        "checkPoints": []
+      }
+    ],
+    "elementPositions": [],
+    "groupCollapseStates": [],
+    "linkPaths": []
+  },
+  "views": {}
+}
