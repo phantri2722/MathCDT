@@ -15,8 +15,9 @@ from tests.integration.test_tutoring_repository import _test_database_url
 ROOT = Path(__file__).resolve().parents[2]
 MIGRATIONS = sorted((ROOT / "server/migrations").glob("*.sql"))
 TABLES = [
-    "accounts", "exercises", "practice_attempts", "practice_checks",
-    "practice_steps", "tutoring_exchanges",
+    "accounts", "error_observations", "error_patterns", "exercise_skills",
+    "exercises", "practice_attempts", "practice_checks", "practice_steps", "skills",
+    "tutoring_exchanges",
 ]
 
 
@@ -112,7 +113,7 @@ class TutoringSchemaTests(unittest.TestCase):
         values.update(changes)
         return values
 
-    def test_ordered_migrations_create_exactly_six_tables(self):
+    def test_ordered_migrations_create_expected_tables(self):
         tables = self.connection.execute(
             "select tablename from pg_tables where schemaname=%s order by tablename", (self.schema,),
         ).fetchall()
