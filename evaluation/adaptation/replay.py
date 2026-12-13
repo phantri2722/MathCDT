@@ -1,0 +1,96 @@
+"""Compare the three recommendation modes on synthetic, held-out evidence."""
+
+from collections import Counter
+from datetime import datetime, timedelta, timezone
+import json
+from pathlib import Path
+from time import perf_counter
+
+from server.src.modules.adaptation.model import (
+    AttemptEvidence, CheckedRevision, ErrorMatch, EvidenceSnapshot, ExerciseMetadata,
+    PublishedHelp, RecommendationInputs, Skill,
+)
+from server.src.modules.adaptation.patterns import ERROR_KEY, SKILL_KEY
+from server.src.modules.practice.model import Exercise, PathCheck, StepRevision
+from server.src.modules.recommendations.service import RecommendationService
+
+
+MODES = ("baseline", "targeted", "profile")
+START = datetime(2026, 12, 13, tzinfo=timezone.utc)
+REVIEWED = ExerciseMetadata(2, (Skill(SKILL_KEY, "Cân bằng phương trình"),))
+
+
+def evidence_item(index, event):
+    time = START + timedelta(seconds=index)
+    status = "invalid" if event in ("error", "untagged") else "valid"
+    final = status == "valid"
+    # This family member is distinct from the development exercise fixtures.
+    step = StepRevision(index, 1, 1, "7*x=23" if not final else "x=3")
+    match = ErrorMatch(SKILL_KEY, ERROR_KEY, 1, "Sai dấu", "Trừ cùng hạng tử ở hai vế.") if event == "error" else None
+    check = CheckedRevision(PathCheck(index, index, None, status, is_terminal=final), time, 1, match)
+    help_items = (PublishedHelp(index, "hint", time, 1, None, None),) if event == "helped" else ()
+    return AttemptEvidence(
+        index, 10, "7*x+1=22", time, ExerciseMetadata() if event == "untagged" else REVIEWED,
+        (step,), (check,), help_items,
+    )
+
+
+class Replay:
+    def __init__(self, trace):
+        self.trace = trace
+        history = tuple(reversed(tuple(
+            evidence_item(index, event) for index, event in enumerate(trace["history"], start=1)
+        )))
+        bank = [Exercise(12, "linear-distribute", "3*(x+4)=21", False, False)]
+        if not trace.get("without_comparable"):
+            bank.append(Exercise(13, "comparable", "8*x-3=13", False, False))
+        self.inputs = RecommendationInputs(
+            EvidenceSnapshot(START, history), tuple(bank), {13: REVIEWED},
+        )
+
+    def list_exercises(self, _owner_id):
+        return self.inputs.exercises
+
+    def load_recommendation_inputs(self, _owner_id):
+        return self.inputs
+
+
+def main():
+    traces = json.loads(Path(__file__).with_name("traces.json").read_text(encoding="utf-8"))
+    rule_counts = {mode: Counter() for mode in MODES}
+    failures = []
+    timings = {}
+    for trace in traces:
+        fixture = Replay(trace)
+        for mode in MODES:
+            result = RecommendationService(fixture, fixture, mode=mode).recommend(1)
+            rule_counts[mode][result.reason_code] += 1
+            selected = result.exercise
+            expected = trace["expected"][mode]
+            if selected is None or selected.exercise_key != expected or selected not in fixture.inputs.exercises or selected.has_attempt:
+                failures.append(f"{trace['case']}/{mode}: expected eligible {expected}, got {selected}")
+                continue
+            expected_reason = trace.get(f"{mode}_reason", trace.get("reason") if mode != "baseline" else None)
+            if expected_reason and (
+                result.reason_code != expected_reason or trace["reason_contains"] not in result.explanation
+            ):
+                failures.append(f"{trace['case']}/{mode}: incorrect explanation or reason")
+            if expected_reason and fixture.inputs.metadata[selected.id] != REVIEWED:
+                failures.append(f"{trace['case']}/{mode}: selected the wrong skill or difficulty")
+    for size in (10, 1000):
+        fixture = Replay({"history": ["complete"] * size})
+        policy = RecommendationService(fixture, fixture, mode="profile")
+        started = perf_counter()
+        for _ in range(20):
+            policy.recommend(1)
+        timings[size] = round((perf_counter() - started) * 50, 3)
+    print(json.dumps({
+        "traces": len(traces), "decisions": len(traces) * len(MODES),
+        "reason_counts": rule_counts, "mean_policy_ms_by_attempt_count": timings,
+        "failures": failures,
+    }, indent=2))
+    return bool(failures)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

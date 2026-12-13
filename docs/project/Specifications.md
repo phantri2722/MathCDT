@@ -50,7 +50,7 @@ Preserve support for alternative valid paths. Verify behavior with reviewed case
 
 **Current output:** show distinct Vietnamese feedback for valid, invalid, unsupported, and technical-failure outcomes. The checker currently returns generic wording for these statuses. The contextual tutor may explain a selected step using the saved result and current work.
 
-**Release requirement under BR05:** use a reviewed pattern when one applies to identify and explain the observed transformation error. A reviewed error taxonomy and persistent structured error observations are not supplied by the current STACK adapter. Preserve that gap when interpreting recommendation evidence under SPEC12 and SPEC13.
+**Reviewed error evidence under BR05:** the practice service records a versioned match for an exact invalid check when an active reviewed signature and skill tag apply. The initial signature covers a wrong-sign constant transfer in the reviewed two-step linear family. STACK supplies the underlying verdict. Enabled adaptive tutoring can use the reviewed explanation for the selected first blocking check.
 
 ### SPEC05 — Revision, result freshness, and completion
 
@@ -70,7 +70,7 @@ Use only history authorized for the current account. Never include email address
 
 Current work and explicit student corrections take precedence over older interpretations. If the API context limit requires omission, preserve the current request, selected work, checking state, and permission first; identify omitted history rather than inventing a summary or pretending the context is complete. This contract supplies information; it does not establish that the resulting text meets SPEC08.
 
-The [tutoring operation contract](../tutoring/implementation-contract.md) binds these fields to the current database: original equation from the attempt, selected revision from practice steps, and predecessor/outcome/feedback from the exact current check. The browser supplies the selection, question, optional reasoning, help level, presentation, parent exchange, expected practice version, and request key; it cannot supply authoritative checking results or arbitrary model history. Published parent exchanges must belong to the same attempt. An ID-only context manifest records the immutable sources and omissions; the model receives the bounded pedagogical context, not credentials or database access. Cross-attempt personalization is not loaded by the current integration and is explicitly unavailable, rather than inferred as success or difficulty.
+The [tutoring operation contract](../tutoring/implementation-contract.md) binds the original equation, selected revision, and predecessor, outcome, and feedback to the exact current check. The browser supplies the selection, question, optional reasoning, help level, presentation, parent exchange, expected practice version, and request key. Published parent exchanges belong to the same attempt. When tutoring adaptation is enabled, the server can include a reviewed diagnosis and one applicable prior strategy from the owner's visible work. The bounded model context uses reviewed text and records internal evidence references in the server-side manifest.
 
 ### SPEC07 — API requests and response binding
 
@@ -104,6 +104,8 @@ These are semantic postconditions on output text, linked to MG1–MG7. Prompt in
 
 Record which permission was given and which assistance was actually published. A failed request is not delivered help. Another example may use a different supported equation, but must not silently disclose the current solution beyond permission. Detecting all indirect answer disclosure in unrestricted prose is an unresolved assurance issue under GAP03; having an assistance-mode field alone is insufficient.
 
+Adaptive tutoring may offer a concept explanation or hint for the current attempt version. The learner can dismiss the suggestion or explicitly select it before sending a question. Selecting the level alone creates no tutoring exchange.
+
 Policy `tutoring-v1` makes permission per request. Concept/hint help may discuss submitted equations but may not introduce the current solution or a new current-problem transformation. Worked-step help shows exactly one verified transformation: from a valid selected step, or from its valid predecessor to correct an invalid selected step. If an earlier prefix is not valid or the selected check is unsupported/failed, clarify instead of continuing an unverified path. A full solution starts from the original equation. Analogous worked examples are allowed only with the `example` presentation and concept/hint levels, with a supported different solution set; this structural rule does not prove absence of indirect disclosure.
 
 ### SPEC11 — Publication of worked mathematics
@@ -128,11 +130,13 @@ Define `completed_without_tutoring` only from completion plus absence of deliver
 
 The [tutoring database design](../tutoring/database-design.md) adds one `tutoring_exchanges` table to the existing five practice tables. Each row binds a question and its request status to an attempt, selected revision/check, optional published parent, requested permission, and any committed published response. Published clarification-only messages and service notices do not count as tutoring assistance; actual explanations, hints, examples, worked steps, and solutions do. Failed, pending, rejected, or stale candidates are not published help. Revision edits retain earlier published assistance; a derived assistance flag does not alter the practice checker's completion judgment.
 
+The adaptation service derives mastery, error, strategy, performance, and support from one snapshot of the learner's visible attempts. New practice checks store the attempt version of the saving mutation, which can establish ordering relative to tutoring publication. Legacy episodes with unknown order contribute offers only.
+
 ### SPEC13 — Recommendations
 
 **Input:** eligible reviewed exercises, reviewed skill/difficulty metadata, and existing practice evidence.
 
-**Proposed rule-based output:** recommend a different reviewed exercise addressing a recognized difficulty in the latest relevant attempt; if completion required tutoring, prefer comparable practice on that skill; otherwise use the reviewed progression ordering without claiming mastery. With no relevant history or matching candidate, offer the reviewed starting/fallback selection and identify the lack of personalization evidence. Ties use a documented stable ordering. This release policy requires review under DEC03. The implementation currently offers the first unattempted exercise in its configured practice order, then an unattempted fallback from the bank. It does not yet match errors or tutoring evidence to reviewed skill metadata.
+**Rule-based output:** baseline mode uses the fixed order. Targeted mode first checks for a recognized error on the latest eligible attempt, then considers comparable same-skill practice after a completed attempt with published tutoring. Profile mode also considers skills with at least three mastery observations and uses recent completion rates to break mastery ties. Every mode preserves reviewed bank eligibility and unattempted candidates. The [adaptation design](Adaptation.md) defines the stable ordering, unknown evidence, and reason codes. DEC03 review governs learner rollout. Observed publication establishes that help was offered.
 
 Attach an explanation derived from the selected rule and actual evidence references. Reject fabricated or cross-learner references. Recommendations do not prevent selecting another bank exercise. Correct rule execution depends on the semantic metadata bridge in ASM06; actual educational benefit remains HYP03.
 
