@@ -188,7 +188,7 @@ the pure context builder accepts already authorized repository data.
 Run these checks without a model key or network access:
 
 ```powershell
-.\venv\Scripts\python.exe -m unittest server.src.modules.tutoring.tests.test_context server.src.modules.tutoring.tests.test_policy -v
+uv run --locked python -m unittest server.src.modules.tutoring.tests.test_context server.src.modules.tutoring.tests.test_policy -v
 ```
 
 These tests establish the deterministic context and declared-sequence contract.

@@ -1,0 +1,1623 @@
+openapi: 3.1.0
+info:
+  title: MathCDT API
+  version: 1.0.0
+paths:
+  /api/v1/auth/register:
+    post:
+      tags:
+      - accounts
+      summary: Register
+      operationId: register_api_v1_auth_register_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CredentialsRequest'
+        required: true
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '503':
+          description: Database is temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '422':
+          description: Account fields failed validation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationResponse'
+  /api/v1/auth/verify:
+    get:
+      tags:
+      - accounts
+      summary: Verify
+      operationId: verify_api_v1_auth_verify_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '503':
+          description: Database is temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '400':
+          description: Verification or reset token is invalid or expired.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      parameters:
+      - name: token
+        in: query
+        required: true
+        schema:
+          type: string
+          maxLength: 512
+          title: Token
+  /api/v1/auth/login:
+    post:
+      tags:
+      - accounts
+      summary: Login
+      operationId: login_api_v1_auth_login_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CredentialsRequest'
+        required: true
+      responses:
+        '200':
+          description: Verified session created.
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '503':
+          description: Database is temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '401':
+          description: Email or password is invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '403':
+          description: Email verification is required.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/auth/me:
+    get:
+      tags:
+      - accounts
+      summary: Me
+      operationId: me_api_v1_auth_me_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionResponse'
+        '503':
+          description: Database is temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '401':
+          description: Session cookie is missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '403':
+          description: Session is invalid, or a write lacks a valid CSRF token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+      security:
+      - SessionCookie: []
+  /api/v1/auth/logout:
+    post:
+      tags:
+      - accounts
+      summary: Logout
+      operationId: logout_api_v1_auth_logout_post
+      responses:
+        '204':
+          description: Sessions revoked and cookie cleared.
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+        '503':
+          description: Database is temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '401':
+          description: Session cookie is missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '403':
+          description: Session is invalid, or a write lacks a valid CSRF token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+      security:
+      - CsrfToken: []
+        SessionCookie: []
+  /api/v1/auth/forgot:
+    post:
+      tags:
+      - accounts
+      summary: Forgot
+      operationId: forgot_api_v1_auth_forgot_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ForgotRequest'
+        required: true
+      responses:
+        '202':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '503':
+          description: Database is temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/auth/reset:
+    post:
+      tags:
+      - accounts
+      summary: Reset
+      operationId: reset_api_v1_auth_reset_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResetRequest'
+        required: true
+      responses:
+        '204':
+          description: Successful Response
+        '503':
+          description: Database is temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '400':
+          description: Verification or reset token is invalid or expired.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '422':
+          description: Account fields failed validation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationResponse'
+  /api/v1/attempts:
+    post:
+      tags:
+      - practice
+      summary: Create Attempt
+      operationId: create_attempt_api_v1_attempts_post
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAttemptRequest'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttemptResponse'
+        '401':
+          description: Session cookie is missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '403':
+          description: Session is invalid, or a write lacks a valid CSRF token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '503':
+          description: Database is temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '404':
+          description: Exercise or owned, visible attempt was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '409':
+          description: The request key or current attempt state conflicts with this
+            operation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - CsrfToken: []
+        SessionCookie: []
+    get:
+      tags:
+      - practice
+      summary: List Attempts
+      operationId: list_attempts_api_v1_attempts_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AttemptSummaryResponse'
+                title: Response List Attempts Api V1 Attempts Get
+        '401':
+          description: Session cookie is missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '403':
+          description: Session is invalid, or a write lacks a valid CSRF token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '503':
+          description: Database is temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+      security:
+      - SessionCookie: []
+  /api/v1/attempts/{attempt_id}/steps:
+    post:
+      tags:
+      - practice
+      summary: Submit Step
+      operationId: submit_step_api_v1_attempts__attempt_id__steps_post
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmitStepRequest'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttemptResponse'
+        '401':
+          description: Session cookie is missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '403':
+          description: Session is invalid, or a write lacks a valid CSRF token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '503':
+          description: Database is temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '404':
+          description: Exercise or owned, visible attempt was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '409':
+          description: The request key or current attempt state conflicts with this
+            operation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '422':
+          description: Step fields or position failed validation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationResponse'
+      security:
+      - CsrfToken: []
+        SessionCookie: []
+      parameters:
+      - name: attempt_id
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 19
+          pattern: ^[1-9][0-9]*$
+          title: Attempt Id
+  /api/v1/attempts/{attempt_id}/steps/remove-last:
+    post:
+      tags:
+      - practice
+      summary: Remove Last Step
+      operationId: remove_last_step_api_v1_attempts__attempt_id__steps_remove_last_post
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RemoveLastStepRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttemptResponse'
+        '401':
+          description: Session cookie is missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '403':
+          description: Session is invalid, or a write lacks a valid CSRF token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '503':
+          description: Database is temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '404':
+          description: Exercise or owned, visible attempt was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '409':
+          description: The request key or current attempt state conflicts with this
+            operation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - CsrfToken: []
+        SessionCookie: []
+      parameters:
+      - name: attempt_id
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 19
+          pattern: ^[1-9][0-9]*$
+          title: Attempt Id
+  /api/v1/attempts/{attempt_id}:
+    delete:
+      tags:
+      - practice
+      summary: Hide Attempt
+      operationId: hide_attempt_api_v1_attempts__attempt_id__delete
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Session cookie is missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '403':
+          description: Session is invalid, or a write lacks a valid CSRF token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '503':
+          description: Database is temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '404':
+          description: Exercise or owned, visible attempt was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '409':
+          description: The request key or current attempt state conflicts with this
+            operation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - CsrfToken: []
+        SessionCookie: []
+      parameters:
+      - name: attempt_id
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 19
+          pattern: ^[1-9][0-9]*$
+          title: Attempt Id
+    get:
+      tags:
+      - practice
+      summary: Resume Attempt
+      operationId: resume_attempt_api_v1_attempts__attempt_id__get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttemptResponse'
+        '401':
+          description: Session cookie is missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '403':
+          description: Session is invalid, or a write lacks a valid CSRF token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '503':
+          description: Database is temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '404':
+          description: Exercise or owned, visible attempt was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - SessionCookie: []
+      parameters:
+      - name: attempt_id
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 19
+          pattern: ^[1-9][0-9]*$
+          title: Attempt Id
+  /api/v1/exercises:
+    get:
+      tags:
+      - practice
+      summary: List Exercises
+      operationId: list_exercises_api_v1_exercises_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/server__src__modules__practice__api__ExerciseResponse'
+                title: Response List Exercises Api V1 Exercises Get
+        '401':
+          description: Session cookie is missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '403':
+          description: Session is invalid, or a write lacks a valid CSRF token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '503':
+          description: Database is temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+      security:
+      - SessionCookie: []
+  /api/v1/recommendations:
+    get:
+      tags:
+      - recommendations
+      summary: Get Recommendation
+      operationId: get_recommendation_api_v1_recommendations_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecommendationResponse'
+        '401':
+          description: Session cookie is missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '403':
+          description: Session is invalid, or a write lacks a valid CSRF token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '503':
+          description: Database is temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+      security:
+      - SessionCookie: []
+  /api/v1/practice/attempts/{attempt_id}/tutoring/exchanges:
+    post:
+      tags:
+      - tutoring
+      summary: Create Exchange
+      operationId: create_exchange_api_v1_practice_attempts__attempt_id__tutoring_exchanges_post
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateExchangeRequest'
+      responses:
+        '201':
+          description: Newly published exchange.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExchangeResponse'
+        '401':
+          description: Session cookie is missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TutoringErrorResponse'
+        '403':
+          description: Session or CSRF verification failed, or access was revoked.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TutoringErrorResponse'
+        '404':
+          description: Owned attempt or exchange was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TutoringErrorResponse'
+        '503':
+          description: Session, storage, or tutoring provider is unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TutoringErrorResponse'
+        '200':
+          description: Previously saved terminal exchange.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExchangeResponse'
+        '202':
+          description: Replay of a pending exchange.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExchangeResponse'
+        '409':
+          description: Request key, context, or exchange state conflicts.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TutoringErrorResponse'
+        '422':
+          description: Request fields or tutoring context failed validation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TutoringValidationResponse'
+        '429':
+          description: Tutoring provider quota was exceeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TutoringErrorResponse'
+        '502':
+          description: Tutoring provider output could not be published.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TutoringErrorResponse'
+        '504':
+          description: Tutoring provider timed out.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TutoringErrorResponse'
+      security:
+      - CsrfToken: []
+        SessionCookie: []
+      parameters:
+      - name: attempt_id
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 19
+          pattern: ^[1-9][0-9]*$
+          title: Attempt Id
+    get:
+      tags:
+      - tutoring
+      summary: List Exchanges
+      operationId: list_exchanges_api_v1_practice_attempts__attempt_id__tutoring_exchanges_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExchangeHistoryResponse'
+        '401':
+          description: Session cookie is missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TutoringErrorResponse'
+        '403':
+          description: Session or CSRF verification failed, or access was revoked.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TutoringErrorResponse'
+        '404':
+          description: Owned attempt or exchange was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TutoringErrorResponse'
+        '503':
+          description: Session, storage, or tutoring provider is unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TutoringErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - SessionCookie: []
+      parameters:
+      - name: attempt_id
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 19
+          pattern: ^[1-9][0-9]*$
+          title: Attempt Id
+  /api/v1/practice/attempts/{attempt_id}/tutoring/exchanges/{exchange_id}:
+    get:
+      tags:
+      - tutoring
+      summary: Get Exchange
+      operationId: get_exchange_api_v1_practice_attempts__attempt_id__tutoring_exchanges__exchange_id__get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExchangeResponse'
+        '401':
+          description: Session cookie is missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TutoringErrorResponse'
+        '403':
+          description: Session or CSRF verification failed, or access was revoked.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TutoringErrorResponse'
+        '404':
+          description: Owned attempt or exchange was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TutoringErrorResponse'
+        '503':
+          description: Session, storage, or tutoring provider is unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TutoringErrorResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - SessionCookie: []
+      parameters:
+      - name: attempt_id
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 19
+          pattern: ^[1-9][0-9]*$
+          title: Attempt Id
+      - name: exchange_id
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 19
+          pattern: ^[1-9][0-9]*$
+          title: Exchange Id
+components:
+  schemas:
+    AttemptResponse:
+      properties:
+        id:
+          type: string
+          title: Id
+        original_equation:
+          type: string
+          title: Original Equation
+        state_version:
+          type: string
+          title: State Version
+        completed:
+          type: boolean
+          title: Completed
+        steps:
+          items:
+            $ref: '#/components/schemas/StepResponse'
+          type: array
+          title: Steps
+        checks:
+          items:
+            $ref: '#/components/schemas/CheckResponse'
+          type: array
+          title: Checks
+        current_path:
+          $ref: '#/components/schemas/CurrentPathResponse'
+      type: object
+      required:
+      - id
+      - original_equation
+      - state_version
+      - completed
+      - steps
+      - checks
+      - current_path
+      title: AttemptResponse
+    AttemptSummaryResponse:
+      properties:
+        id:
+          type: string
+          title: Id
+        exercise_id:
+          type: string
+          title: Exercise Id
+        original_equation:
+          type: string
+          title: Original Equation
+        state_version:
+          type: string
+          title: State Version
+        completed:
+          type: boolean
+          title: Completed
+      type: object
+      required:
+      - id
+      - exercise_id
+      - original_equation
+      - state_version
+      - completed
+      title: AttemptSummaryResponse
+    CandidateResponse:
+      properties:
+        kind:
+          type: string
+          enum:
+          - answer
+          - clarification
+          title: Kind
+        assistance_type:
+          anyOf:
+          - type: string
+            enum:
+            - concept
+            - hint
+            - worked_step
+            - full_solution
+          - type: string
+            const: clarification
+          title: Assistance Type
+        message:
+          type: string
+          maxLength: 4000
+          minLength: 1
+          title: Message
+        worked_sequences:
+          items:
+            $ref: '#/components/schemas/WorkedSequence'
+          type: array
+          maxItems: 1
+          title: Worked Sequences
+      additionalProperties: false
+      type: object
+      required:
+      - kind
+      - assistance_type
+      - message
+      - worked_sequences
+      title: CandidateResponse
+      description: Strict text-only provider schema; parsing alone never authorizes
+        publication.
+    CheckResponse:
+      properties:
+        id:
+          type: string
+          title: Id
+        step_id:
+          type: string
+          title: Step Id
+        predecessor_step_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Predecessor Step Id
+        outcome:
+          type: string
+          title: Outcome
+        feedback:
+          type: string
+          title: Feedback
+      type: object
+      required:
+      - id
+      - step_id
+      - predecessor_step_id
+      - outcome
+      - feedback
+      title: CheckResponse
+    CreateAttemptRequest:
+      properties:
+        exercise_id:
+          type: string
+          maxLength: 19
+          pattern: ^[1-9][0-9]*$
+          title: Exercise Id
+        client_attempt_key:
+          type: string
+          format: uuid
+          title: Client Attempt Key
+      additionalProperties: false
+      type: object
+      required:
+      - exercise_id
+      - client_attempt_key
+      title: CreateAttemptRequest
+    CreateExchangeRequest:
+      properties:
+        selected_step_id:
+          anyOf:
+          - type: string
+            maxLength: 19
+            pattern: ^[1-9][0-9]*$
+          - type: 'null'
+          title: Selected Step Id
+        question:
+          type: string
+          maxLength: 2000
+          minLength: 1
+          title: Question
+        reasoning:
+          anyOf:
+          - type: string
+            maxLength: 2000
+          - type: 'null'
+          title: Reasoning
+        help_level:
+          type: string
+          enum:
+          - concept
+          - hint
+          - worked_step
+          - full_solution
+          title: Help Level
+        presentation:
+          type: string
+          enum:
+          - standard
+          - simpler
+          - different_explanation
+          - example
+          title: Presentation
+          default: standard
+        parent_exchange_id:
+          anyOf:
+          - type: string
+            maxLength: 19
+            pattern: ^[1-9][0-9]*$
+          - type: 'null'
+          title: Parent Exchange Id
+        expected_state_version:
+          type: string
+          maxLength: 19
+          pattern: ^(0|[1-9][0-9]*)$
+          title: Expected State Version
+        client_request_key:
+          type: string
+          format: uuid
+          title: Client Request Key
+      additionalProperties: false
+      type: object
+      required:
+      - selected_step_id
+      - question
+      - help_level
+      - expected_state_version
+      - client_request_key
+      title: CreateExchangeRequest
+    CredentialsRequest:
+      properties:
+        email:
+          type: string
+          maxLength: 254
+          title: Email
+        password:
+          type: string
+          maxLength: 128
+          title: Password
+      additionalProperties: false
+      type: object
+      required:
+      - email
+      - password
+      title: CredentialsRequest
+    CurrentPathResponse:
+      properties:
+        step_ids:
+          items:
+            type: string
+          type: array
+          title: Step Ids
+        check_ids:
+          items:
+            anyOf:
+            - type: string
+            - type: 'null'
+          type: array
+          title: Check Ids
+      type: object
+      required:
+      - step_ids
+      - check_ids
+      title: CurrentPathResponse
+    ExchangeHistoryResponse:
+      properties:
+        attempt_id:
+          type: string
+          title: Attempt Id
+        has_published_tutoring:
+          type: boolean
+          title: Has Published Tutoring
+        completed_without_tutoring:
+          type: boolean
+          title: Completed Without Tutoring
+        exchanges:
+          items:
+            $ref: '#/components/schemas/ExchangeResponse'
+          type: array
+          title: Exchanges
+      type: object
+      required:
+      - attempt_id
+      - has_published_tutoring
+      - completed_without_tutoring
+      - exchanges
+      title: ExchangeHistoryResponse
+    ExchangeResponse:
+      properties:
+        exchange_id:
+          type: string
+          title: Exchange Id
+        attempt_id:
+          type: string
+          title: Attempt Id
+        client_request_key:
+          type: string
+          format: uuid
+          title: Client Request Key
+        selected_step_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Selected Step Id
+        check_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Check Id
+        parent_exchange_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Parent Exchange Id
+        attempt_state_version:
+          type: string
+          title: Attempt State Version
+        question:
+          type: string
+          title: Question
+        reasoning:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Reasoning
+        help_level:
+          type: string
+          enum:
+          - concept
+          - hint
+          - worked_step
+          - full_solution
+          title: Help Level
+        presentation:
+          type: string
+          enum:
+          - standard
+          - simpler
+          - different_explanation
+          - example
+          title: Presentation
+        status:
+          type: string
+          enum:
+          - pending
+          - published
+          - failed
+          - rejected
+          - stale
+          title: Status
+        historical:
+          type: boolean
+          title: Historical
+        published_response:
+          anyOf:
+          - $ref: '#/components/schemas/CandidateResponse'
+          - type: 'null'
+        published_assistance:
+          anyOf:
+          - type: string
+            enum:
+            - concept
+            - hint
+            - worked_step
+            - full_solution
+          - type: string
+            const: clarification
+          - type: 'null'
+          title: Published Assistance
+        failure_code:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Failure Code
+        created_at:
+          type: string
+          format: date-time
+          title: Created At
+        expires_at:
+          type: string
+          format: date-time
+          title: Expires At
+        finished_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Finished At
+        published_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Published At
+      type: object
+      required:
+      - exchange_id
+      - attempt_id
+      - client_request_key
+      - selected_step_id
+      - check_id
+      - parent_exchange_id
+      - attempt_state_version
+      - question
+      - reasoning
+      - help_level
+      - presentation
+      - status
+      - historical
+      - published_response
+      - published_assistance
+      - failure_code
+      - created_at
+      - expires_at
+      - finished_at
+      - published_at
+      title: ExchangeResponse
+    ForgotRequest:
+      properties:
+        email:
+          type: string
+          maxLength: 254
+          title: Email
+      additionalProperties: false
+      type: object
+      required:
+      - email
+      title: ForgotRequest
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    LoginResponse:
+      properties:
+        csrf_token:
+          type: string
+          title: Csrf Token
+      type: object
+      required:
+      - csrf_token
+      title: LoginResponse
+    MessageResponse:
+      properties:
+        detail:
+          type: string
+          title: Detail
+      type: object
+      required:
+      - detail
+      title: MessageResponse
+    RecommendationResponse:
+      properties:
+        exercise:
+          anyOf:
+          - $ref: '#/components/schemas/server__src__modules__recommendations__api__ExerciseResponse'
+          - type: 'null'
+        reason_code:
+          type: string
+          title: Reason Code
+        explanation:
+          type: string
+          title: Explanation
+      type: object
+      required:
+      - exercise
+      - reason_code
+      - explanation
+      title: RecommendationResponse
+    RemoveLastStepRequest:
+      properties:
+        client_submission_key:
+          type: string
+          format: uuid
+          title: Client Submission Key
+        expected_state_version:
+          type: string
+          maxLength: 19
+          pattern: ^(0|[1-9][0-9]*)$
+          title: Expected State Version
+      additionalProperties: false
+      type: object
+      required:
+      - client_submission_key
+      - expected_state_version
+      title: RemoveLastStepRequest
+    ResetRequest:
+      properties:
+        token:
+          type: string
+          maxLength: 512
+          title: Token
+        new_password:
+          type: string
+          maxLength: 128
+          title: New Password
+      additionalProperties: false
+      type: object
+      required:
+      - token
+      - new_password
+      title: ResetRequest
+    SessionResponse:
+      properties:
+        csrf_token:
+          type: string
+          title: Csrf Token
+        account_id:
+          type: string
+          title: Account Id
+        email:
+          type: string
+          title: Email
+      type: object
+      required:
+      - csrf_token
+      - account_id
+      - email
+      title: SessionResponse
+    StepResponse:
+      properties:
+        id:
+          type: string
+          title: Id
+        position:
+          type: integer
+          title: Position
+        revision_number:
+          type: integer
+          title: Revision Number
+        equation_text:
+          type: string
+          title: Equation Text
+        removed:
+          type: boolean
+          title: Removed
+      type: object
+      required:
+      - id
+      - position
+      - revision_number
+      - equation_text
+      - removed
+      title: StepResponse
+    SubmitStepRequest:
+      properties:
+        position:
+          type: integer
+          maximum: 2147483647.0
+          minimum: 1.0
+          title: Position
+        equation_text:
+          type: string
+          maxLength: 1024
+          title: Equation Text
+        client_submission_key:
+          type: string
+          format: uuid
+          title: Client Submission Key
+        expected_state_version:
+          type: string
+          maxLength: 19
+          pattern: ^(0|[1-9][0-9]*)$
+          title: Expected State Version
+      additionalProperties: false
+      type: object
+      required:
+      - position
+      - equation_text
+      - client_submission_key
+      - expected_state_version
+      title: SubmitStepRequest
+    TutoringErrorDetail:
+      properties:
+        code:
+          type: string
+          title: Code
+        message:
+          type: string
+          title: Message
+        exchange_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Exchange Id
+        status:
+          anyOf:
+          - type: string
+            enum:
+            - pending
+            - published
+            - failed
+            - rejected
+            - stale
+          - type: 'null'
+          title: Status
+      type: object
+      required:
+      - code
+      - message
+      title: TutoringErrorDetail
+    TutoringErrorResponse:
+      properties:
+        detail:
+          $ref: '#/components/schemas/TutoringErrorDetail'
+      type: object
+      required:
+      - detail
+      title: TutoringErrorResponse
+    TutoringValidationResponse:
+      properties:
+        detail:
+          anyOf:
+          - $ref: '#/components/schemas/TutoringErrorDetail'
+          - items:
+              $ref: '#/components/schemas/ValidationIssue'
+            type: array
+          title: Detail
+      type: object
+      required:
+      - detail
+      title: TutoringValidationResponse
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+        input:
+          title: Input
+        ctx:
+          type: object
+          title: Context
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
+    ValidationIssue:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Loc
+        msg:
+          type: string
+          title: Msg
+        type:
+          type: string
+          title: Type
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationIssue
+    ValidationResponse:
+      properties:
+        detail:
+          anyOf:
+          - type: string
+          - items:
+              $ref: '#/components/schemas/ValidationIssue'
+            type: array
+          title: Detail
+      type: object
+      required:
+      - detail
+      title: ValidationResponse
+    WorkedSequence:
+      properties:
+        target:
+          type: string
+          enum:
+          - current
+          - example
+          title: Target
+        root:
+          type: string
+          maxLength: 1024
+          minLength: 1
+          title: Root
+        equations:
+          items:
+            type: string
+            maxLength: 1024
+            minLength: 1
+          type: array
+          maxItems: 12
+          title: Equations
+      additionalProperties: false
+      type: object
+      required:
+      - target
+      - root
+      - equations
+      title: WorkedSequence
+      description: Declared equations; mathematical validity is checked by the policy.
+    server__src__modules__practice__api__ExerciseResponse:
+      properties:
+        id:
+          type: string
+          title: Id
+        exercise_key:
+          type: string
+          title: Exercise Key
+        equation_text:
+          type: string
+          title: Equation Text
+        has_attempt:
+          type: boolean
+          title: Has Attempt
+        completed:
+          type: boolean
+          title: Completed
+      type: object
+      required:
+      - id
+      - exercise_key
+      - equation_text
+      - has_attempt
+      - completed
+      title: ExerciseResponse
+    server__src__modules__recommendations__api__ExerciseResponse:
+      properties:
+        id:
+          type: string
+          title: Id
+        exercise_key:
+          type: string
+          title: Exercise Key
+        equation_text:
+          type: string
+          title: Equation Text
+      type: object
+      required:
+      - id
+      - exercise_key
+      - equation_text
+      title: ExerciseResponse
+  securitySchemes:
+    SessionCookie:
+      type: apiKey
+      in: cookie
+      name: mathcdt_session
+      description: Verified session cookie issued by login.
+    CsrfToken:
+      type: apiKey
+      in: header
+      name: X-CSRF-Token
+      description: CSRF token returned by login or the session endpoint.

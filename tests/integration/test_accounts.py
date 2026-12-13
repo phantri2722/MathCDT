@@ -97,7 +97,7 @@ class AccountsApiTests(unittest.TestCase):
                 returning id
                 """
             ).fetchone()[0]
-        self.client = TestClient(create_app(self.database_url, b"k" * 32))
+        self.client = TestClient(create_app(self.database_url, b"k" * 32), base_url="http://testserver/api/v1")
         self.addCleanup(self.client.close)
         self.mails = []
         patcher = patch(
@@ -174,7 +174,7 @@ class AccountsApiTests(unittest.TestCase):
                 "values ('linear-distribute','3(x+1)=12',now()) returning id"
             ).fetchone()[0]
         provider = FakeTutor([candidate_response()])
-        client = TestClient(create_app(self.database_url, b"k" * 32, tutor_provider=provider))
+        client = TestClient(create_app(self.database_url, b"k" * 32, tutor_provider=provider), base_url="http://testserver/api/v1")
         self.addCleanup(client.close)
         self._register_and_verify("pipeline@example.test", "password123")
         cookie, csrf = self._login("pipeline@example.test", "password123")
@@ -246,8 +246,10 @@ class AccountsApiTests(unittest.TestCase):
             self.assertTrue(first["has_attempt"])
             self.assertTrue(first["completed"])
 
-            reopened = TestClient(create_app(self.database_url, b"k" * 32,
-                                            tutor_provider=FakeTutor([])))
+            reopened = TestClient(
+                create_app(self.database_url, b"k" * 32, tutor_provider=FakeTutor([])),
+                base_url="http://testserver/api/v1",
+            )
             self.addCleanup(reopened.close)
             self.assertEqual(reopened.get(f"/attempts/{attempt}", headers=headers).json(), completed)
             saved_reply = reopened.get(base + "/" + reply.json()["exchange_id"], headers=headers)
@@ -571,7 +573,7 @@ class AccountsApiTests(unittest.TestCase):
         barrier = threading.Barrier(2)
 
         def worker(new_password: str) -> int:
-            with TestClient(create_app(self.database_url, b"k" * 32)) as client:
+            with TestClient(create_app(self.database_url, b"k" * 32), base_url="http://testserver/api/v1") as client:
                 barrier.wait()
                 response = client.post(
                     "/auth/reset",

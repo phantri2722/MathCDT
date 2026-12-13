@@ -9,6 +9,7 @@ from fastapi import APIRouter, Cookie, Depends, Header, HTTPException, Request, 
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
+from server.src.api_contract import ValidationIssue, error_response
 from server.src.modules.accounts import SessionEvidence, VerifiedSessionResolver
 from server.src.modules.practice.api import PositiveId, StateVersion
 
@@ -87,6 +88,29 @@ class ExchangeHistoryResponse(BaseModel):
     exchanges: list[ExchangeResponse]
 
 
+class TutoringErrorDetail(BaseModel):
+    code: str
+    message: str
+    exchange_id: str | None = None
+    status: ExchangeStatus | None = None
+
+
+class TutoringErrorResponse(BaseModel):
+    detail: TutoringErrorDetail
+
+
+class TutoringValidationResponse(BaseModel):
+    detail: TutoringErrorDetail | list[ValidationIssue]
+
+
+TUTORING_ERRORS = {
+    401: error_response("Session cookie is missing.", TutoringErrorResponse),
+    403: error_response("Session or CSRF verification failed, or access was revoked.", TutoringErrorResponse),
+    404: error_response("Owned attempt or exchange was not found.", TutoringErrorResponse),
+    503: error_response("Session, storage, or tutoring provider is unavailable.", TutoringErrorResponse),
+}
+
+
 _FAILURE_HTTP = {
     "provider_quota": 429, "provider_timeout": 504,
     "stale_context": 409, "request_expired": 409,
@@ -162,7 +186,11 @@ SessionBinding = tuple[int, Callable[[], bool]]
 
 
 def build_tutoring_router(service: TutoringService, session_resolver: VerifiedSessionResolver) -> APIRouter:
-    router = APIRouter(prefix="/practice/attempts/{attempt_id}/tutoring/exchanges", tags=["tutoring"])
+    router = APIRouter(
+        prefix="/practice/attempts/{attempt_id}/tutoring/exchanges",
+        tags=["tutoring"],
+        responses=TUTORING_ERRORS,
+    )
 
     def bind_session(method, session_token, csrf_token) -> SessionBinding:
         if not session_token:
@@ -198,8 +226,16 @@ def build_tutoring_router(service: TutoringService, session_resolver: VerifiedSe
     ) -> SessionBinding:
         return bind_session("GET", session_token, None)
 
-    @router.post("", response_model=ExchangeResponse, status_code=201,
-                 responses={200: {"model": ExchangeResponse}, 202: {"model": ExchangeResponse}})
+    @router.post("", response_model=ExchangeResponse, status_code=201, responses={
+        200: {"model": ExchangeResponse, "description": "Previously saved terminal exchange."},
+        201: {"description": "Newly published exchange."},
+        202: {"model": ExchangeResponse, "description": "Replay of a pending exchange."},
+        409: error_response("Request key, context, or exchange state conflicts.", TutoringErrorResponse),
+        422: error_response("Request fields or tutoring context failed validation.", TutoringValidationResponse),
+        429: error_response("Tutoring provider quota was exceeded.", TutoringErrorResponse),
+        502: error_response("Tutoring provider output could not be published.", TutoringErrorResponse),
+        504: error_response("Tutoring provider timed out.", TutoringErrorResponse),
+    })
     def create_exchange(
         attempt_id: PositiveId, request: CreateExchangeRequest, response: Response,
         session: Annotated[SessionBinding, Depends(write_session)],

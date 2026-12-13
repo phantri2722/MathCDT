@@ -13,7 +13,7 @@ const { outputFiles: [bundle] } = await build({
 createServer(async (request, response) => {
   const path = request.url;
   if (process.env.MATH_SYMBOL_API === "1" &&
-      /^\/(auth\/login|attempts(?:\/\d+(?:\/steps)?)?)$/.test(path)) {
+      /^\/api\/v1\/(auth\/login|attempts(?:\/\d+(?:\/steps)?)?)$/.test(path)) {
     try {
       const headers = {};
       for (const name of ["content-type", "cookie", "x-csrf-token"]) {

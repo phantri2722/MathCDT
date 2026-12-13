@@ -72,7 +72,7 @@ test("the home page renders login before the session check finishes and stays us
   api.state.sessionStatus = 503;
   let release!: () => void;
   const pending = new Promise<void>(resolve => { release = resolve; });
-  await page.route("**/api/auth/me", async route => { await pending; await route.fallback(); });
+  await page.route("**/api/v1/auth/me", async route => { await pending; await route.fallback(); });
   try {
     await page.goto("/");
     await expect(page).toHaveURL(/\/login$/);

@@ -130,16 +130,16 @@ export async function installApi(page: Page, options: { authenticated?: boolean;
     await route.fulfill({ status, headers: { "Cache-Control": "no-store", ...headers }, ...(status === 204 ? {} : { contentType: "application/json", body: JSON.stringify(body ?? { detail: "Lỗi dịch vụ kiểm thử." }) }) });
   }
 
-  await page.route("**/api/**", async route => {
+  await page.route("**/api/v1/**", async route => {
     const request = route.request();
     const url = new URL(request.url());
-    const path = url.pathname.replace(/^\/api/, "");
+    const path = url.pathname.replace(/^\/api\/v1/, "");
     const method = request.method();
     let body: Record<string, unknown> = {};
     try { body = request.postDataJSON() ?? {}; } catch { /* GET requests have no JSON body. */ }
     const record = { method, path, url: request.url(), postData: body, headers: request.headers() };
     requests.push(record);
-    const forcedIndex = failures.findIndex(failure => failure.method === method && (typeof failure.path === "string" ? failure.path.replace(/^\/api/, "") === path : failure.path.test(path)));
+    const forcedIndex = failures.findIndex(failure => failure.method === method && (typeof failure.path === "string" ? failure.path.replace(/^\/api\/v1/, "") === path : failure.path.test(path)));
     if (forcedIndex >= 0) {
       const forced = failures.splice(forcedIndex, 1)[0];
       if (forced.delayMs) await new Promise(resolve => setTimeout(resolve, forced.delayMs));

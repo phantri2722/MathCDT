@@ -43,10 +43,10 @@ From the repository root:
 
 ```powershell
 # All cases: 34 prepared turns, zero API requests.
-.\venv\Scripts\python.exe server/src/modules/tutoring/llm_test/test_inference.py --all
+uv run --locked python server/src/modules/tutoring/llm_test/test_inference.py --all
 
 # Fresh subset repeated independently: 28 prepared turns, zero API requests.
-.\venv\Scripts\python.exe server/src/modules/tutoring/llm_test/test_inference.py --set fresh --all --repeat 2
+uv run --locked python server/src/modules/tutoring/llm_test/test_inference.py --set fresh --all --repeat 2
 ```
 
 Each invocation writes a unique UTF-8 JSON file under `llm_test/results/`.
@@ -61,13 +61,13 @@ billing. The commands below are examples; **Task 017 did not execute them**.
 
 ```powershell
 # One fresh case, at most one provider invocation.
-.\venv\Scripts\python.exe server/src/modules/tutoring/llm_test/test_inference.py --live --case fresh_invalid_second_worked --max-requests 1
+uv run --locked python server/src/modules/tutoring/llm_test/test_inference.py --live --case fresh_invalid_second_worked --max-requests 1
 
 # An actual two-turn conversation requires permission for two requests.
-.\venv\Scripts\python.exe server/src/modules/tutoring/llm_test/test_inference.py --live --case fresh_correction_followup --max-requests 2
+uv run --locked python server/src/modules/tutoring/llm_test/test_inference.py --live --case fresh_correction_followup --max-requests 2
 
 # Three independent runs of a critical case, only when quota allows.
-.\venv\Scripts\python.exe server/src/modules/tutoring/llm_test/test_inference.py --live --case multiply_by_zero --repeat 3 --max-requests 3
+uv run --locked python server/src/modules/tutoring/llm_test/test_inference.py --live --case multiply_by_zero --repeat 3 --max-requests 3
 ```
 
 The default global allowance stays at one, even with `--all` or `--repeat`.

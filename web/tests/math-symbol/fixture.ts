@@ -39,7 +39,7 @@ document.addEventListener("practice-target", (event) => {
 
 async function sendStep() {
   if (!target || !pending || sending) return;
-  const url = `/attempts/${target.attemptId}`;
+  const url = `/api/v1/attempts/${target.attemptId}`;
   sending = true;
   retry.hidden = true;
   try {

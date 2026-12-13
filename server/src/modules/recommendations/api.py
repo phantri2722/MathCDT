@@ -5,6 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, Cookie, Depends, HTTPException
 from pydantic import BaseModel
 
+from server.src.api_contract import SESSION_ERRORS, STORAGE_ERROR
 from server.src.modules.accounts import SessionEvidence, VerifiedSessionResolver
 from server.src.modules.practice.model import Exercise
 
@@ -26,7 +27,7 @@ class RecommendationResponse(BaseModel):
 def build_recommendation_router(
     service: RecommendationService, session_resolver: VerifiedSessionResolver
 ) -> APIRouter:
-    router = APIRouter(tags=["recommendations"])
+    router = APIRouter(tags=["recommendations"], responses={**SESSION_ERRORS, 503: STORAGE_ERROR})
 
     def read_account(
         session_token: Annotated[

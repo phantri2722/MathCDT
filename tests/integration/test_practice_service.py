@@ -135,7 +135,7 @@ class PracticeServiceTests(unittest.TestCase):
         self.service = PracticeService(PracticeRepository(self.database_url))
         self.session_resolver = TestSessionResolver()
         self.session_resolver.add("owner-session", self.owner_id, "owner-csrf")
-        self.client = TestClient(create_app(self.database_url, b"test-secret-key-" * 2, self.session_resolver))
+        self.client = TestClient(create_app(self.database_url, b"test-secret-key-" * 2, self.session_resolver), base_url="http://testserver/api/v1")
         self.addCleanup(self.client.close)
 
     def test_create_is_idempotent_and_a_fresh_service_can_resume(self):
@@ -568,7 +568,7 @@ class PracticeServiceTests(unittest.TestCase):
             self.service.resume_attempt(self.owner_id, attempt.id).steps, ()
         )
 
-    def test_api_exposes_only_current_unprefixed_routes(self):
+    def test_api_exposes_versioned_routes(self):
         paths = self.client.app.openapi()["paths"]
         practice_paths = {
             path for path, operations in paths.items()
@@ -577,15 +577,15 @@ class PracticeServiceTests(unittest.TestCase):
         self.assertEqual(
             practice_paths,
             {
-                "/attempts",
-                "/attempts/{attempt_id}/steps",
-                "/attempts/{attempt_id}/steps/remove-last",
-                "/attempts/{attempt_id}",
-                "/exercises",
+                "/api/v1/attempts",
+                "/api/v1/attempts/{attempt_id}/steps",
+                "/api/v1/attempts/{attempt_id}/steps/remove-last",
+                "/api/v1/attempts/{attempt_id}",
+                "/api/v1/exercises",
             },
         )
-        self.assertEqual(set(paths["/attempts"]), {"get", "post"})
-        self.assertEqual(set(paths["/attempts/{attempt_id}"]), {"get", "delete"})
+        self.assertEqual(set(paths["/api/v1/attempts"]), {"get", "post"})
+        self.assertEqual(set(paths["/api/v1/attempts/{attempt_id}"]), {"get", "delete"})
         self.assertEqual(self.client.get("/practice/attempts/1").status_code, 404)
         self.assertEqual(
             self.client.post(

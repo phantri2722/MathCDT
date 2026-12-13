@@ -85,14 +85,14 @@ test("catalog distinguishes empty data from an unavailable service and recommend
   const unavailable = { status: 503, json: { detail: "Temporarily unavailable" } };
   await page.goto("/exercises");
   await expect(page.getByRole("heading", { name: "Chưa có bài tập", exact: true })).toBeVisible();
-  await page.route("**/api/exercises", route => route.fulfill(unavailable));
+  await page.route("**/api/v1/exercises", route => route.fulfill(unavailable));
   await page.reload();
   await expect(page.getByRole("heading", { name: "Chưa thể tải bài tập", exact: true })).toBeVisible();
-  await page.unroute("**/api/exercises");
+  await page.unroute("**/api/v1/exercises");
   await page.getByRole("button", { name: "Thử lại", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Chưa có bài tập", exact: true })).toBeVisible();
   api.state.exercises.push({ id: "2", exercise_key: "linear-two-step", equation_text: "3x-5=7", has_attempt: false, completed: false });
-  await page.route("**/api/recommendations", route => route.fulfill(unavailable));
+  await page.route("**/api/v1/recommendations", route => route.fulfill(unavailable));
   await page.reload();
   await expect(page.getByRole("heading", { name: "Chưa tải được đề xuất", exact: true })).toBeVisible();
   await expect(page.locator(".exercise-grid > li")).toHaveCount(1);

@@ -1,6 +1,6 @@
 # MATHCDT V2 API — ADMIN AND TEACHER
 
-HTTP contract for [v2_scope.md](v2_scope.md). V2 changes 8 endpoints: 6 are new and 2 existing ones gain a field or an optional parameter. No existing request or response loses a field, so the current web client keeps working unchanged.
+Proposed HTTP contract for [v2_scope.md](v2_scope.md). Paths below are relative to the proposed `/api/v2` prefix. The currently implemented `/api/v1` contract is in [openapi.yaml](../../openapi.yaml). V2 changes 8 endpoints: 6 are new and 2 existing ones gain a field or an optional parameter. No existing request or response loses a field, so the current web client keeps working unchanged.
 
 ## Conventions
 

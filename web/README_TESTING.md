@@ -24,8 +24,8 @@ Hướng dẫn cài đặt chi tiết: [frontend](README.md), [backend và datab
 
 ### Máy và cấu hình
 
-- Các lệnh bên dưới dành cho **PowerShell trên Windows**. Pixi của dự án hiện khai báo `win-64`; quy trình macOS/Linux chưa được xác nhận đầy đủ.
-- Chuẩn bị Node.js, Docker Desktop và môi trường Python của dự án. Nếu chưa có `.pixi/envs/default`, chạy `pixi install` từ thư mục `MathCDT`.
+- Các lệnh bên dưới dành cho **PowerShell trên Windows**.
+- Cài Node.js, Docker Desktop và [uv](https://docs.astral.sh/uv/getting-started/installation/). Chạy `uv sync --locked` từ thư mục `MathCDT` để tạo môi trường Python của dự án.
 - Chuẩn bị `.env` ở gốc dự án theo mẫu, với thông tin PostgreSQL và `SECRET_KEY` riêng. `DATABASE_URL` phải khớp cổng, tên database và thông tin đăng nhập của PostgreSQL. Không sao chép cấu hình bí mật từ máy người khác vào tài liệu.
 - Cổng PostgreSQL được chọn qua `POSTGRES_PORT`. Máy phát triển hiện dùng `5434`; máy mới cần kiểm tra cấu hình của chính máy đó.
 - `web/.env.local` cần có `MATHCDT_API_URL=http://127.0.0.1:8001` để khớp lệnh backend bên dưới. File mẫu frontend đã dùng cổng này.
@@ -58,12 +58,12 @@ Các bảng cần cho luồng chính gồm `accounts`, `exercises`, `practice_at
 Terminal backend, tại thư mục **MathCDT**:
 
 ```powershell
-.\.pixi\envs\default\python.exe -m pip install -r server/requirements.txt
+uv sync --locked
 $env:MATHCDT_BASE_URL = 'http://localhost:3000'
-.\.pixi\envs\default\python.exe -m uvicorn server.src.app.dev:app --host 127.0.0.1 --port 8001
+uv run --locked uvicorn server.src.app.dev:app --host 127.0.0.1 --port 8001
 ```
 
-Giữ terminal này để đọc log xác thực. Dấu nhắc `(MathCDT)` chưa bảo đảm lệnh `python` đang dùng đúng môi trường; đường dẫn Python rõ ràng ở trên giúp tránh lỗi thiếu `uvicorn`.
+Giữ terminal này để đọc log xác thực. Lệnh `uv run --locked` sử dụng môi trường Python của dự án.
 
 Terminal frontend, tại thư mục **MathCDT/web**:
 
@@ -79,7 +79,7 @@ Giữ một tiến trình cho mỗi dịch vụ. Lỗi `WinError 10048` khi ch�
 
 - Mở `http://127.0.0.1:8001/docs` và xác nhận tiêu đề **MathCDT API**. Cổng có phản hồi chưa bảo đảm đó là đúng dự án.
 - Mở `http://localhost:3000/login` và xác nhận form hiển thị.
-- `GET /api/auth/me` trả `401` khi chưa đăng nhập là kết quả bình thường. Kết quả này hoặc trang `/docs` hoạt động chưa chứng minh database đã sẵn sàng.
+- `GET /api/v1/auth/me` trả `401` khi chưa đăng nhập là kết quả bình thường. Kết quả này hoặc trang `/docs` hoạt động chưa chứng minh database đã sẵn sàng.
 - Kiểm tra tài khoản, schema và bốn bài seed trên môi trường thử trước khi mời người khác.
 - Kiểm tra một vòng đăng ký → xác thực → đăng nhập → lưu một bước → mở lại bài → đăng xuất bằng tài khoản thử của người tổ chức.
 
@@ -134,7 +134,7 @@ Bước và hội thoại được lưu theo tài khoản, không theo người 
 
 | Biểu hiện | Kiểm tra trước |
 | --- | --- |
-| `No module named uvicorn` | Đường dẫn Python và việc cài `server/requirements.txt` vào đúng môi trường. |
+| `No module named uvicorn` | Chạy `uv sync --locked` và khởi động backend bằng `uv run --locked uvicorn` từ thư mục gốc. |
 | `WinError 10048` | Đã có backend hoặc dịch vụ khác giữ cổng. |
 | Không nhận email | Bản hiện tại ghi email vào log; kiểm tra đúng terminal backend. |
 | “Dịch vụ đang tạm gián đoạn” / `503` | Backend có chạy đúng cổng không, `MATHCDT_API_URL` có khớp không, PostgreSQL có healthy không, schema có đủ không. |

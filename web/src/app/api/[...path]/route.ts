@@ -22,7 +22,8 @@ function failure(status: number, code: string, message: string) {
 
 async function proxy(request: NextRequest, { params }: { params: Promise<{ path: string[] }> }) {
   const segments = (await params).path;
-  const path = segments.join("/");
+  const versioned = segments[0] === "v1";
+  const path = (versioned ? segments.slice(1) : segments).join("/");
   const entry = routes.find(([pattern]) => pattern.test(path));
   if (!entry) return failure(404, "api_not_found", "Không tìm thấy API.");
   if (!entry[1].includes(request.method)) return failure(405, "method_not_allowed", "Phương thức không được hỗ trợ.");
@@ -41,7 +42,8 @@ async function proxy(request: NextRequest, { params }: { params: Promise<{ path:
   try {
     const base = new URL(process.env.MATHCDT_API_URL || "http://127.0.0.1:8000");
     if (!["http:", "https:"].includes(base.protocol) || base.username || base.password) return failure(503, "api_configuration", "Cấu hình kết nối dịch vụ chưa hợp lệ.");
-    const upstream = new URL(`${base.href.replace(/\/$/, "")}/${segments.map(encodeURIComponent).join("/")}${request.nextUrl.search}`);
+    const prefix = versioned ? "/api" : "";
+    const upstream = new URL(`${base.href.replace(/\/$/, "")}${prefix}/${segments.map(encodeURIComponent).join("/")}${request.nextUrl.search}`);
     const headers = new Headers({ Accept: "application/json" });
     const cookie = request.headers.get("cookie")?.split(";").map(value => value.trim()).find(value => value.startsWith("mathcdt_session="));
     if (cookie) headers.set("Cookie", cookie);

@@ -1,9 +1,33 @@
 # MathCDT server
 
-Install the server dependency in the project virtual environment:
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/) and run this from the repository root. The backend requires Python 3.11 or newer.
 
 ```powershell
-python -m pip install -r server/requirements.txt
+uv sync --locked
+```
+
+uv creates and manages `.venv` using [pyproject.toml](../pyproject.toml) and
+[uv.lock](../uv.lock). Run backend commands from the repository root with
+`uv run --locked`.
+
+## HTTP API v1
+
+The backend and the web proxy publish the current API under `/api/v1`. Existing
+backend URLs such as `/auth/me` and proxy URLs such as `/api/auth/me` remain
+available as compatibility aliases. Use `/api/v1` for new clients.
+
+The [OpenAPI contract](../openapi.yaml) covers accounts, practice,
+recommendations, and tutoring. A running backend serves Swagger UI at
+`/docs` and the same contract as JSON at `/openapi.json`. The contract
+describes FastAPI responses. The web proxy can also return its own origin,
+request-size, and upstream errors.
+
+After changing an API route or schema, regenerate the YAML from the repository
+root. The export needs no database or Gemini credentials.
+
+```powershell
+uv run --locked python -m server.export_openapi
+uv run --locked python -m server.export_openapi --check
 ```
 
 ## Local PostgreSQL
@@ -77,7 +101,7 @@ once; running this initial file again correctly fails because the tables exist.
 Run the schema integration tests while `postgres-test` is healthy:
 
 ```powershell
-python -m unittest discover -s tests/integration -v
+uv run --locked python -m unittest discover -s tests/integration -v
 ```
 
 The suite refuses to reset any database not named `mathcdt_test`, then rebuilds
@@ -92,9 +116,9 @@ and a deterministic `tutor_provider`.
 
 Tutoring routes are:
 
-- `POST /practice/attempts/{attempt_id}/tutoring/exchanges`
-- `GET /practice/attempts/{attempt_id}/tutoring/exchanges/{exchange_id}`
-- `GET /practice/attempts/{attempt_id}/tutoring/exchanges`
+- `POST /api/v1/practice/attempts/{attempt_id}/tutoring/exchanges`
+- `GET /api/v1/practice/attempts/{attempt_id}/tutoring/exchanges/{exchange_id}`
+- `GET /api/v1/practice/attempts/{attempt_id}/tutoring/exchanges`
 
 Without injection, the factory uses the shared prompt and `gemini-2.5-flash`
 adapter. Creating the app makes no model request and creates no SDK client.
@@ -124,7 +148,7 @@ offline factory/router tests and PostgreSQL-backed HTTP workflow tests. Run the
 tutor service/API suites without a Gemini key:
 
 ```powershell
-python -m unittest tests.integration.test_tutoring_service tests.integration.test_tutoring_api -v
+uv run --locked python -m unittest tests.integration.test_tutoring_service tests.integration.test_tutoring_api -v
 ```
 
 They use finite fake responses and event-controlled generation. The API suite
@@ -161,15 +185,15 @@ for f in server/migrations/*.sql server/seeds/dev_exercises.sql; do docker compo
 
 Existing development databases also need `003_add_attempt_hiding_and_step_removal.sql` before starting the learner frontend.
 
-3. `.env` needs `SECRET_KEY` (>= 32 bytes): `python -c "import secrets; print(secrets.token_hex(32))"`. Never commit it; rotating it logs everyone out and voids all links.
-4. Start from the repo root (Python >= 3.10): `python -m uvicorn server.src.app.dev:app --host 127.0.0.1 --port 8000`. There is no dev login bypass.
+3. `.env` needs `SECRET_KEY` (>= 32 bytes): `uv run --locked python -c "import secrets; print(secrets.token_hex(32))"`. Never commit it; rotating it logs everyone out and voids all links.
+4. Start from the repo root with `uv run --locked uvicorn server.src.app.dev:app --host 127.0.0.1 --port 8000`. There is no dev login bypass.
 5. Email is log-only: verification links and reset tokens appear in the server console on `email to=... subject=...` lines.
 
 ### Auth walkthrough (bash)
 
 1. Register:
 ```bash
-curl -i -X POST http://127.0.0.1:8000/auth/register \
+curl -i -X POST http://127.0.0.1:8000/api/v1/auth/register \
   -H "Content-Type: application/json" \
   -d '{"email":"student@example.test","password":"password123"}'
 ```
@@ -177,13 +201,13 @@ Returns `202 Accepted`.
 
 2. Open the verify link from the console:
 ```bash
-curl -i "http://127.0.0.1:8000/auth/verify?token=<token-from-console>"
+curl -i "http://127.0.0.1:8000/api/v1/auth/verify?token=<token-from-console>"
 ```
 Returns `200 OK`.
 
 3. Log in:
 ```bash
-curl -i -X POST http://127.0.0.1:8000/auth/login \
+curl -i -X POST http://127.0.0.1:8000/api/v1/auth/login \
   -H "Content-Type: application/json" \
   -d '{"email":"student@example.test","password":"password123"}'
 ```
@@ -191,50 +215,50 @@ Take `mathcdt_session` from `Set-Cookie` and `csrf_token` from the response body
 
 4. Inspect current session:
 ```bash
-curl -i http://127.0.0.1:8000/auth/me \
+curl -i http://127.0.0.1:8000/api/v1/auth/me \
   -b "mathcdt_session=<value>"
 ```
 
 5. Practice flow:
 ```bash
 # Create attempt
-curl -X POST http://127.0.0.1:8000/attempts \
+curl -X POST http://127.0.0.1:8000/api/v1/attempts \
   -H "Content-Type: application/json" \
   -H "X-CSRF-Token: <csrf>" \
   -b "mathcdt_session=<value>" \
   -d '{"exercise_id":"1","client_attempt_key":"c0a80101-0000-0000-0000-000000000001"}'
 
 # Submit step 1 (2x+6=10)
-curl -X POST http://127.0.0.1:8000/attempts/1/steps \
+curl -X POST http://127.0.0.1:8000/api/v1/attempts/1/steps \
   -H "Content-Type: application/json" \
   -H "X-CSRF-Token: <csrf>" \
   -b "mathcdt_session=<value>" \
   -d '{"position":1,"equation_text":"2x+6=10","client_submission_key":"c0a80101-0000-0000-0000-000000000002","expected_state_version":"0"}'
 
 # Submit step 2 (2x=4)
-curl -X POST http://127.0.0.1:8000/attempts/1/steps \
+curl -X POST http://127.0.0.1:8000/api/v1/attempts/1/steps \
   -H "Content-Type: application/json" \
   -H "X-CSRF-Token: <csrf>" \
   -b "mathcdt_session=<value>" \
   -d '{"position":2,"equation_text":"2x=4","client_submission_key":"c0a80101-0000-0000-0000-000000000003","expected_state_version":"1"}'
 
 # Submit step 3 (x=2)
-curl -X POST http://127.0.0.1:8000/attempts/1/steps \
+curl -X POST http://127.0.0.1:8000/api/v1/attempts/1/steps \
   -H "Content-Type: application/json" \
   -H "X-CSRF-Token: <csrf>" \
   -b "mathcdt_session=<value>" \
   -d '{"position":3,"equation_text":"x=2","client_submission_key":"c0a80101-0000-0000-0000-000000000004","expected_state_version":"2"}'
 
 # Fetch attempt: shows "completed": true
-curl http://127.0.0.1:8000/attempts/1 \
+curl http://127.0.0.1:8000/api/v1/attempts/1 \
   -b "mathcdt_session=<value>"
 
 # List exercises (needs server/seeds/dev_exercises.sql)
-curl http://127.0.0.1:8000/exercises \
+curl http://127.0.0.1:8000/api/v1/exercises \
   -b "mathcdt_session=<value>"
 
 # List my attempts, most recently updated first
-curl http://127.0.0.1:8000/attempts \
+curl http://127.0.0.1:8000/api/v1/attempts \
   -b "mathcdt_session=<value>"
 ```
 Each step requires a fresh `client_submission_key` UUID and the latest `state_version` from the previous response.
@@ -244,16 +268,16 @@ Each step requires a fresh `client_submission_key` UUID and the latest `state_ve
 Fetch a read-only suggestion with the verified session cookie:
 
 ```bash
-curl http://127.0.0.1:8000/recommendations \
+curl http://127.0.0.1:8000/api/v1/recommendations \
   -b "mathcdt_session=<value>"
 ```
 
-To start the suggested exercise, send its `exercise.id` to `POST /attempts`
+To start the suggested exercise, send its `exercise.id` to `POST /api/v1/attempts`
 with a new browser-generated `client_attempt_key` UUID, the same session
 cookie, and `X-CSRF-Token`:
 
 ```bash
-curl -X POST http://127.0.0.1:8000/attempts \
+curl -X POST http://127.0.0.1:8000/api/v1/attempts \
   -H "Content-Type: application/json" \
   -H "X-CSRF-Token: <csrf>" \
   -b "mathcdt_session=<value>" \
@@ -262,29 +286,29 @@ curl -X POST http://127.0.0.1:8000/attempts \
 
 The recommendation does not create an attempt. After the POST succeeds, a
 new GET skips that exercise for this account. Other exercises are available
-through `GET /exercises`.
+through `GET /api/v1/exercises`.
 
 6. Log out:
 ```bash
-curl -i -X POST http://127.0.0.1:8000/auth/logout \
+curl -i -X POST http://127.0.0.1:8000/api/v1/auth/logout \
   -H "X-CSRF-Token: <csrf>" \
   -b "mathcdt_session=<value>"
 ```
 Returns `204 No Content`. The old cookie now gets `403 Forbidden`:
 ```bash
-curl -i http://127.0.0.1:8000/auth/me \
+curl -i http://127.0.0.1:8000/api/v1/auth/me \
   -b "mathcdt_session=<value>"
 ```
 
 7. Forgot password and reset:
 ```bash
 # Request reset (returns 202 Accepted)
-curl -i -X POST http://127.0.0.1:8000/auth/forgot \
+curl -i -X POST http://127.0.0.1:8000/api/v1/auth/forgot \
   -H "Content-Type: application/json" \
   -d '{"email":"student@example.test"}'
 
 # Reset password with token from console (returns 204 No Content)
-curl -i -X POST http://127.0.0.1:8000/auth/reset \
+curl -i -X POST http://127.0.0.1:8000/api/v1/auth/reset \
   -H "Content-Type: application/json" \
   -d '{"token":"<token-from-console>","new_password":"newpassword1"}'
 ```
@@ -293,26 +317,28 @@ curl -i -X POST http://127.0.0.1:8000/auth/reset \
 
 | Route | Purpose |
 | --- | --- |
-| `POST /auth/register` | Register an unverified account and send a verification link to email |
-| `GET /auth/verify` | Verify email address using token from verification link (idempotent; does not log in) |
-| `POST /auth/login` | Authenticate with email and password; issues `mathcdt_session` cookie and CSRF token |
-| `GET /auth/me` | Return current account ID, email, and CSRF token for the authenticated session |
-| `POST /auth/logout` | End session across all devices (increments `session_epoch`) and clear session cookie |
-| `POST /auth/forgot` | Request password reset instructions and token sent to email |
-| `POST /auth/reset` | Set new password with token; increments `session_epoch` and voids pending reset links |
+| `POST /api/v1/auth/register` | Register an unverified account and send a verification link to email |
+| `GET /api/v1/auth/verify` | Verify email address using token from verification link (idempotent; does not log in) |
+| `POST /api/v1/auth/login` | Authenticate with email and password; issues `mathcdt_session` cookie and CSRF token |
+| `GET /api/v1/auth/me` | Return current account ID, email, and CSRF token for the authenticated session |
+| `POST /api/v1/auth/logout` | End session across all devices (increments `session_epoch`) and clear session cookie |
+| `POST /api/v1/auth/forgot` | Request password reset instructions and token sent to email |
+| `POST /api/v1/auth/reset` | Set new password with token; increments `session_epoch` and voids pending reset links |
 
 Policy: `docs/project/Specifications.md`, section "DEC09 — v1 account-security profile".
 
 ### Practice routes
 
-All practice routes need a verified session cookie; `POST` routes also need `X-CSRF-Token`.
+All practice routes need a verified session cookie. `POST` and `DELETE` also need `X-CSRF-Token`.
 
 | Route | Purpose |
 | --- | --- |
-| `GET /exercises` | List reviewed, non-retired exercises with this account's `has_attempt` and `completed` |
-| `POST /attempts` | Start an attempt; resending the same `client_attempt_key` returns the same attempt |
-| `GET /attempts` | List this account's attempts, most recently updated first |
-| `GET /attempts/{attempt_id}` | Resume an attempt with its steps, checks, and current path |
-| `POST /attempts/{attempt_id}/steps` | Submit or revise a step (201); needs a fresh `client_submission_key`, the latest `expected_state_version`, and `equation_text` of at most 1024 characters |
+| `GET /api/v1/exercises` | List reviewed, non-retired exercises with this account's `has_attempt` and `completed` |
+| `POST /api/v1/attempts` | Start an attempt; resending the same `client_attempt_key` returns the same attempt |
+| `GET /api/v1/attempts` | List this account's attempts, most recently updated first |
+| `GET /api/v1/attempts/{attempt_id}` | Resume an attempt with its steps, checks, and current path |
+| `POST /api/v1/attempts/{attempt_id}/steps` | Submit or revise a step (201); needs a fresh `client_submission_key`, the latest `expected_state_version`, and `equation_text` of at most 1024 characters |
+| `POST /api/v1/attempts/{attempt_id}/steps/remove-last` | Remove the last active step and return the updated attempt |
+| `DELETE /api/v1/attempts/{attempt_id}` | Hide an attempt from practice and history |
 
 Interactive API docs: `http://127.0.0.1:8000/docs`.

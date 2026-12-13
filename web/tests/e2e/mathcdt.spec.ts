@@ -263,7 +263,7 @@ test("workspace pending tutoring never displays an unpublished response or allow
   const api = await installApi(page);
   api.state.publishPending = false;
   await openWorkspace(page);
-  await page.route("**/api/practice/attempts/11/tutoring/exchanges", async route => {
+  await page.route("**/api/v1/practice/attempts/11/tutoring/exchanges", async route => {
     if (route.request().method() !== "POST") return route.fallback();
     const request = route.request().postDataJSON() as Record<string, string | null>;
     const exchange: ApiExchange = {

@@ -1,10 +1,8 @@
-"""Local server entrypoint: python -m uvicorn server.src.app.dev:app"""
+"""Local server entrypoint: uv run uvicorn server.src.app.dev:app."""
 
 import logging
 import os
 from pathlib import Path
-
-from fastapi.responses import HTMLResponse
 
 from server.src.app.main import create_app
 
