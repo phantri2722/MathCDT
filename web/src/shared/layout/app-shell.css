@@ -2,7 +2,7 @@
 .app-brand { display: flex; align-items: center; gap: 10px; color: #0a0a0a; }
 .app-brand-icon { display: flex; width: 40px; height: 44px; align-items: center; justify-content: center; border-radius: 10px; background: var(--primary); color: #fff; }
 .app-brand strong { display: block; font-size: 23px; font-weight: 600; letter-spacing: -.6px; line-height: 1.2; }
-.app-brand small { display: block; margin-top: 4px; color: #757575; font-size: 10px; }
+.app-brand small { display: block; margin-top: 4px; color: #52525b; font-size: 12px; }
 .app-navigation { display: grid; gap: 8px; }
 .app-nav-link { display: flex; min-height: 42px; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 7px; color: #616161; font-size: 13px; }
 .app-nav-link > span { flex: 1; }
@@ -13,9 +13,9 @@
 .app-topbar-start, .app-topbar-end, .app-breadcrumb, .app-user { display: flex; align-items: center; }
 .app-topbar-start { gap: 14px; }
 .app-topbar-end { gap: 24px; }
-.app-breadcrumb { gap: 12px; font-size: 12px; color: #424242; }
-.app-breadcrumb a, .app-breadcrumb svg { color: #9e9e9e; }
-.app-breadcrumb a:hover { color: var(--primary); }
+.app-breadcrumb { gap: 12px; font-size: 13px; color: #27272a; }
+.app-breadcrumb a, .app-breadcrumb svg { color: #52525b; }
+.app-breadcrumb a:hover { color: var(--primary); text-decoration: underline; text-underline-offset: 3px; }
 .app-user { gap: 10px; }
 .app-avatar { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; background: var(--primary-focus); color: var(--primary); font-size: 12px; }
 .app-user-details strong { display: block; font-size: 12px; font-weight: 500; color: #424242; }
@@ -23,10 +23,10 @@
 .app-user-details strong { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .app-logout.ui-button { gap: 6px; }
 .app-logout-error { padding: 12px 24px; background: var(--danger-bg); color: var(--danger); font-size: 13px; }
-.app-user-details small { display: block; margin-top: 2px; font-size: 10px; color: #9e9e9e; }
+.app-user-details small { display: block; margin-top: 2px; font-size: 12px; color: #63636c; }
 .app-main { width: 100%; max-width: 1440px; margin: 0 auto; padding: 36px 40px 40px; flex: 1; min-width: 0; }
-.app-footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: auto; padding: 20px 40px; color: #9e9e9e; font-size: 11px; }
-.app-footer button { display: flex; align-items: center; gap: 6px; color: #757575; }
+.app-footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: auto; padding: 20px 40px; color: #63636c; font-size: 12px; }
+.app-footer button { display: flex; align-items: center; gap: 6px; min-height: 32px; color: #52525b; }
 .app-footer button:hover { color: var(--primary); }
 .icon-button { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 7px; color: #616161; flex-shrink: 0; }
 .icon-button:hover { color: var(--primary); background: var(--primary-bg); }
@@ -45,7 +45,7 @@
 @media (min-width: 1700px) { .app-main { max-width: 1380px; } }
 @media (max-width: 1199px) { .app-topbar, .app-footer { padding-inline: 28px; } .app-main { padding: 32px 28px; } .app-topbar-end { gap: 16px; } }
 @media (max-width: 1023px) { .app-content { margin-left: 0; } .app-mobile-menu { display: inline-flex; } .app-topbar { min-height: 72px; } }
-@media (max-width: 639px) { .app-topbar { min-height: 64px; padding: 12px 16px; gap: 8px; } .app-topbar-start { gap: 4px; } .app-breadcrumb { gap: 6px; } .app-user-details { display: none; } .app-demo-label { padding: 5px; } .app-demo-label span { display: none; } .app-topbar-end { gap: 10px; } .app-main { padding: 24px 16px 32px; } .app-footer { padding: 16px; flex-wrap: wrap; font-size: 10px; } .app-dialog-content { padding: 20px; } }
+@media (max-width: 639px) { .app-topbar { min-height: 64px; padding: 12px 16px; gap: 8px; } .app-topbar-start { gap: 4px; } .app-breadcrumb { gap: 6px; } .app-user-details { display: none; } .app-demo-label { padding: 5px; } .app-demo-label span { display: none; } .app-topbar-end { gap: 10px; } .app-main { padding: 24px 16px 32px; } .app-footer { padding: 16px; flex-wrap: wrap; font-size: 12px; } .app-dialog-content { padding: 20px; } }
 .app-shell { background: #fafafa; }
 .app-content { margin-left: 0; }
 .app-topbar {
