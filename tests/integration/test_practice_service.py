@@ -579,6 +579,8 @@ class PracticeServiceTests(unittest.TestCase):
         self.assertEqual(
             practice_paths,
             {
+                "/api/v1/assignments",
+                "/api/v1/assignments/{assignment_id}",
                 "/api/v1/attempts",
                 "/api/v1/attempts/{attempt_id}/steps",
                 "/api/v1/attempts/{attempt_id}/steps/{step_id}/retry-check",
@@ -587,6 +589,7 @@ class PracticeServiceTests(unittest.TestCase):
                 "/api/v1/exercises",
                 "/api/v1/exercises/preview",
                 "/api/v1/exercises/{exercise_id}",
+                "/api/v1/skills",
             },
         )
         self.assertEqual(set(paths["/api/v1/attempts"]), {"get", "post"})
@@ -835,6 +838,10 @@ class PracticeServiceTests(unittest.TestCase):
                 "assume_pos": False,
                 "statement": None,
                 "author_id": None,
+                "visibility": "public",
+                "difficulty_rank": None,
+                "primary_skill_key": None,
+                "primary_skill_name": None,
                 "has_attempt": False,
                 "completed": False,
             }],

@@ -14,6 +14,59 @@ export type StepStatus = "valid" | "invalid" | "unsupported" | "check_failed" | 
 export type HelpLevel = "concept" | "hint" | "worked_step" | "full_solution";
 export type Presentation = "standard" | "simpler" | "different_explanation" | "example";
 export type ExchangeStatus = "pending" | "published" | "failed" | "rejected" | "stale";
+export type ExerciseVisibility = "public" | "assigned";
+
+export interface SkillSummary {
+  id: Identifier;
+  skill_key: string;
+  name_vi: string;
+  description_vi?: string | null;
+}
+
+export interface AssignmentResponse {
+  id: Identifier;
+  exercise_id: Identifier;
+  exercise_key: string;
+  equation_text: string;
+  problem_kind?: ProblemKind;
+  assume_pos?: boolean;
+  statement?: string | null;
+  visibility?: ExerciseVisibility;
+  student_id: Identifier;
+  student_email: string;
+  assigned_by?: Identifier | null;
+  assigned_by_email?: string | null;
+  note?: string | null;
+  due_at?: string | null;
+  assigned_at: string;
+  has_attempt: boolean;
+  completed: boolean;
+  open_attempt_id?: Identifier | null;
+  completed_attempt_id?: Identifier | null;
+}
+
+export interface Assignment {
+  id: Identifier;
+  exerciseId: Identifier;
+  exerciseKey: string;
+  equation: string;
+  problemKind: ProblemKind;
+  assumePos: boolean;
+  statement: string | null;
+  visibility: ExerciseVisibility;
+  studentId: Identifier;
+  studentEmail: string;
+  assignedBy: Identifier | null;
+  assignedByEmail: string | null;
+  note: string | null;
+  dueAt: string | null;
+  assignedAt: string;
+  status: "not_started" | "in_progress" | "completed";
+  hasAttempt: boolean;
+  completed: boolean;
+  openAttemptId: Identifier | null;
+  completedAttemptId: Identifier | null;
+}
 
 export interface StackPreview {
   status: "ok" | "no_real_solution" | "unsolved" | "invalid" | "check_failed";
@@ -31,6 +84,10 @@ export interface ExerciseResponse {
   assume_pos?: boolean;
   statement?: string | null;
   author_id?: Identifier | null;
+  visibility?: ExerciseVisibility;
+  difficulty_rank?: number | null;
+  primary_skill_key?: string | null;
+  primary_skill_name?: string | null;
   has_attempt: boolean;
   completed: boolean;
 }
@@ -96,6 +153,10 @@ export interface Exercise {
   assumePos: boolean;
   statement: string | null;
   authorId: Identifier | null;
+  visibility: ExerciseVisibility;
+  difficultyRank: number | null;
+  primarySkillKey: string | null;
+  primarySkillName: string | null;
   topic: string;
   kind: string;
   description: string;

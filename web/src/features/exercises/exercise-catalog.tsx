@@ -1,27 +1,17 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, BookOpen, ChevronDown, Compass, Info, Keyboard, Pencil, Plus, RotateCcw, Search, SearchX, Trash2, X } from "lucide-react";
+import { ArrowRight, BookOpen, CalendarClock, ChevronDown, ClipboardCheck, Compass, GraduationCap, Info, Keyboard, Pencil, Plus, RotateCcw, Search, SearchX, Trash2, X } from "lucide-react";
+import { apiRequest } from "@/shared/api/client";
 import { Button, LinkButton, Tag } from "@/shared/ui/primitives";
 import { Modal } from "@/shared/ui/dialog";
 import { PageState } from "@/shared/ui/page-state";
 import { useAuth } from "@/features/accounts/auth-context";
-import { PROBLEM_KIND_LABELS, useLearning, type ExerciseWithProgress, type ProblemKind, type StackPreview } from "@/shared/learning";
+import { ExerciseAuthorForm, emptyAuthorForm, type AuthorFormValue } from "@/features/teacher/exercise-author-form";
+import { PROBLEM_KIND_LABELS, useLearning, type ExerciseWithProgress, type SkillSummary } from "@/shared/learning";
 import { MaximaMath } from "@/shared/math/math-step-input";
 import "./exercise-catalog.css";
-
-const problemKindPlaceholders: Record<ProblemKind, string> = {
-  equation: "vd: 2*(x+3)=10, c^2=3^2+4^2, 2^x=8, ln(x)=2",
-  evaluate: "vd: S = pi*5^2, 1/2 + 1/3, sqrt(8), gcd(24,36), C(10,3), 5!",
-  expand: "vd: (x + 1)^2",
-  factor: "vd: x^2 - 4",
-  prime_factor: "vd: 360",
-  derivative: "vd: x^2*sin(x)",
-  integral: "vd: x^2",
-  vector: "vd: [1, 2] + [3, 4] hoặc [1, 2] . [3, 4]",
-  set: "vd: union({1, 2}, {2, 3})",
-};
 
 type StatusFilter = "all" | ExerciseWithProgress["status"];
 const statusLabels = { not_started: "Chưa bắt đầu", in_progress: "Đang làm", completed: "Hoàn thành" } as const;
@@ -41,7 +31,7 @@ function StatusTag({ status }: { status: ExerciseWithProgress["status"] }) {
 
 export function ExerciseCatalog() {
   const { user } = useAuth();
-  const { exercises, recommendation, recommendationError, createAttempt, createExercise, updateExercise, deleteExercise, previewExercise, ready, loading, error, reload } = useLearning();
+  const { exercises, assignments, recommendation, recommendationError, createAttempt, createExercise, updateExercise, deleteExercise, previewExercise, ready, loading, error, reload } = useLearning();
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<StatusFilter>("all");
@@ -53,16 +43,15 @@ export function ExerciseCatalog() {
   const [deletingExercise, setDeletingExercise] = useState<ExerciseWithProgress | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
-  const [newKey, setNewKey] = useState("");
-  const [newEq, setNewEq] = useState("");
-  const [newKind, setNewKind] = useState<ProblemKind>("equation");
-  const [newAssumePos, setNewAssumePos] = useState(false);
-  const [newStatement, setNewStatement] = useState("");
-  const [preview, setPreview] = useState<StackPreview | null>(null);
-  const [previewing, setPreviewing] = useState(false);
+  const [authorForm, setAuthorForm] = useState<AuthorFormValue>(() => emptyAuthorForm("public"));
+  const [skills, setSkills] = useState<SkillSummary[]>([]);
   const [saving, setSaving] = useState(false);
   const [authorError, setAuthorError] = useState<string | null>(null);
   const canAuthor = user?.role === "teacher" || user?.role === "admin";
+  useEffect(() => {
+    if (!canAuthor) return;
+    void apiRequest<SkillSummary[]>("/skills").then(setSkills).catch(() => setSkills([]));
+  }, [canAuthor]);
   const kinds = useMemo(() => Array.from(new Set(exercises.map(item => item.kind))), [exercises]);
   const matching = useMemo(() => exercises.filter(item =>
     (status === "all" || item.status === status) && (kind === "all" || item.kind === kind)
@@ -82,57 +71,50 @@ export function ExerciseCatalog() {
   }
   function resetFilters() { setQuery(""); setStatus("all"); setKind("all"); }
 
-  async function handlePreview() {
-    if (!newEq.trim() || previewing) return;
-    setPreviewing(true); setAuthorError(null); setPreview(null);
-    try {
-      setPreview(await previewExercise({
-        equationText: newEq,
-        problemKind: newKind,
-        assumePos: newKind === "equation" ? newAssumePos : false,
-      }));
-    }
-    catch (failure) { setAuthorError(failure instanceof Error ? failure.message : "Chưa thể xem trước đề bài."); }
-    finally { setPreviewing(false); }
-  }
-
   function canManageExercise(item: ExerciseWithProgress) {
     return user?.role === "admin" || (user?.role === "teacher" && item.authorId === user.accountId);
   }
   function openCreateModal() {
     setEditingExercise(null);
-    setNewKey(""); setNewEq(""); setNewKind("equation"); setNewAssumePos(false); setNewStatement("");
-    setPreview(null); setAuthorError(null); setAuthorOpen(true);
+    setAuthorForm(emptyAuthorForm("public"));
+    setAuthorError(null); setAuthorOpen(true);
   }
   function openEditModal(item: ExerciseWithProgress) {
     setEditingExercise(item);
-    setNewKey(item.key);
-    setNewEq(item.equation);
-    setNewKind(item.problemKind);
-    setNewAssumePos(item.assumePos);
-    setNewStatement(item.statement ?? "");
-    setPreview(null); setAuthorError(null); setAuthorOpen(true);
+    setAuthorForm({
+      exerciseKey: item.key,
+      equationText: item.equation,
+      problemKind: item.problemKind,
+      assumePos: item.assumePos,
+      statement: item.statement ?? "",
+      visibility: item.visibility,
+      difficultyRank: item.difficultyRank ? String(item.difficultyRank) : "",
+      primarySkillKey: item.primarySkillKey ?? "",
+    });
+    setAuthorError(null); setAuthorOpen(true);
   }
 
   async function handleSave() {
-    if (!newEq.trim() || saving) return;
-    if (!editingExercise && !newKey.trim()) return;
+    if (!authorForm.equationText.trim() || saving) return;
     setSaving(true); setAuthorError(null);
     try {
       const payload = {
-        equationText: newEq,
-        problemKind: newKind,
-        assumePos: newKind === "equation" ? newAssumePos : false,
-        statement: newStatement.trim() || null,
+        equationText: authorForm.equationText,
+        problemKind: authorForm.problemKind,
+        assumePos: authorForm.problemKind === "equation" ? authorForm.assumePos : false,
+        statement: authorForm.statement.trim() || null,
+        visibility: authorForm.visibility,
+        difficultyRank: authorForm.difficultyRank ? Number(authorForm.difficultyRank) : null,
+        primarySkillKey: authorForm.primarySkillKey || null,
       };
       if (editingExercise) {
         await updateExercise(editingExercise.id, payload);
       } else {
-        await createExercise({ exerciseKey: newKey, ...payload });
+        await createExercise({ exerciseKey: authorForm.exerciseKey.trim() || undefined, ...payload });
       }
       setAuthorOpen(false);
       setEditingExercise(null);
-      setNewKey(""); setNewEq(""); setNewKind("equation"); setNewAssumePos(false); setNewStatement(""); setPreview(null);
+      setAuthorForm(emptyAuthorForm("public"));
     } catch (failure) {
       setAuthorError(failure instanceof Error ? failure.message : (editingExercise ? "Chưa thể cập nhật bài tập." : "Chưa thể tạo bài tập."));
     } finally { setSaving(false); }
@@ -153,7 +135,7 @@ export function ExerciseCatalog() {
   if (error) return <PageState title="Chưa thể tải bài tập" message={error} onRetry={() => void reload()} />;
 
   return <div className="exercise-catalog" aria-busy={loading || !!pending}>
-    <header className="catalog-intro"><div><h1>Bài tập</h1><p>Chọn một bài và giải từng bước theo cách của bạn.</p></div><div className="flex items-center gap-3"><div className="catalog-subject"><BookOpen size={15} aria-hidden="true" /><span>Đại số &amp; Phương trình</span></div>{canAuthor && <Button size="md" onClick={openCreateModal}><Plus size={15} aria-hidden="true" />Tạo bài tập</Button>}</div></header>
+    <header className="catalog-intro"><div><h1>Bài tập</h1><p>Chọn một bài và giải từng bước theo cách của bạn.</p></div><div className="flex flex-wrap items-center gap-3"><div className="catalog-subject"><BookOpen size={15} aria-hidden="true" /><span>Đại số &amp; Phương trình</span></div>{canAuthor && <LinkButton variant="outline" size="md" href="/teacher"><GraduationCap size={15} aria-hidden="true" />Giao bài cho học sinh</LinkButton>}{canAuthor && <Button size="md" onClick={openCreateModal}><Plus size={15} aria-hidden="true" />Tạo bài tập</Button>}</div></header>
     {actionError && <p className="catalog-action-error" role="alert">{actionError} Bạn có thể nhấn lại để thử cùng yêu cầu.</p>}
     <div className="catalog-featured-grid">
       {continued ? <section className="catalog-featured-card" aria-labelledby="continue-title">
@@ -172,6 +154,50 @@ export function ExerciseCatalog() {
         <div className="catalog-card-bottom">{recommendationError ? <Button variant="outline" onClick={() => void reload()} disabled={loading}>Tải lại đề xuất</Button> : suggested ? <Button className="catalog-secondary-action" size="md" variant="secondary" disabled={!!pending} onClick={() => void begin(suggested.id)}>{pending === suggested.id ? "Đang mở bài…" : "Bắt đầu bài này"}<ArrowRight size={15} aria-hidden="true" /></Button> : <a className="catalog-row-action" href="#exercise-list" onClick={resetFilters}>Xem danh sách bài tập<ArrowRight size={15} aria-hidden="true" /></a>}</div>
       </section>
     </div>
+    {user?.role === "student" && assignments.length > 0 && (
+      <section className="panel rounded-2xl p-5 shadow-xs" aria-labelledby="assigned-section-title">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="assigned-section-title" className="flex items-center gap-2 text-base font-semibold text-neutral-90">
+            <ClipboardCheck size={18} className="text-primary" aria-hidden="true" />
+            Bài giảng viên giao ({assignments.length})
+          </h2>
+          <span className="text-xs text-neutral-60">Hoàn thành các bài tập được giao riêng cho bạn</span>
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
+          {assignments.map(item => (
+            <article key={item.id} className="flex flex-col justify-between gap-3 rounded-xl border border-neutral-20 bg-white p-4">
+              <div className="space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <StatusTag status={item.status} />
+                  <Tag tone="neutral">{PROBLEM_KIND_LABELS[item.problemKind]}</Tag>
+                  {item.dueAt && (
+                    <span className="inline-flex items-center gap-1 text-xs text-neutral-60">
+                      <CalendarClock size={13} aria-hidden="true" />
+                      Hạn: {new Date(item.dueAt).toLocaleString("vi-VN", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
+                    </span>
+                  )}
+                </div>
+                <div className="text-lg text-neutral-90">{equation(item.equation)}</div>
+                {item.statement && <p className="text-xs text-neutral-70">{item.statement}</p>}
+                {item.note && <p className="rounded-lg bg-primary-bg/60 px-2.5 py-1.5 text-xs text-neutral-80">Lời nhắn giảng viên: {item.note}</p>}
+              </div>
+              <div className="flex items-center justify-between gap-2 border-t border-neutral-20 pt-2.5 text-xs text-neutral-60">
+                <span>{item.assignedByEmail ? `Giao bởi ${item.assignedByEmail}` : "Giảng viên giao"}</span>
+                {item.openAttemptId ? (
+                  <LinkButton size="sm" href={`/practice/${item.openAttemptId}`}>Tiếp tục<ArrowRight size={14} aria-hidden="true" /></LinkButton>
+                ) : item.completedAttemptId ? (
+                  <LinkButton size="sm" variant="outline" href={`/practice/${item.completedAttemptId}`}>Xem lại<ArrowRight size={14} aria-hidden="true" /></LinkButton>
+                ) : (
+                  <Button size="sm" disabled={!!pending} onClick={() => void begin(item.exerciseId)}>
+                    {pending === item.exerciseId ? "Đang mở…" : "Bắt đầu"}<ArrowRight size={14} aria-hidden="true" />
+                  </Button>
+                )}
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+    )}
     <section aria-labelledby="exercise-list-title" id="exercise-list">
       <div className="catalog-section-header"><h2 id="exercise-list-title">Danh sách bài tập</h2><span>{exercises.length} bài tập</span></div>
       <div className="catalog-filters">
@@ -184,7 +210,11 @@ export function ExerciseCatalog() {
         {matching.map(item => <li key={item.id} className="exercise-tile">
           <div className="exercise-cover">{equation(item.equation)}</div>
           <div className="exercise-details">
-            <div className="exercise-status-row"><StatusTag status={item.status} />{item.status === "completed" && item.openAttemptId && <Tag tone="info">Đang luyện lại</Tag>}</div>
+            <div className="exercise-status-row">
+              <StatusTag status={item.status} />
+              {item.status === "completed" && item.openAttemptId && <Tag tone="info">Đang luyện lại</Tag>}
+              {item.visibility === "assigned" && <Tag tone="warning">Riêng tư</Tag>}
+            </div>
             <h3>{item.title}</h3>
             <p>{item.statement || item.kind}</p>
           </div>
@@ -201,51 +231,18 @@ export function ExerciseCatalog() {
     <aside className="catalog-filters-note"><Info size={16} aria-hidden="true" /><p><strong>Luyện tập theo cách của bạn.</strong> Bài làm được lưu vào tài khoản sau khi máy chủ xác nhận. Khi cần, hãy chọn bước giải đang làm và mức trợ giúp phù hợp.</p></aside>
     <Modal open={authorOpen} onClose={() => { setAuthorOpen(false); setEditingExercise(null); }} title={editingExercise ? "Chỉnh sửa bài tập" : "Tạo bài tập mới"}>
       <div className="flex flex-col gap-3 text-sm">
-        <label className="flex flex-col gap-1"><span>Mã bài tập</span><input className="rounded-lg border border-neutral-30 px-3 py-2 disabled:bg-neutral-10" placeholder="vd: quad-irrational-1" value={newKey} disabled={Boolean(editingExercise)} onChange={e => setNewKey(e.target.value)} /></label>
-        <label className="flex flex-col gap-1">
-          <span>Dạng toán</span>
-          <select
-            className="rounded-lg border border-neutral-30 px-3 py-2"
-            value={newKind}
-            onChange={e => {
-              const nextKind = e.target.value as ProblemKind;
-              setNewKind(nextKind);
-              if (nextKind !== "equation") setNewAssumePos(false);
-              setPreview(null);
-            }}
-          >
-            {(Object.entries(PROBLEM_KIND_LABELS) as [ProblemKind, string][]).map(([value, label]) => (
-              <option key={value} value={value}>{label}</option>
-            ))}
-          </select>
-        </label>
-        {newKind === "equation" && (
-          <label className="flex items-center gap-2 text-xs text-neutral-70">
-            <input
-              type="checkbox"
-              checked={newAssumePos}
-              onChange={e => { setNewAssumePos(e.target.checked); setPreview(null); }}
-            />
-            <span>Giả định biến dương (&gt; 0) — dùng cho bài hình học tính độ dài</span>
-          </label>
-        )}
-        <label className="flex flex-col gap-1">
-          <span>Đề bài bằng lời (tùy chọn — chỉ hiển thị, ngữ cảnh chữ chưa được STACK chấm trực tiếp)</span>
-          <textarea
-            className="rounded-lg border border-neutral-30 px-3 py-2"
-            rows={2}
-            placeholder="vd: Cho hình tròn bán kính r = 5. Tính diện tích S của hình tròn."
-            value={newStatement}
-            onChange={e => setNewStatement(e.target.value)}
-          />
-        </label>
-        <label className="flex flex-col gap-1"><span>Biểu thức / phương trình gốc (cú pháp Maxima/STACK)</span><input className="rounded-lg border border-neutral-30 px-3 py-2 font-mono" placeholder={problemKindPlaceholders[newKind]} value={newEq} onChange={e => { setNewEq(e.target.value); setPreview(null); }} /></label>
-        {newEq.trim() && <div className="rounded-lg bg-neutral-10 px-3 py-2">Hiển thị: <MaximaMath value={newEq} /></div>}
-        {preview && <div className="rounded-lg border border-neutral-30 px-3 py-2"><p>Trạng thái: <strong>{preview.status}</strong>{preview.message ? ` — ${preview.message}` : ""}</p>{preview.solution && <p className="mt-1">Kết quả Maxima: <MaximaMath value={preview.solution} /></p>}</div>}
+        <ExerciseAuthorForm
+          value={authorForm}
+          onChange={setAuthorForm}
+          skills={skills}
+          onPreview={previewExercise}
+          editing={Boolean(editingExercise)}
+          idPrefix="catalog-author"
+        />
         {authorError && <p role="alert" className="text-rose-600">{authorError}</p>}
         <div className="flex justify-end gap-2 pt-2">
-          <Button variant="outline" disabled={previewing || !newEq.trim()} onClick={() => void handlePreview()}>{previewing ? "Đang kiểm tra…" : "Xem trước"}</Button>
-          <Button disabled={saving || (!editingExercise && !newKey.trim()) || !newEq.trim()} onClick={() => void handleSave()}>{saving ? (editingExercise ? "Đang lưu…" : "Đang tạo…") : (editingExercise ? "Lưu thay đổi" : "Tạo bài tập")}</Button>
+          <Button variant="outline" disabled={saving} onClick={() => { setAuthorOpen(false); setEditingExercise(null); }}>Hủy</Button>
+          <Button disabled={saving || !authorForm.equationText.trim()} onClick={() => void handleSave()}>{saving ? (editingExercise ? "Đang lưu…" : "Đang tạo…") : (editingExercise ? "Lưu thay đổi" : "Tạo bài tập")}</Button>
         </div>
       </div>
     </Modal>

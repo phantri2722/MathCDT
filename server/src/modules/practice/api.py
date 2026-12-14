@@ -1,5 +1,6 @@
 """Authenticated HTTP routes for saved practice work."""
 
+from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
@@ -10,7 +11,16 @@ from server.src.api_contract import SESSION_ERRORS, STORAGE_ERROR, ValidationRes
 from server.src.modules.accounts import SessionEvidence, VerifiedAccount, VerifiedSessionResolver
 from server.src.modules.mathematics import ProblemKind
 
-from .model import AttemptState, Exercise, PathCheck, PracticeAttempt, StepRevision
+from .model import (
+    AttemptState,
+    Exercise,
+    ExerciseAssignment,
+    ExerciseVisibility,
+    PathCheck,
+    PracticeAttempt,
+    SkillSummary,
+    StepRevision,
+)
 from .service import PracticeService
 
 
@@ -62,11 +72,25 @@ class RetryCheckRequest(RequestModel):
 
 
 class CreateExerciseRequest(RequestModel):
-    exercise_key: Annotated[str, StringConstraints(min_length=1, max_length=100)]
+    exercise_key: Annotated[str, StringConstraints(max_length=100)] | None = None
     equation_text: Annotated[str, StringConstraints(min_length=1, max_length=1024)]
     problem_kind: ProblemKind = "equation"
     assume_pos: bool = False
     statement: Annotated[str, StringConstraints(max_length=2000)] | None = None
+    visibility: ExerciseVisibility = "public"
+    difficulty_rank: Annotated[int, Field(ge=1, le=10)] | None = None
+    primary_skill_key: Annotated[str, StringConstraints(max_length=100)] | None = None
+
+
+class CreateAssignedExerciseRequest(RequestModel):
+    exercise_key: Annotated[str, StringConstraints(max_length=100)] | None = None
+    equation_text: Annotated[str, StringConstraints(min_length=1, max_length=1024)]
+    problem_kind: ProblemKind = "equation"
+    assume_pos: bool = False
+    statement: Annotated[str, StringConstraints(max_length=2000)] | None = None
+    visibility: ExerciseVisibility = "assigned"
+    difficulty_rank: Annotated[int, Field(ge=1, le=10)] | None = None
+    primary_skill_key: Annotated[str, StringConstraints(max_length=100)] | None = None
 
 
 class UpdateExerciseRequest(RequestModel):
@@ -74,6 +98,22 @@ class UpdateExerciseRequest(RequestModel):
     problem_kind: ProblemKind = "equation"
     assume_pos: bool = False
     statement: Annotated[str, StringConstraints(max_length=2000)] | None = None
+    visibility: ExerciseVisibility | None = None
+    difficulty_rank: Annotated[int, Field(ge=1, le=10)] | None = None
+    primary_skill_key: Annotated[str, StringConstraints(max_length=100)] | None = None
+
+
+class CreateAssignmentsRequest(RequestModel):
+    student_ids: Annotated[list[PositiveId], Field(min_length=1, max_length=100)]
+    exercise_id: PositiveId | None = None
+    exercise: CreateAssignedExerciseRequest | None = None
+    note: Annotated[str, StringConstraints(max_length=1000)] | None = None
+    due_at: datetime | None = None
+
+
+class UpdateAssignmentRequest(RequestModel):
+    note: Annotated[str, StringConstraints(max_length=1000)] | None = None
+    due_at: datetime | None = None
 
 
 class PreviewExerciseRequest(RequestModel):
@@ -131,8 +171,41 @@ class ExerciseResponse(BaseModel):
     assume_pos: bool = False
     statement: str | None = None
     author_id: str | None = None
+    visibility: ExerciseVisibility = "public"
+    difficulty_rank: int | None = None
+    primary_skill_key: str | None = None
+    primary_skill_name: str | None = None
     has_attempt: bool
     completed: bool
+
+
+class SkillResponse(BaseModel):
+    id: str
+    skill_key: str
+    name_vi: str
+    description_vi: str | None = None
+
+
+class AssignmentResponse(BaseModel):
+    id: str
+    exercise_id: str
+    exercise_key: str
+    equation_text: str
+    problem_kind: ProblemKind = "equation"
+    assume_pos: bool = False
+    statement: str | None = None
+    visibility: ExerciseVisibility = "assigned"
+    student_id: str
+    student_email: str
+    assigned_by: str | None = None
+    assigned_by_email: str | None = None
+    note: str | None = None
+    due_at: datetime | None = None
+    assigned_at: datetime
+    has_attempt: bool
+    completed: bool
+    open_attempt_id: str | None = None
+    completed_attempt_id: str | None = None
 
 
 class AttemptSummaryResponse(BaseModel):
@@ -208,16 +281,23 @@ def build_practice_router(
             return caller.id
         if caller.role not in ("teacher", "admin"):
             raise HTTPException(status_code=403, detail="Role not permitted")
-        return int(owner_id)
+        target_id = int(owner_id)
+        service.verify_staff_read_target(caller, target_id)
+        return target_id
 
     @router.post("/attempts", response_model=AttemptResponse, status_code=201,
                  responses={404: RESOURCE_MISSING, 409: STATE_CONFLICT})
     def create_attempt(
         request: CreateAttemptRequest,
-        owner_id: Annotated[int, Depends(write_account)],
+        actor: Annotated[VerifiedAccount, Depends(write_caller)],
     ) -> AttemptResponse:
         return _attempt_response(
-            service.create_attempt(owner_id, int(request.exercise_id), request.client_attempt_key)
+            service.create_attempt(
+                actor.id,
+                int(request.exercise_id),
+                request.client_attempt_key,
+                role=actor.role,
+            )
         )
 
     @router.post(
@@ -304,11 +384,11 @@ def build_practice_router(
 
     @router.get("/exercises", response_model=list[ExerciseResponse])
     def list_exercises(
-        owner_id: Annotated[int, Depends(read_account)],
+        actor: Annotated[VerifiedAccount, Depends(read_caller)],
     ) -> list[ExerciseResponse]:
         return [
             _exercise_response(exercise)
-            for exercise in service.list_exercises(owner_id)
+            for exercise in service.list_exercises(actor.id, role=actor.role)
         ]
 
     @router.post("/exercises/preview", response_model=PreviewExerciseResponse)
@@ -338,6 +418,9 @@ def build_practice_router(
                 problem_kind=request.problem_kind,
                 assume_pos=request.assume_pos,
                 statement=request.statement,
+                visibility=request.visibility,
+                difficulty_rank=request.difficulty_rank,
+                primary_skill_key=request.primary_skill_key,
             )
         )
 
@@ -355,6 +438,11 @@ def build_practice_router(
                 problem_kind=request.problem_kind,
                 assume_pos=request.assume_pos,
                 statement=request.statement,
+                visibility=request.visibility,
+                difficulty_rank=request.difficulty_rank,
+                difficulty_rank_provided="difficulty_rank" in request.model_fields_set,
+                primary_skill_key=request.primary_skill_key,
+                primary_skill_provided="primary_skill_key" in request.model_fields_set,
             )
         )
 
@@ -364,6 +452,64 @@ def build_practice_router(
         actor: Annotated[VerifiedAccount, Depends(write_caller)],
     ) -> Response:
         service.delete_exercise(actor, int(exercise_id))
+        return Response(status_code=204)
+
+    @router.get("/skills", response_model=list[SkillResponse])
+    def list_skills(
+        actor: Annotated[VerifiedAccount, Depends(read_caller)],
+    ) -> list[SkillResponse]:
+        return [_skill_response(skill) for skill in service.list_skills(actor)]
+
+    @router.post("/assignments", response_model=list[AssignmentResponse], status_code=201)
+    def create_assignments(
+        request: CreateAssignmentsRequest,
+        actor: Annotated[VerifiedAccount, Depends(write_caller)],
+    ) -> list[AssignmentResponse]:
+        new_ex = request.exercise.model_dump() if request.exercise is not None else None
+        ex_id = int(request.exercise_id) if request.exercise_id is not None else None
+        created = service.create_assignments(
+            actor,
+            [int(sid) for sid in request.student_ids],
+            exercise_id=ex_id,
+            new_exercise=new_ex,
+            note=request.note,
+            due_at=request.due_at,
+        )
+        return [_assignment_response(item) for item in created]
+
+    @router.get("/assignments", response_model=list[AssignmentResponse])
+    def list_assignments(
+        actor: Annotated[VerifiedAccount, Depends(read_caller)],
+        student_id: Annotated[PositiveId | None, Query()] = None,
+        exercise_id: Annotated[PositiveId | None, Query()] = None,
+    ) -> list[AssignmentResponse]:
+        items = service.list_assignments(
+            actor,
+            student_id=int(student_id) if student_id is not None else None,
+            exercise_id=int(exercise_id) if exercise_id is not None else None,
+        )
+        return [_assignment_response(item) for item in items]
+
+    @router.patch("/assignments/{assignment_id}", response_model=AssignmentResponse)
+    def update_assignment(
+        assignment_id: PositiveId,
+        request: UpdateAssignmentRequest,
+        actor: Annotated[VerifiedAccount, Depends(write_caller)],
+    ) -> AssignmentResponse:
+        updated = service.update_assignment(
+            actor,
+            int(assignment_id),
+            note=request.note,
+            due_at=request.due_at,
+        )
+        return _assignment_response(updated)
+
+    @router.delete("/assignments/{assignment_id}", status_code=204)
+    def revoke_assignment(
+        assignment_id: PositiveId,
+        actor: Annotated[VerifiedAccount, Depends(write_caller)],
+    ) -> Response:
+        service.revoke_assignment(actor, int(assignment_id))
         return Response(status_code=204)
 
     @router.get("/attempts", response_model=list[AttemptSummaryResponse])
@@ -426,8 +572,51 @@ def _exercise_response(exercise: Exercise) -> ExerciseResponse:
         assume_pos=exercise.assume_pos,
         statement=exercise.statement,
         author_id=str(exercise.author_id) if exercise.author_id is not None else None,
+        visibility=exercise.visibility,
+        difficulty_rank=exercise.difficulty_rank,
+        primary_skill_key=exercise.primary_skill_key,
+        primary_skill_name=exercise.primary_skill_name,
         has_attempt=exercise.has_attempt,
         completed=exercise.completed,
+    )
+
+
+def _skill_response(skill: SkillSummary) -> SkillResponse:
+    return SkillResponse(
+        id=str(skill.id),
+        skill_key=skill.skill_key,
+        name_vi=skill.name_vi,
+        description_vi=skill.description_vi,
+    )
+
+
+def _assignment_response(assignment: ExerciseAssignment) -> AssignmentResponse:
+    return AssignmentResponse(
+        id=str(assignment.id),
+        exercise_id=str(assignment.exercise_id),
+        exercise_key=assignment.exercise_key,
+        equation_text=assignment.equation_text,
+        problem_kind=assignment.problem_kind,
+        assume_pos=assignment.assume_pos,
+        statement=assignment.statement,
+        visibility=assignment.visibility,
+        student_id=str(assignment.student_id),
+        student_email=assignment.student_email,
+        assigned_by=str(assignment.assigned_by) if assignment.assigned_by is not None else None,
+        assigned_by_email=assignment.assigned_by_email,
+        note=assignment.note,
+        due_at=assignment.due_at,
+        assigned_at=assignment.assigned_at,
+        has_attempt=assignment.has_attempt,
+        completed=assignment.completed,
+        open_attempt_id=(
+            str(assignment.open_attempt_id) if assignment.open_attempt_id is not None else None
+        ),
+        completed_attempt_id=(
+            str(assignment.completed_attempt_id)
+            if assignment.completed_attempt_id is not None
+            else None
+        ),
     )
 
 

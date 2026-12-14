@@ -11,6 +11,7 @@ EXPECTED_TABLES = [
     "accounts",
     "error_observations",
     "error_patterns",
+    "exercise_assignments",
     "exercise_skills",
     "exercises",
     "practice_attempts",
@@ -285,6 +286,71 @@ class PracticeSchemaTests(unittest.TestCase):
             f"select count(*) from exercises where exercise_key = '{marker}';"
         ).stdout.strip()
         self.assertEqual(count, "0")
+
+    def test_assignment_constraints_and_reassignment_after_revoke(self) -> None:
+        self.assert_sql_fails(
+            """
+            begin;
+            insert into exercises (exercise_key, equation_text, visibility)
+            values ('bad-vis', '2*x=4', 'private');
+            """,
+            "exercises_visibility_allowed",
+        )
+        self.assert_sql_fails(
+            """
+            begin;
+            with ex as (
+                insert into exercises (exercise_key, equation_text, visibility)
+                values ('assign-blank-note', '2*x=4', 'assigned') returning id
+            ), stu as (
+                insert into accounts (email, password_hash, role)
+                values ('stu-note@example.test', 'h', 'student') returning id
+            )
+            insert into exercise_assignments (exercise_id, student_id, note)
+            select ex.id, stu.id, '   ' from ex cross join stu;
+            """,
+            "exercise_assignments_note_not_blank",
+        )
+        self.assert_sql_fails(
+            """
+            begin;
+            with ex as (
+                insert into exercises (exercise_key, equation_text, visibility)
+                values ('assign-dup', '2*x=4', 'assigned') returning id
+            ), stu as (
+                insert into accounts (email, password_hash, role)
+                values ('stu-dup@example.test', 'h', 'student') returning id
+            ), first as (
+                insert into exercise_assignments (exercise_id, student_id)
+                select ex.id, stu.id from ex cross join stu
+            )
+            insert into exercise_assignments (exercise_id, student_id)
+            select ex.id, stu.id from ex cross join stu;
+            """,
+            "exercise_assignments_active_unique_idx",
+        )
+        reassigned = self._psql(
+            """
+            begin;
+            with ex as (
+                insert into exercises (exercise_key, equation_text, visibility)
+                values ('assign-revoke-ok', '2*x=4', 'assigned') returning id
+            ), stu as (
+                insert into accounts (email, password_hash, role)
+                values ('stu-revoke@example.test', 'h', 'student') returning id
+            ), revoked as (
+                insert into exercise_assignments (exercise_id, student_id, revoked_at)
+                select ex.id, stu.id, now() from ex cross join stu returning id
+            )
+            insert into exercise_assignments (exercise_id, student_id)
+            select ex.id, stu.id from ex cross join stu, revoked;
+            select count(*) from exercise_assignments ea
+            join exercises e on e.id = ea.exercise_id
+            where e.exercise_key = 'assign-revoke-ok';
+            rollback;
+            """
+        ).stdout.strip()
+        self.assertEqual(reassigned.splitlines()[-2], "2")
 
 
 if __name__ == "__main__":

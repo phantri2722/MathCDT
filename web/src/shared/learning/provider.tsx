@@ -3,11 +3,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ApiError, apiRequest } from "@/shared/api/client";
 import { useAuth } from "@/features/accounts/auth-context";
-import { adaptAttempt, adaptExercise, adaptSummary, canonicalizeEquationInput } from "./adapter";
-import type { Attempt, AttemptResponse, AttemptSummary, AttemptSummaryResponse, ExerciseResponse, ExerciseWithProgress, ProblemKind, RecommendationResponse, StackPreview, TutorExchange, TutorHistory, TutorRequestInput } from "./types";
+import { adaptAssignment, adaptAttempt, adaptExercise, adaptSummary, canonicalizeEquationInput } from "./adapter";
+import type { Assignment, AssignmentResponse, Attempt, AttemptResponse, AttemptSummary, AttemptSummaryResponse, ExerciseResponse, ExerciseVisibility, ExerciseWithProgress, ProblemKind, RecommendationResponse, StackPreview, TutorExchange, TutorHistory, TutorRequestInput } from "./types";
 
 interface LearningContextValue {
   exercises: ExerciseWithProgress[];
+  assignments: Assignment[];
+  assignmentsError: string | null;
   attemptSummaries: AttemptSummary[];
   recommendation: RecommendationResponse | null;
   recommendationError: string | null;
@@ -23,8 +25,8 @@ interface LearningContextValue {
   retryCheck: (attemptId: string, stepId: string) => Promise<Attempt>;
   removeLastStep: (attemptId: string) => Promise<Attempt>;
   hideAttempt: (attemptId: string) => Promise<void>;
-  createExercise: (input: { exerciseKey: string; equationText: string; problemKind?: ProblemKind; assumePos?: boolean; statement?: string | null }) => Promise<ExerciseResponse>;
-  updateExercise: (exerciseId: string, input: { equationText: string; problemKind?: ProblemKind; assumePos?: boolean; statement?: string | null }) => Promise<ExerciseResponse>;
+  createExercise: (input: { exerciseKey?: string; equationText: string; problemKind?: ProblemKind; assumePos?: boolean; statement?: string | null; visibility?: ExerciseVisibility; difficultyRank?: number | null; primarySkillKey?: string | null }) => Promise<ExerciseResponse>;
+  updateExercise: (exerciseId: string, input: { equationText: string; problemKind?: ProblemKind; assumePos?: boolean; statement?: string | null; visibility?: ExerciseVisibility; difficultyRank?: number | null; primarySkillKey?: string | null }) => Promise<ExerciseResponse>;
   deleteExercise: (exerciseId: string) => Promise<void>;
   previewExercise: (input: { equationText: string; problemKind?: ProblemKind; assumePos?: boolean }) => Promise<StackPreview>;
   tutorHistories: Record<string, TutorHistory>;
@@ -79,6 +81,8 @@ export function LearningProvider({ children }: { children: ReactNode }) {
   const { user, status: authStatus } = useAuth();
   const accountId = user?.accountId ?? null;
   const [exercises, setExercises] = useState<ExerciseWithProgress[]>([]);
+  const [assignments, setAssignments] = useState<Assignment[]>([]);
+  const [assignmentsError, setAssignmentsError] = useState<string | null>(null);
   const [attemptSummaries, setAttemptSummaries] = useState<AttemptSummary[]>([]);
   const [recommendation, setRecommendation] = useState<RecommendationResponse | null>(null);
   const [recommendationError, setRecommendationError] = useState<string | null>(null);
@@ -169,10 +173,11 @@ export function LearningProvider({ children }: { children: ReactNode }) {
       apiRequest<ExerciseResponse[]>("/exercises", { signal: controller.signal }),
       apiRequest<AttemptSummaryResponse[]>("/attempts", { signal: controller.signal }),
       apiRequest<RecommendationResponse>("/recommendations", { signal: controller.signal }),
+      apiRequest<AssignmentResponse[]>("/assignments", { signal: controller.signal }),
     ]);
     controllers.current.delete(controller);
     if (!current(startedGeneration, startedOwner) || requestVersion !== listVersion.current) return;
-    const [exerciseResult, attemptResult, recommendationResult] = results;
+    const [exerciseResult, attemptResult, recommendationResult, assignmentResult] = results;
     if (exerciseResult.status === "fulfilled" && attemptResult.status === "fulfilled") {
       rawExercises.current = exerciseResult.value;
       const summaries = attemptResult.value.map(adaptSummary).map(summary => {
@@ -187,6 +192,8 @@ export function LearningProvider({ children }: { children: ReactNode }) {
     }
     if (recommendationResult.status === "fulfilled") { setRecommendation(recommendationResult.value); setRecommendationError(null); }
     else { setRecommendation(null); setRecommendationError(message(recommendationResult.reason)); }
+    if (assignmentResult.status === "fulfilled") { setAssignments(assignmentResult.value.map(adaptAssignment)); setAssignmentsError(null); }
+    else { setAssignments([]); setAssignmentsError(message(assignmentResult.reason)); }
     setLoading(false);
     setReady(true);
   }, [accountId, authStatus, current, applySummaries]);
@@ -203,7 +210,7 @@ export function LearningProvider({ children }: { children: ReactNode }) {
     createRequests.current.clear(); stepRequests.current.clear(); tutorRequests.current.clear();
     createInFlight.current.clear(); attemptInFlight.current.clear(); historyInFlight.current.clear();
     activeSubmissions.current.clear(); activeTutorRequests.current.clear(); attemptReadVersions.current.clear(); historyReadVersions.current.clear();
-    setExercises([]); setAttemptSummaries([]); setAttempts({}); setTutorHistories({}); setTutorErrors({});
+    setExercises([]); setAssignments([]); setAssignmentsError(null); setAttemptSummaries([]); setAttempts({}); setTutorHistories({}); setTutorErrors({});
     setRecommendation(null); setRecommendationError(null); setError(null); setReady(false); setLoading(false);
     if (accountId && authStatus === "authenticated") void reload();
     return () => {
@@ -391,25 +398,34 @@ export function LearningProvider({ children }: { children: ReactNode }) {
   }, [requireSession, loadAttempt, current, mergeAttempt, loadTutorHistory, refreshRecommendation]);
 
   const createExercise = useCallback(async (input: {
-    exerciseKey: string;
+    exerciseKey?: string;
     equationText: string;
     problemKind?: ProblemKind;
     assumePos?: boolean;
     statement?: string | null;
+    visibility?: ExerciseVisibility;
+    difficultyRank?: number | null;
+    primarySkillKey?: string | null;
   }): Promise<ExerciseResponse> => {
     requireSession();
     const problemKind = input.problemKind ?? "equation";
     const assumePos = problemKind === "equation" ? Boolean(input.assumePos) : false;
     const statement = input.statement?.trim() || null;
+    const body: Record<string, unknown> = {
+      equation_text: input.equationText.trim(),
+      problem_kind: problemKind,
+      assume_pos: assumePos,
+      statement,
+      visibility: input.visibility ?? "public",
+      difficulty_rank: input.difficultyRank ?? null,
+      primary_skill_key: input.primarySkillKey?.trim() || null,
+    };
+    if (input.exerciseKey?.trim()) {
+      body.exercise_key = input.exerciseKey.trim();
+    }
     const created = await apiRequest<ExerciseResponse>("/exercises", {
       method: "POST",
-      json: {
-        exercise_key: input.exerciseKey.trim(),
-        equation_text: input.equationText.trim(),
-        problem_kind: problemKind,
-        assume_pos: assumePos,
-        statement,
-      },
+      json: body,
     });
     await reload();
     return created;
@@ -438,19 +454,26 @@ export function LearningProvider({ children }: { children: ReactNode }) {
     problemKind?: ProblemKind;
     assumePos?: boolean;
     statement?: string | null;
+    visibility?: ExerciseVisibility;
+    difficultyRank?: number | null;
+    primarySkillKey?: string | null;
   }): Promise<ExerciseResponse> => {
     requireSession();
     const problemKind = input.problemKind ?? "equation";
     const assumePos = problemKind === "equation" ? Boolean(input.assumePos) : false;
     const statement = input.statement?.trim() || null;
+    const body: Record<string, unknown> = {
+      equation_text: input.equationText.trim(),
+      problem_kind: problemKind,
+      assume_pos: assumePos,
+      statement,
+    };
+    if (input.visibility !== undefined) body.visibility = input.visibility;
+    if (input.difficultyRank !== undefined) body.difficulty_rank = input.difficultyRank;
+    if (input.primarySkillKey !== undefined) body.primary_skill_key = input.primarySkillKey?.trim() || null;
     const updated = await apiRequest<ExerciseResponse>(`/exercises/${identifier(exerciseId)}`, {
       method: "PATCH",
-      json: {
-        equation_text: input.equationText.trim(),
-        problem_kind: problemKind,
-        assume_pos: assumePos,
-        statement,
-      },
+      json: body,
     });
     await reload();
     return updated;
@@ -540,7 +563,7 @@ export function LearningProvider({ children }: { children: ReactNode }) {
   }, [requireSession, loadAttempt, current, mergeExchange, loadTutorHistory, refreshExchange]);
 
   const visible = accountId !== null && cacheOwner.current === accountId && authStatus === "authenticated";
-  const value = useMemo(() => ({ exercises: visible ? exercises : [], attemptSummaries: visible ? attemptSummaries : [], recommendation: visible ? recommendation : null, recommendationError: visible ? recommendationError : null, ready: visible && ready, loading: visible && loading, error: visible ? error : null, reload, attempts: visible ? attempts : {}, getAttempt, loadAttempt, createAttempt, submitStep, retryCheck, removeLastStep, hideAttempt, createExercise, updateExercise, deleteExercise, previewExercise, tutorHistories: visible ? tutorHistories : {}, tutorErrors: visible ? tutorErrors : {}, loadTutorHistory, askTutor, refreshExchange }), [visible, exercises, attemptSummaries, recommendation, recommendationError, ready, loading, error, reload, attempts, getAttempt, loadAttempt, createAttempt, submitStep, retryCheck, removeLastStep, hideAttempt, createExercise, updateExercise, deleteExercise, previewExercise, tutorHistories, tutorErrors, loadTutorHistory, askTutor, refreshExchange]);
+  const value = useMemo(() => ({ exercises: visible ? exercises : [], assignments: visible ? assignments : [], assignmentsError: visible ? assignmentsError : null, attemptSummaries: visible ? attemptSummaries : [], recommendation: visible ? recommendation : null, recommendationError: visible ? recommendationError : null, ready: visible && ready, loading: visible && loading, error: visible ? error : null, reload, attempts: visible ? attempts : {}, getAttempt, loadAttempt, createAttempt, submitStep, retryCheck, removeLastStep, hideAttempt, createExercise, updateExercise, deleteExercise, previewExercise, tutorHistories: visible ? tutorHistories : {}, tutorErrors: visible ? tutorErrors : {}, loadTutorHistory, askTutor, refreshExchange }), [visible, exercises, assignments, assignmentsError, attemptSummaries, recommendation, recommendationError, ready, loading, error, reload, attempts, getAttempt, loadAttempt, createAttempt, submitStep, retryCheck, removeLastStep, hideAttempt, createExercise, updateExercise, deleteExercise, previewExercise, tutorHistories, tutorErrors, loadTutorHistory, askTutor, refreshExchange]);
   return <LearningContext.Provider value={value}>{children}</LearningContext.Provider>;
 }
 
