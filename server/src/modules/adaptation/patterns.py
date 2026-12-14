@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from functools import cache
 import json
+import math
 from pathlib import Path
 import re
 
@@ -118,6 +119,202 @@ def _same_work(signature, transition):
     )
 
 
+def _compact(text):
+    return re.sub(r"\s+", "", text)
+
+
+def _match_distribution(orig, sub, active_patterns):
+    m_orig = re.fullmatch(r"([+-]?[0-9]{1,6})\*?\(x([+-][0-9]{1,6})\)=([+-]?[0-9]{1,6})", orig)
+    m_sub = re.fullmatch(r"([+-]?[0-9]{1,6})\*?x([+-][0-9]{1,6})=([+-]?[0-9]{1,6})", sub)
+    if not m_orig or not m_sub:
+        return None
+    a, b, c = map(int, m_orig.groups())
+    sa, sb, sc = map(int, m_sub.groups())
+    if a not in (0, 1) and b != 0 and (sa, sb, sc) == (a, b, c):
+        if a < 0 and ("linear-equation-distribution", "negative-distribution-unscaled-constant", 1) in active_patterns:
+            return ("linear-equation-distribution", "negative-distribution-unscaled-constant", 1)
+        if ("linear-equation-distribution", "linear-equation-distribution-reviewed-error", 1) in active_patterns:
+            return ("linear-equation-distribution", "linear-equation-distribution-reviewed-error", 1)
+    return None
+
+
+def _match_both_sides(orig, sub, active_patterns):
+    m_orig = re.fullmatch(r"([+-]?[0-9]{1,6})\*?x([+-][0-9]{1,6})=([+-]?[0-9]{1,6})\*?x([+-][0-9]{1,6})", orig)
+    m_sub = re.fullmatch(r"([+-]?[0-9]{1,6})\*?x=([+-]?[0-9]{1,6})", sub)
+    if not m_orig or not m_sub:
+        return None
+    a, b, c, d = map(int, m_orig.groups())
+    sa, sr = map(int, m_sub.groups())
+    if c != 0 and sa == a + c and sr == d - b:
+        for pat in ("linear-equation-both-sides-reviewed-error", "both-sides-added-instead-of-subtracted"):
+            ident = ("linear-equation-both-sides", pat, 1)
+            if ident in active_patterns:
+                return ident
+    return None
+
+
+def _match_quadratic(orig, sub):
+    m_orig = re.fullmatch(r"x\^2-([0-9]{1,6})=0", orig)
+    if not m_orig:
+        return None
+    k = int(m_orig.group(1))
+    if k <= 0:
+        return None
+    r = math.isqrt(k)
+    expected = {f"x=sqrt({k})"}
+    if r * r == k:
+        expected.add(f"x={r}")
+    if sub in expected:
+        return ("quadratic-equation", "quadratic-equation-reviewed-error", 1)
+    return None
+
+
+def _match_fraction(orig, sub):
+    m_orig = re.fullmatch(r"([0-9]{1,4})/([0-9]{1,4})\+([0-9]{1,4})/([0-9]{1,4})", orig)
+    m_sub = re.fullmatch(r"([0-9]{1,5})/([0-9]{1,5})", sub)
+    if not m_orig or not m_sub:
+        return None
+    a, b, c, d = map(int, m_orig.groups())
+    sn, sd = map(int, m_sub.groups())
+    if b != d and sn == a + c and sd == b + d:
+        return ("fraction-arithmetic", "fraction-arithmetic-reviewed-error", 1)
+    return None
+
+
+def _match_radical_comb(orig, sub):
+    m_orig = re.fullmatch(r"sqrt\(([0-9]{1,6})\)\+sqrt\(([0-9]{1,6})\)", orig)
+    m_sub = re.fullmatch(r"sqrt\(([0-9]{1,6})\)", sub)
+    if m_orig and m_sub and int(m_sub.group(1)) == int(m_orig.group(1)) + int(m_orig.group(2)):
+        return ("radical-combination", "radical-combination-reviewed-error", 1)
+    return None
+
+
+def _match_expand_square(orig, sub):
+    m_orig = re.fullmatch(r"\(x([+-][0-9]{1,6})\)\^2", orig)
+    m_sub = re.fullmatch(r"x\^2\+([0-9]{1,12})", sub)
+    if m_orig and m_sub:
+        b = int(m_orig.group(1))
+        if b != 0 and int(m_sub.group(1)) == b * b:
+            return ("polynomial-expansion", "expand-square-missing-cross-term", 1)
+    return None
+
+
+def _match_factor_diff_sq(orig, sub):
+    m_orig = re.fullmatch(r"x\^2-([0-9]{1,6})", orig)
+    m_sub = re.fullmatch(r"\(x-([0-9]{1,6})\)\^2", sub)
+    if m_orig and m_sub:
+        k, b = int(m_orig.group(1)), int(m_sub.group(1))
+        if b > 0 and b * b == k:
+            return ("polynomial-factorization", "factor-difference-as-square", 1)
+    return None
+
+
+def _match_derivative(orig, sub):
+    m_orig = re.fullmatch(r"x\^([2-9])\+([0-9]{1,4})\*?x\^2", orig)
+    m_sub = re.fullmatch(r"x\^([1-8])\+([0-9]{1,5})\*?x", sub)
+    if m_orig and m_sub:
+        n, a = int(m_orig.group(1)), int(m_orig.group(2))
+        sn, sa = int(m_sub.group(1)), int(m_sub.group(2))
+        if sn == n - 1 and sa == 2 * a:
+            return ("polynomial-derivative", "polynomial-derivative-reviewed-error", 1)
+    return None
+
+
+def _match_antiderivative(orig, sub):
+    m_orig = re.fullmatch(r"x\^([1-9])", orig)
+    m_sub = re.fullmatch(r"x\^([0-9]{1,2})\+c", sub)
+    if m_orig and m_sub and int(m_sub.group(1)) == int(m_orig.group(1)) + 1:
+        return ("polynomial-antiderivative", "polynomial-antiderivative-reviewed-error", 1)
+    return None
+
+
+def _match_vector_add(orig, sub):
+    m_orig = re.fullmatch(r"\[([+-]?[0-9]{1,6}),([+-]?[0-9]{1,6})\]\+\[([+-]?[0-9]{1,6}),([+-]?[0-9]{1,6})\]", orig)
+    m_sub = re.fullmatch(r"\[([+-]?[0-9]{1,6}),([+-]?[0-9]{1,6})\]", sub)
+    if not m_orig or not m_sub:
+        return None
+    x1, y1, x2, y2 = map(int, m_orig.groups())
+    sx, sy = map(int, m_sub.groups())
+    if sx == x1 + x2 and (y1 < 0 or y2 < 0) and sy == abs(y1) + abs(y2) and sy != y1 + y2:
+        return ("vector-addition", "vector-addition-reviewed-error", 1)
+    return None
+
+
+def _parse_int_set(text):
+    m = re.fullmatch(r"\{([0-9,+-]*)\}", text)
+    if not m:
+        return None
+    body = m.group(1)
+    if not body:
+        return frozenset()
+    parts = body.split(",")
+    if any(not re.fullmatch(r"[+-]?[0-9]{1,6}", p) for p in parts):
+        return None
+    return frozenset(int(p) for p in parts)
+
+
+def _match_set_op(orig, sub):
+    m_orig = re.fullmatch(r"(union|intersection)\((\{[^}]*\}),(\{[^}]*\})\)", orig)
+    if not m_orig:
+        return None
+    op, raw_a, raw_b = m_orig.groups()
+    a, b, s = _parse_int_set(raw_a), _parse_int_set(raw_b), _parse_int_set(sub)
+    if a is None or b is None or s is None or (a | b) == (a & b):
+        return None
+    if op == "union" and s == (a & b):
+        return ("set-union", "set-union-reviewed-error", 1)
+    if op == "intersection" and s == (a | b):
+        return ("set-intersection", "set-intersection-reviewed-error", 1)
+    return None
+
+
+def _structural_match(transition, active_patterns):
+    if transition.prior or len(transition.original) > 200 or len(transition.submitted) > 200:
+        return ()
+    orig = _compact(transition.original)
+    sub = _compact(transition.submitted)
+    found = []
+    if (transition.kind, transition.assume_pos) == ("equation", False):
+        for fn in (
+            lambda: _match_distribution(orig, sub, active_patterns),
+            lambda: _match_both_sides(orig, sub, active_patterns),
+            lambda: _match_quadratic(orig, sub),
+        ):
+            hit = fn()
+            if hit and hit in active_patterns:
+                found.append(hit)
+    elif (transition.kind, transition.assume_pos) == ("evaluate", False):
+        for fn in (_match_fraction, _match_radical_comb):
+            hit = fn(orig, sub)
+            if hit and hit in active_patterns:
+                found.append(hit)
+    elif (transition.kind, transition.assume_pos) == ("expand", False):
+        hit = _match_expand_square(orig, sub)
+        if hit and hit in active_patterns:
+            found.append(hit)
+    elif (transition.kind, transition.assume_pos) == ("factor", False):
+        hit = _match_factor_diff_sq(orig, sub)
+        if hit and hit in active_patterns:
+            found.append(hit)
+    elif (transition.kind, transition.assume_pos) == ("derivative", False):
+        hit = _match_derivative(orig, sub)
+        if hit and hit in active_patterns:
+            found.append(hit)
+    elif (transition.kind, transition.assume_pos) == ("integral", False):
+        hit = _match_antiderivative(orig, sub)
+        if hit and hit in active_patterns:
+            found.append(hit)
+    elif (transition.kind, transition.assume_pos) == ("vector", False):
+        hit = _match_vector_add(orig, sub)
+        if hit and hit in active_patterns:
+            found.append(hit)
+    elif (transition.kind, transition.assume_pos) == ("set", False):
+        hit = _match_set_op(orig, sub)
+        if hit and hit in active_patterns:
+            found.append(hit)
+    return tuple(found)
+
+
 def diagnose_transition(transition, active_patterns):
     if transition.outcome != "invalid":
         return None
@@ -129,6 +326,7 @@ def diagnose_transition(transition, active_patterns):
         )
         if linear in active_patterns:
             candidates.add(linear)
+    candidates.update(_structural_match(transition, active_patterns))
     for skill, pattern, revision in active_patterns:
         for signature in _signatures_for(transition.kind, transition.assume_pos, skill):
             if signature.identity == (skill, pattern, revision) and _same_work(signature, transition):

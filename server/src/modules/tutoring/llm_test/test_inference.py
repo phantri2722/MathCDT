@@ -35,9 +35,16 @@ RESULT_DIR = Path(__file__).resolve().parent / "results"
 REPORT_VERSION = 2
 
 
-def _fixture_check(original: str, prior: list[str], current: str) -> StackCheck:
+def _fixture_check(
+    original: str,
+    prior: list[str],
+    current: str,
+    *,
+    kind: str = "equation",
+    assume_pos: bool = False,
+) -> StackCheck:
     if os.getenv("STACK_API_URL"):
-        return check_stack_step(original, prior, current)
+        return check_stack_step(original, prior, current, kind=kind, assume_pos=assume_pos)
     # Offline deterministic fixture check when STACK_API_URL is unset in unit tests.
     eq = current.replace(" ", "")
     if "x^2" in eq or "x*x" in eq or "sqrt(" in eq:
@@ -51,6 +58,9 @@ def fixture_state(practice: dict, attempt_id: int) -> AttemptState:
     """Explicit local fixtures, not equations or judgments extracted from prose."""
     original = practice["original_equation"]
     equations = practice.get("steps", [])
+    kind = practice.get("problem_kind", "equation")
+    assume_pos = bool(practice.get("assume_pos", False))
+    statement = practice.get("statement")
     if not isinstance(original, str) or not original.strip():
         raise ValueError("fixture original_equation must be nonblank text")
     if not isinstance(equations, list) or not all(isinstance(eq, str) for eq in equations):
@@ -60,7 +70,7 @@ def fixture_state(practice: dict, attempt_id: int) -> AttemptState:
     prior: list[str] = []
     previous_id = None
     for step in steps:
-        result = _fixture_check(original, prior, step.equation_text)
+        result = _fixture_check(original, prior, step.equation_text, kind=kind, assume_pos=assume_pos)
         checks.append(
             PathCheck(
                 step.id,
@@ -74,7 +84,10 @@ def fixture_state(practice: dict, attempt_id: int) -> AttemptState:
         prior.append(step.equation_text)
         previous_id = step.id
     path = evaluate_path(steps, checks)
-    return AttemptState(attempt_id, original, len(steps), path.completed, steps, tuple(checks), path)
+    return AttemptState(
+        attempt_id, original, len(steps), path.completed, steps, tuple(checks), path,
+        problem_kind=kind, assume_pos=assume_pos, statement=statement,
+    )
 
 
 def turn_context(state, practice, turn, history, instruction):
@@ -110,14 +123,20 @@ def revise_fixture(state: AttemptState, edit: dict) -> AttemptState:
             continue
         previous = current[index - 1] if index else None
         prior = [item.equation_text for item in current[:index]]
-        result = _fixture_check(state.original_equation, prior, step.equation_text)
+        result = _fixture_check(
+            state.original_equation, prior, step.equation_text,
+            kind=state.problem_kind, assume_pos=state.assume_pos,
+        )
         checks.append(PathCheck(next_check_id, step.id, previous.id if previous else None,
                                 result.status, stack_feedback(result.status),
                                 is_terminal=result.status == "valid" and result.terminal))
         next_check_id += 1
     path = evaluate_path(steps, checks)
-    return AttemptState(state.id, state.original_equation, state.state_version + 1,
-                        path.completed, steps, tuple(checks), path)
+    return AttemptState(
+        state.id, state.original_equation, state.state_version + 1,
+        path.completed, steps, tuple(checks), path,
+        problem_kind=state.problem_kind, assume_pos=state.assume_pos, statement=state.statement,
+    )
 
 
 def accepted_exchange(state, built, answer, metadata, exchange_id, prompt_version, model_id=MODEL_ID):

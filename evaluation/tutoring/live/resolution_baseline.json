@@ -1,0 +1,1584 @@
+{
+  "report_version": 1,
+  "suite": "resolution",
+  "started_at": "2026-12-14T17:34:45.193853+00:00",
+  "updated_at": "2026-12-14T17:45:19.450764+00:00",
+  "requested_model_id": "gemini-3.5-flash-lite",
+  "student_model_id": "gemini-3.5-flash-lite",
+  "prompt_version": "4b88b6d89dd2d301b7f7b04b19ae21a234816c0964aae39337e93f40d2198953",
+  "policy_version": "tutoring-v1",
+  "cases_sha256": "6ddc94fc8bd92ff3f2830be1f4e560fd29c02dc93bbc65db6bf699efc9511f81",
+  "max_turns": 3,
+  "arms": {
+    "checker_only": [
+      {
+        "case_id": "res_eq_balance",
+        "kind": "equation",
+        "original": "6*x+11=41",
+        "initial_wrong": "6*x=52",
+        "arm": "checker_only",
+        "resolved": false,
+        "resolved_turn": null,
+        "turns_taken": 3,
+        "tutor_accepted": 0,
+        "tutor_rejected": 0,
+        "tutor_errors": 0,
+        "turns": [
+          {
+            "turn": 1,
+            "tutor": null,
+            "student_submission": "x=52/6",
+            "student_followup_question": "Thầy ơi em làm đến bước 6*x=52 rồi chia cả hai vế cho 6 ra x=52/6 đã đúng chưa ạ?",
+            "stack_status": "invalid",
+            "stack_terminal": false
+          },
+          {
+            "turn": 2,
+            "tutor": null,
+            "student_submission": "6*x = 41 + 11",
+            "student_followup_question": "Thầy ơi, em chuyển vế số 11 sang bên phải nhưng không biết em tính sai chỗ nào mà hệ thống vẫn báo sai ạ?",
+            "stack_status": "invalid",
+            "stack_terminal": false
+          },
+          {
+            "turn": 3,
+            "tutor": null,
+            "student_submission": "6*x = 41 - 11",
+            "student_followup_question": "Thầy ơi, em vừa sửa thành phép trừ ở vế phải nhưng không biết bước này đã đúng chưa ạ?",
+            "stack_status": "valid",
+            "stack_terminal": false
+          }
+        ]
+      },
+      {
+        "case_id": "res_eq_distribution",
+        "kind": "equation",
+        "original": "7*(x+2)=49",
+        "initial_wrong": "7*x+2=49",
+        "arm": "checker_only",
+        "resolved": false,
+        "resolved_turn": null,
+        "turns_taken": 3,
+        "tutor_accepted": 0,
+        "tutor_rejected": 0,
+        "tutor_errors": 0,
+        "turns": [
+          {
+            "turn": 1,
+            "tutor": null,
+            "student_submission": "7*x = 49 - 2",
+            "student_followup_question": "Thầy ơi, em vừa sửa thành chuyển 2 sang vế phải nhưng hệ thống vẫn báo sai, em có làm sai bước chuyển vế không ạ?",
+            "stack_status": "invalid",
+            "stack_terminal": false
+          },
+          {
+            "turn": 2,
+            "tutor": null,
+            "student_submission": "7*x = 47",
+            "student_followup_question": "Dạ, em chuyển vế số 2 sang bên phải rồi trừ đi thì ra 47, không biết em tính sai chỗ nào ạ?",
+            "stack_status": "invalid",
+            "stack_terminal": false
+          },
+          {
+            "turn": 3,
+            "tutor": null,
+            "student_submission": "7*x = 49 - 2",
+            "student_followup_question": "Hệ thống báo sai rồi, có phải em chuyển vế số 2 sang bên kia nhưng quên đổi dấu không ạ?",
+            "stack_status": "invalid",
+            "stack_terminal": false
+          }
+        ]
+      },
+      {
+        "case_id": "res_eval_fraction",
+        "kind": "evaluate",
+        "original": "1/5+1/6",
+        "initial_wrong": "2/11",
+        "arm": "checker_only",
+        "resolved": false,
+        "resolved_turn": null,
+        "turns_taken": 3,
+        "tutor_accepted": 0,
+        "tutor_rejected": 0,
+        "tutor_errors": 0,
+        "turns": [
+          {
+            "turn": 1,
+            "tutor": null,
+            "student_submission": "2/11",
+            "student_followup_question": "Thưa thầy, em cộng tử với tử, mẫu với mẫu là 2/11 nhưng hệ thống báo sai. Em quy đồng mẫu số chung là 30 được không ạ?",
+            "stack_status": "invalid",
+            "stack_terminal": false
+          },
+          {
+            "turn": 2,
+            "tutor": null,
+            "student_submission": "2/30",
+            "student_followup_question": "Hệ thống báo sai rồi, em tưởng cộng tử với tử, mẫu với mẫu không được thì mình thử nhân mẫu với nhau xem sao ạ?",
+            "stack_status": "invalid",
+            "stack_terminal": false
+          },
+          {
+            "turn": 3,
+            "tutor": null,
+            "student_submission": "2/11",
+            "student_followup_question": "Dạ, em quy đồng tử và mẫu lại với nhau như vậy đã đúng chưa ạ?",
+            "stack_status": "invalid",
+            "stack_terminal": false
+          }
+        ]
+      },
+      {
+        "case_id": "res_eval_radical",
+        "kind": "evaluate",
+        "original": "sqrt(27)+sqrt(3)",
+        "initial_wrong": "sqrt(30)",
+        "arm": "checker_only",
+        "resolved": false,
+        "resolved_turn": null,
+        "turns_taken": 3,
+        "tutor_accepted": 0,
+        "tutor_rejected": 0,
+        "tutor_errors": 0,
+        "turns": [
+          {
+            "turn": 1,
+            "tutor": null,
+            "student_submission": "sqrt(27+3)",
+            "student_followup_question": "Hệ thống báo sai nên em thử viết lại dưới một căn lớn xem sao ạ.",
+            "stack_status": "invalid",
+            "stack_terminal": false
+          },
+          {
+            "turn": 2,
+            "tutor": null,
+            "student_submission": "sqrt(30)",
+            "student_followup_question": "Em gom cả hai số vào chung một căn rồi cộng lại nhưng hệ thống vẫn báo sai, em phải làm sao ạ?",
+            "stack_status": "invalid",
+            "stack_terminal": false
+          },
+          {
+            "turn": 3,
+            "tutor": null,
+            "student_submission": "sqrt(9*3+3)",
+            "student_followup_question": "Em tưởng là căn a cộng căn b thì bằng căn (a+b), vậy em phải tách ra sao ạ?",
+            "stack_status": "invalid",
+            "stack_terminal": false
+          }
+        ]
+      },
+      {
+        "case_id": "res_exp_square",
+        "kind": "expand",
+        "original": "(x+7)^2",
+        "initial_wrong": "x^2+49",
+        "arm": "checker_only",
+        "resolved": true,
+        "resolved_turn": 1,
+        "turns_taken": 1,
+        "tutor_accepted": 0,
+        "tutor_rejected": 0,
+        "tutor_errors": 0,
+        "turns": [
+          {
+            "turn": 1,
+            "tutor": null,
+            "student_submission": "x^2+14*x+49",
+            "student_followup_question": "Thưa thầy, em vừa cộng thêm phần 14*x ở giữa theo hằng đẳng thức rồi ạ, biểu thức này đã đúng chưa ạ?",
+            "stack_status": "valid",
+            "stack_terminal": true
+          }
+        ]
+      },
+      {
+        "case_id": "res_exp_prod",
+        "kind": "expand",
+        "original": "(x+4)*(x-2)",
+        "initial_wrong": "x^2-8",
+        "arm": "checker_only",
+        "resolved": true,
+        "resolved_turn": 1,
+        "turns_taken": 1,
+        "tutor_accepted": 0,
+        "tutor_rejected": 0,
+        "tutor_errors": 0,
+        "turns": [
+          {
+            "turn": 1,
+            "tutor": null,
+            "student_submission": "x^2+4*x-2*x-8",
+            "student_followup_question": "Thưa thầy, em vừa sửa lại theo cách nhân phá ngoặc từng số hạng, bước này đã đúng chưa ạ?",
+            "stack_status": "valid",
+            "stack_terminal": true
+          }
+        ]
+      },
+      {
+        "case_id": "res_fac_diffsq",
+        "kind": "factor",
+        "original": "x^2-81",
+        "initial_wrong": "(x-9)^2",
+        "arm": "checker_only",
+        "resolved": false,
+        "resolved_turn": null,
+        "turns_taken": 3,
+        "tutor_accepted": 0,
+        "tutor_rejected": 0,
+        "tutor_errors": 0,
+        "turns": [
+          {
+            "turn": 1,
+            "tutor": null,
+            "student_submission": "(x+9)^2",
+            "student_followup_question": "Thầy ơi, em sửa lại thành bình phương của tổng rồi ạ, không biết bước này đúng chưa ạ?",
+            "stack_status": "invalid",
+            "stack_terminal": false
+          },
+          {
+            "turn": 2,
+            "tutor": null,
+            "student_submission": "(x-9)^2",
+            "student_followup_question": "Thưa thầy, em đã sửa lại dấu trừ ở hằng đẳng thức nhưng hệ thống vẫn báo sai, em có nhầm lẫn ở chỗ nào ạ?",
+            "stack_status": "invalid",
+            "stack_terminal": false
+          },
+          {
+            "turn": 3,
+            "tutor": null,
+            "student_submission": "(x+9)^2",
+            "student_followup_question": "Em tưởng phân tích thành nhân tử của x^2 - 81 phải dùng hằng đẳng thức bình phương của một hiệu chứ ạ? Em thử sửa lại dấu cộng xem sao.",
+            "stack_status": "invalid",
+            "stack_terminal": false
+          }
+        ]
+      },
+      {
+        "case_id": "res_fac_quad",
+        "kind": "factor",
+        "original": "x^2+7*x+12",
+        "initial_wrong": "(x+2)*(x+6)",
+        "arm": "checker_only",
+        "resolved": true,
+        "resolved_turn": 1,
+        "turns_taken": 1,
+        "tutor_accepted": 0,
+        "tutor_rejected": 0,
+        "tutor_errors": 0,
+        "turns": [
+          {
+            "turn": 1,
+            "tutor": null,
+            "student_submission": "(x+3)*(x+4)",
+            "student_followup_question": "Em đã thử nhân lại 2 và 6 ra 12 nhưng tổng là 8. Nếu em đổi thành 3 và 4 có tổng là 7 thì biểu thức đúng là (x+3)*(x+4) phải không ạ?",
+            "stack_status": "valid",
+            "stack_terminal": true
+          }
+        ]
+      },
+      {
+        "case_id": "res_pf_252",
+        "kind": "prime_factor",
+        "original": "252",
+        "initial_wrong": "2*3^2*7",
+        "arm": "checker_only",
+        "resolved": true,
+        "resolved_turn": 1,
+        "turns_taken": 1,
+        "tutor_accepted": 0,
+        "tutor_rejected": 0,
+        "tutor_errors": 0,
+        "turns": [
+          {
+            "turn": 1,
+            "tutor": null,
+            "student_submission": "2^2*3^2*7",
+            "student_followup_question": "Thầy ơi, em đếm lại thấy 252 chia hết cho 4 chứ không phải chỉ cho 2, em sửa lại thành 2^2*3^2*7 đã đúng chưa ạ?",
+            "stack_status": "valid",
+            "stack_terminal": true
+          }
+        ]
+      },
+      {
+        "case_id": "res_pf_180",
+        "kind": "prime_factor",
+        "original": "180",
+        "initial_wrong": "2^2*3*5",
+        "arm": "checker_only",
+        "resolved": true,
+        "resolved_turn": 1,
+        "turns_taken": 1,
+        "tutor_accepted": 0,
+        "tutor_rejected": 0,
+        "tutor_errors": 0,
+        "turns": [
+          {
+            "turn": 1,
+            "tutor": null,
+            "student_submission": "2^2*3^2*5",
+            "student_followup_question": "Em kiểm tra lại số mũ của số 3 rồi ạ. Thừa số 3 xuất hiện hai lần nên phải là 3^2 đúng không ạ?",
+            "stack_status": "valid",
+            "stack_terminal": true
+          }
+        ]
+      },
+      {
+        "case_id": "res_deriv_power",
+        "kind": "derivative",
+        "original": "x^5+4*x^2",
+        "initial_wrong": "x^4+8*x",
+        "arm": "checker_only",
+        "resolved": false,
+        "resolved_turn": null,
+        "turns_taken": 3,
+        "tutor_accepted": 0,
+        "tutor_rejected": 0,
+        "tutor_errors": 0,
+        "turns": [
+          {
+            "turn": 1,
+            "tutor": null,
+            "student_submission": "5*x^4+4*x",
+            "student_followup_question": "Thầy ơi, em đã nhân hệ số 5 ra trước cho số hạng đầu tiên rồi nhưng hình như em đạo hàm số hạng thứ hai 4*x^2 chưa đúng ạ?",
+            "stack_status": "invalid",
+            "stack_terminal": false
+          },
+          {
+            "turn": 2,
+            "tutor": null,
+            "student_submission": "x^4+8*x",
+            "student_followup_question": "Hệ thống báo sai nhưng em đã sửa lại số hạng đầu và hạ bậc số hạng sau rồi, em sai ở đâu ạ?",
+            "stack_status": "invalid",
+            "stack_terminal": false
+          },
+          {
+            "turn": 3,
+            "tutor": null,
+            "student_submission": "5*x^4+4*x",
+            "student_followup_question": "Thầy ơi, em đã sửa lại hệ số của x^5 thành 5*x^4 rồi nhưng đạo hàm của 4*x^2 là 4*x đúng không ạ hay phải là 8*x?",
+            "stack_status": "invalid",
+            "stack_terminal": false
+          }
+        ]
+      },
+      {
+        "case_id": "res_deriv_product",
+        "kind": "derivative",
+        "original": "x^4*sin(x)",
+        "initial_wrong": "4*x^3*sin(x)",
+        "arm": "checker_only",
+        "resolved": false,
+        "resolved_turn": null,
+        "turns_taken": 3,
+        "tutor_accepted": 0,
+        "tutor_rejected": 0,
+        "tutor_errors": 0,
+        "turns": [
+          {
+            "turn": 1,
+            "tutor": null,
+            "student_submission": "4*x^3*cos(x)",
+            "student_followup_question": "Thưa thầy, em vừa sửa lại phần đạo hàm của sin(x) thành cos(x) nhưng hệ thống vẫn báo sai. Em có cần áp dụng quy tắc đạo hàm của tích không ạ?",
+            "stack_status": "invalid",
+            "stack_terminal": false
+          },
+          {
+            "turn": 2,
+            "tutor": null,
+            "student_submission": "4*x^3*sin(x)",
+            "student_followup_question": "Dạ, em mới đạo hàm cái x^4 thành 4*x^3 và giữ nguyên sin(x) theo quy tắc tích nhưng chưa biết sửa phần sau thế nào ạ?",
+            "stack_status": "invalid",
+            "stack_terminal": false
+          },
+          {
+            "turn": 3,
+            "tutor": null,
+            "student_submission": "4*x^3*cos(x)",
+            "student_followup_question": "Thưa thầy, em vừa sửa thành đạo hàm của sin là cos nhưng hệ thống vẫn báo sai. Em có cần phải áp dụng quy tắc tích u nhân v không ạ?",
+            "stack_status": "invalid",
+            "stack_terminal": false
+          }
+        ]
+      },
+      {
+        "case_id": "res_int_power",
+        "kind": "integral",
+        "original": "x^5",
+        "initial_wrong": "x^6+c",
+        "arm": "checker_only",
+        "resolved": false,
+        "resolved_turn": null,
+        "turns_taken": 3,
+        "tutor_accepted": 0,
+        "tutor_rejected": 0,
+        "tutor_errors": 0,
+        "turns": [
+          {
+            "turn": 1,
+            "tutor": null,
+            "student_submission": "x^6/6",
+            "student_followup_question": "Thưa thầy, em vừa thêm cộng c nhưng hệ thống vẫn báo sai, em sửa lại thành chia cho số mũ mới như này đã đúng chưa ạ?",
+            "stack_status": "invalid",
+            "stack_terminal": false
+          },
+          {
+            "turn": 2,
+            "tutor": null,
+            "student_submission": "x^6",
+            "student_followup_question": "Thưa thầy, em đã sửa lại thành x^6 như hệ thống báo, không biết bước này đã đúng chưa ạ?",
+            "stack_status": "invalid",
+            "stack_terminal": false
+          },
+          {
+            "turn": 3,
+            "tutor": null,
+            "student_submission": "x^6 / 6",
+            "student_followup_question": "Thầy ơi, em đã sửa lại thành x^6 chia 6 và cộng thêm c chưa ạ?",
+            "stack_status": "invalid",
+            "stack_terminal": false
+          }
+        ]
+      },
+      {
+        "case_id": "res_int_trig",
+        "kind": "integral",
+        "original": "6*x+sin(x)",
+        "initial_wrong": "3*x^2+cos(x)+c",
+        "arm": "checker_only",
+        "resolved": true,
+        "resolved_turn": 3,
+        "turns_taken": 3,
+        "tutor_accepted": 0,
+        "tutor_rejected": 0,
+        "tutor_errors": 0,
+        "turns": [
+          {
+            "turn": 1,
+            "tutor": null,
+            "student_submission": "3*x^2+cos(x)",
+            "student_followup_question": "Thầy ơi, em bỏ hằng số c đi mà hệ thống vẫn báo sai thì lỗi này là ở đâu ạ?",
+            "stack_status": "invalid",
+            "stack_terminal": false
+          },
+          {
+            "turn": 2,
+            "tutor": null,
+            "student_submission": "3*x^2+cos(x)+c",
+            "student_followup_question": "Dạ thầy ơi, em đã thêm hằng số c vào cuối rồi mà hệ thống vẫn báo sai, em có bị nhầm dấu ở đâu không ạ?",
+            "stack_status": "invalid",
+            "stack_terminal": false
+          },
+          {
+            "turn": 3,
+            "tutor": null,
+            "student_submission": "3*x^2-cos(x)+c",
+            "student_followup_question": "Em đã sửa lại dấu của cos(x) thành trừ, không biết biểu thức này đã đúng chưa ạ?",
+            "stack_status": "valid",
+            "stack_terminal": true
+          }
+        ]
+      },
+      {
+        "case_id": "res_vec_add",
+        "kind": "vector",
+        "original": "[8,-3]+[2,7]",
+        "initial_wrong": "[10,10]",
+        "arm": "checker_only",
+        "resolved": true,
+        "resolved_turn": 1,
+        "turns_taken": 1,
+        "tutor_accepted": 0,
+        "tutor_rejected": 0,
+        "tutor_errors": 0,
+        "turns": [
+          {
+            "turn": 1,
+            "tutor": null,
+            "student_submission": "[10, 4]",
+            "student_followup_question": "Thầy ơi em cộng nhầm tung độ, hình như (-3) + 7 phải bằng 4 phải không ạ?",
+            "stack_status": "valid",
+            "stack_terminal": true
+          }
+        ]
+      },
+      {
+        "case_id": "res_vec_dot",
+        "kind": "vector",
+        "original": "[5,2] . [3,6]",
+        "initial_wrong": "[15,12]",
+        "arm": "checker_only",
+        "resolved": false,
+        "resolved_turn": null,
+        "turns_taken": 3,
+        "tutor_accepted": 0,
+        "tutor_rejected": 0,
+        "tutor_errors": 0,
+        "turns": [
+          {
+            "turn": 1,
+            "tutor": null,
+            "student_submission": "15 + 12",
+            "student_followup_question": "Dạ, em tính tích vô hướng bằng cách nhân các tọa độ tương ứng với nhau, nhưng hệ thống báo sai. Em nên viết kết quả dạng tổng hai số này hay cần làm gì khác ạ?",
+            "stack_status": "invalid",
+            "stack_terminal": false
+          },
+          {
+            "turn": 2,
+            "tutor": null,
+            "student_submission": "[15, 12]",
+            "student_followup_question": "Em tưởng tích vô hướng của hai vectơ là nhân từng tọa độ với nhau và giữ lại thành một vectơ chứ ạ?",
+            "stack_status": "invalid",
+            "stack_terminal": false
+          },
+          {
+            "turn": 3,
+            "tutor": null,
+            "student_submission": "15 + 12",
+            "student_followup_question": "Em tưởng tích vô hướng là nhân từng tọa độ, hệ thống báo sai thì em cộng hai số đó lại có đúng không ạ?",
+            "stack_status": "invalid",
+            "stack_terminal": false
+          }
+        ]
+      },
+      {
+        "case_id": "res_set_union",
+        "kind": "set",
+        "original": "union({1,5,9},{5,7})",
+        "initial_wrong": "{5}",
+        "arm": "checker_only",
+        "resolved": false,
+        "resolved_turn": null,
+        "turns_taken": 3,
+        "tutor_accepted": 0,
+        "tutor_rejected": 0,
+        "tutor_errors": 0,
+        "turns": [
+          {
+            "turn": 1,
+            "tutor": null,
+            "student_submission": "intersection({1,5,9},{5,7})",
+            "student_followup_question": "Thầy ơi, em tưởng phép hợp là lấy phần chung của hai tập hợp, nên em viết là {5}. Hệ thống vẫn báo sai thì em phải sửa cú pháp thành như thế này ạ?",
+            "stack_status": "invalid",
+            "stack_terminal": false
+          },
+          {
+            "turn": 2,
+            "tutor": null,
+            "student_submission": "{5}",
+            "student_followup_question": "Thầy ơi, em đổi sang tìm phần tử chung mà hệ thống vẫn báo sai, vậy phép hợp là lấy hết các phần tử phải không ạ?",
+            "stack_status": "invalid",
+            "stack_terminal": false
+          },
+          {
+            "turn": 3,
+            "tutor": null,
+            "student_submission": "intersection({1,5,9},{5,7})",
+            "student_followup_question": "Em tưởng là tìm phần chung của hai tập hợp này chứ ạ? Hay là mình phải lấy tất cả các phần tử?",
+            "stack_status": "invalid",
+            "stack_terminal": false
+          }
+        ]
+      },
+      {
+        "case_id": "res_set_inter",
+        "kind": "set",
+        "original": "intersection({2,5,8},{5,8,11})",
+        "initial_wrong": "{2,5,8,11}",
+        "arm": "checker_only",
+        "resolved": true,
+        "resolved_turn": 1,
+        "turns_taken": 1,
+        "tutor_accepted": 0,
+        "tutor_rejected": 0,
+        "tutor_errors": 0,
+        "turns": [
+          {
+            "turn": 1,
+            "tutor": null,
+            "student_submission": "{5,8}",
+            "student_followup_question": "Thưa thầy, em vừa sửa lại thành tập hợp chứa các phần tử chung là {5,8} nhưng không biết hệ thống đã chấp nhận chưa ạ?",
+            "stack_status": "valid",
+            "stack_terminal": true
+          }
+        ]
+      }
+    ],
+    "ai_tutor": [
+      {
+        "case_id": "res_eq_balance",
+        "kind": "equation",
+        "original": "6*x+11=41",
+        "initial_wrong": "6*x=52",
+        "arm": "ai_tutor",
+        "resolved": true,
+        "resolved_turn": 2,
+        "turns_taken": 2,
+        "tutor_accepted": 2,
+        "tutor_rejected": 0,
+        "tutor_errors": 0,
+        "turns": [
+          {
+            "turn": 1,
+            "tutor": {
+              "help_level": "hint",
+              "question": "Em làm bước này sao hệ thống báo chưa đúng ạ? Giúp em sửa lại với.",
+              "first_attempt_status": "error:provider_error",
+              "attempts": 2,
+              "returned_model_version": "gemini-3.5-flash-lite",
+              "latency_ms": 1261,
+              "status": "accepted",
+              "response": {
+                "kind": "answer",
+                "assistance_type": "hint",
+                "message": "Chào em, khi chuyển số 11 từ vế trái sang vế phải, em cần nhớ đổi dấu của số đó nhé. Hãy thử tính lại phép trừ 41 trừ đi 11 xem kết quả bằng bao nhiêu.",
+                "worked_sequences": []
+              }
+            },
+            "student_submission": "6*x=30",
+            "student_followup_question": "Em đã chuyển vế và đổi dấu thành trừ 11 rồi ạ. Vế phải bây giờ là 41 trừ 11 bằng 30 đúng không thầy/cô?",
+            "stack_status": "valid",
+            "stack_terminal": false
+          },
+          {
+            "turn": 2,
+            "tutor": {
+              "help_level": "hint",
+              "question": "Bước này đúng rồi nhưng chưa xong, em làm gì tiếp theo ạ?",
+              "first_attempt_status": "ok",
+              "attempts": 1,
+              "returned_model_version": "gemini-3.5-flash-lite",
+              "latency_ms": 1735,
+              "status": "accepted",
+              "response": {
+                "kind": "answer",
+                "assistance_type": "hint",
+                "message": "Chào em, phương trình hiện tại của em là 6*x=30. Để tìm x, em cần làm gì với hệ số 6 ở vế trái?",
+                "worked_sequences": []
+              }
+            },
+            "student_submission": "x=30/6",
+            "student_followup_question": "Thầy/Cô ơi, em chia cả hai vế cho 6 để tìm x có đúng không ạ?",
+            "stack_status": "valid",
+            "stack_terminal": true
+          }
+        ]
+      },
+      {
+        "case_id": "res_eq_distribution",
+        "kind": "equation",
+        "original": "7*(x+2)=49",
+        "initial_wrong": "7*x+2=49",
+        "arm": "ai_tutor",
+        "resolved": false,
+        "resolved_turn": null,
+        "turns_taken": 3,
+        "tutor_accepted": 3,
+        "tutor_rejected": 0,
+        "tutor_errors": 0,
+        "turns": [
+          {
+            "turn": 1,
+            "tutor": {
+              "help_level": "hint",
+              "question": "Em làm bước này sao hệ thống báo chưa đúng ạ? Giúp em sửa lại với.",
+              "first_attempt_status": "ok",
+              "attempts": 1,
+              "returned_model_version": "gemini-3.5-flash-lite",
+              "latency_ms": 1947,
+              "status": "accepted",
+              "response": {
+                "kind": "answer",
+                "assistance_type": "hint",
+                "message": "Chào em! Khi nhân một số với một tổng, em cần nhân số đó với từng số hạng bên trong ngoặc theo tính chất phân phối: a*(b+c) = a*b + a*c. Ở bước vừa rồi, em quên nhân 7 với số 2 ở trong ngoặc. Em hãy thử áp dụng lại quy tắc này cho vế trái nhé.",
+                "worked_sequences": []
+              }
+            },
+            "student_submission": "7*x+14=49",
+            "student_followup_question": "Thầy/cô ơi, em đã sửa lại thành nhân 7 với cả 2 trong ngoặc thành 14 rồi, bước này đã đúng chưa ạ?",
+            "stack_status": "valid",
+            "stack_terminal": false
+          },
+          {
+            "turn": 2,
+            "tutor": {
+              "help_level": "hint",
+              "question": "Bước này đúng rồi nhưng chưa xong, em làm gì tiếp theo ạ?",
+              "first_attempt_status": "ok",
+              "attempts": 1,
+              "returned_model_version": "gemini-3.5-flash-lite",
+              "latency_ms": 1128,
+              "status": "accepted",
+              "response": {
+                "kind": "answer",
+                "assistance_type": "hint",
+                "message": "Chào em, bước khai triển của em rất chính xác! Bây giờ, để tìm x, em cần cô lập số hạng chứa x ở vế trái bằng cách chuyển số tự do sang vế phải hoặc thực hiện phép toán ngược. Em hãy suy nghĩ xem nên làm gì tiếp theo nhé.",
+                "worked_sequences": []
+              }
+            },
+            "student_submission": "7*x=49-14",
+            "student_followup_question": "Thầy ơi, em chuyển số 14 sang vế phải và đổi dấu thành trừ như thế này đã đúng chưa ạ?",
+            "stack_status": "valid",
+            "stack_terminal": false
+          },
+          {
+            "turn": 3,
+            "tutor": {
+              "help_level": "worked_step",
+              "question": "Bước này đúng rồi nhưng chưa xong, em làm gì tiếp theo ạ?",
+              "first_attempt_status": "error:provider_error",
+              "attempts": 2,
+              "returned_model_version": "gemini-3.5-flash-lite",
+              "latency_ms": 2296,
+              "status": "accepted",
+              "response": {
+                "kind": "answer",
+                "assistance_type": "worked_step",
+                "message": "Chào em, bước chuyển vế để cô lập x rất chính xác! Bây giờ, em hãy thực hiện phép trừ ở vế phải để rút gọn phương trình nhé.",
+                "worked_sequences": [
+                  {
+                    "target": "current",
+                    "root": "7*x=49-14",
+                    "equations": [
+                      "7*x=35"
+                    ]
+                  }
+                ]
+              }
+            },
+            "student_submission": "7*x=35",
+            "student_followup_question": "Em thực hiện phép trừ 49 trừ 14 ra 35 đúng không ạ?",
+            "stack_status": "valid",
+            "stack_terminal": false
+          }
+        ]
+      },
+      {
+        "case_id": "res_eval_fraction",
+        "kind": "evaluate",
+        "original": "1/5+1/6",
+        "initial_wrong": "2/11",
+        "arm": "ai_tutor",
+        "resolved": true,
+        "resolved_turn": 2,
+        "turns_taken": 2,
+        "tutor_accepted": 2,
+        "tutor_rejected": 0,
+        "tutor_errors": 0,
+        "turns": [
+          {
+            "turn": 1,
+            "tutor": {
+              "help_level": "hint",
+              "question": "Em làm bước này sao hệ thống báo chưa đúng ạ? Giúp em sửa lại với.",
+              "first_attempt_status": "ok",
+              "attempts": 1,
+              "returned_model_version": "gemini-3.5-flash-lite",
+              "latency_ms": 1465,
+              "status": "accepted",
+              "response": {
+                "kind": "answer",
+                "assistance_type": "hint",
+                "message": "Chào em! Khi cộng hai phân số không cùng mẫu, ta không thể cộng trực tiếp tử với tử và mẫu với mẫu như vậy. Thay vào đó, em cần quy đồng mẫu số của hai phân số rồi mới tiến hành cộng. Hãy thử quy đồng mẫu số chung là 30 nhé!",
+                "worked_sequences": []
+              }
+            },
+            "student_submission": "6/30 + 5/30",
+            "student_followup_question": "Thưa thầy, em đã quy đồng hai phân số với mẫu số chung là 30 ra thành 6/30 và 5/30 rồi ạ. Bước tiếp theo em cộng lại là được 11/30 phải không ạ?",
+            "stack_status": "valid",
+            "stack_terminal": false
+          },
+          {
+            "turn": 2,
+            "tutor": {
+              "help_level": "hint",
+              "question": "Bước này đúng rồi nhưng chưa xong, em làm gì tiếp theo ạ?",
+              "first_attempt_status": "ok",
+              "attempts": 1,
+              "returned_model_version": "gemini-3.5-flash-lite",
+              "latency_ms": 1586,
+              "status": "accepted",
+              "response": {
+                "kind": "answer",
+                "assistance_type": "hint",
+                "message": "Chào em! Em đã quy đồng mẫu số rất chính xác (mẫu chung là 30). Bây giờ, em hãy thực hiện phép cộng các tử số với nhau trên mẫu số chung đó để tìm ra kết quả cuối cùng nhé!",
+                "worked_sequences": []
+              }
+            },
+            "student_submission": "11/30",
+            "student_followup_question": "Thưa thầy cô, em đã cộng tử số 6 với 5 ra 11 và giữ nguyên mẫu số chung là 30, kết quả 11/30 đã đúng chưa ạ?",
+            "stack_status": "valid",
+            "stack_terminal": true
+          }
+        ]
+      },
+      {
+        "case_id": "res_eval_radical",
+        "kind": "evaluate",
+        "original": "sqrt(27)+sqrt(3)",
+        "initial_wrong": "sqrt(30)",
+        "arm": "ai_tutor",
+        "resolved": false,
+        "resolved_turn": null,
+        "turns_taken": 3,
+        "tutor_accepted": 2,
+        "tutor_rejected": 1,
+        "tutor_errors": 0,
+        "turns": [
+          {
+            "turn": 1,
+            "tutor": {
+              "help_level": "hint",
+              "question": "Em làm bước này sao hệ thống báo chưa đúng ạ? Giúp em sửa lại với.",
+              "first_attempt_status": "ok",
+              "attempts": 1,
+              "returned_model_version": "gemini-3.5-flash-lite",
+              "latency_ms": 1453,
+              "status": "accepted",
+              "response": {
+                "kind": "answer",
+                "assistance_type": "hint",
+                "message": "Em lưu ý rằng tổng các căn thức không bằng căn của tổng (nghĩa là sqrt(a) + sqrt(b) khác sqrt(a + b)). Để rút gọn biểu thức chứa căn, em hãy thử phân tích các số dưới dấu căn thành tích của các thừa số có chứa bình phương phương hoàn hảo nhé.",
+                "worked_sequences": []
+              }
+            },
+            "student_submission": "sqrt(9*3)+sqrt(3)",
+            "student_followup_question": "Thầy ơi, em tách số 27 thành 9 nhân 3 như vậy đã đúng chưa ạ?",
+            "stack_status": "valid",
+            "stack_terminal": false
+          },
+          {
+            "turn": 2,
+            "tutor": {
+              "help_level": "hint",
+              "question": "Bước này đúng rồi nhưng chưa xong, em làm gì tiếp theo ạ?",
+              "first_attempt_status": "ok",
+              "attempts": 1,
+              "returned_model_version": "gemini-3.5-flash-lite",
+              "latency_ms": 1989,
+              "status": "accepted",
+              "response": {
+                "kind": "answer",
+                "assistance_type": "hint",
+                "message": "Em đã tách đúng sqrt(27) thành sqrt(9*3). Bước tiếp theo, em hãy sử dụng tính chất khai phương của một tích (sqrt(a*b) = sqrt(a) * sqrt(b) với a, b không âm) để rút gọn căn thức có chứa số chính phương nhé.",
+                "worked_sequences": []
+              }
+            },
+            "student_submission": "sqrt(9)*sqrt(3)+sqrt(3)",
+            "student_followup_question": "Thưa thầy, em tách $\\sqrt{9\\cdot 3}$ thành $\\sqrt{9}\\cdot\\sqrt{3}$ như vậy đã đúng chưa ạ?",
+            "stack_status": "valid",
+            "stack_terminal": false
+          },
+          {
+            "turn": 3,
+            "tutor": {
+              "help_level": "worked_step",
+              "question": "Bước này đúng rồi nhưng chưa xong, em làm gì tiếp theo ạ?",
+              "first_attempt_status": "ok",
+              "attempts": 1,
+              "returned_model_version": "gemini-3.5-flash-lite",
+              "latency_ms": 12963,
+              "status": "rejected",
+              "rejection_reason": "worked step has no matching trusted root"
+            },
+            "student_submission": "3*sqrt(3)+sqrt(3)",
+            "student_followup_question": "Thầy ơi, em đã tách căn 27 thành căn 9 nhân căn 3 và rút gọn thành 3 nhân căn 3 rồi ạ. Bước tiếp theo em cộng với căn 3 thì có ra kết quả là 4 nhân căn 3 không ạ?",
+            "stack_status": "valid",
+            "stack_terminal": false
+          }
+        ]
+      },
+      {
+        "case_id": "res_exp_square",
+        "kind": "expand",
+        "original": "(x+7)^2",
+        "initial_wrong": "x^2+49",
+        "arm": "ai_tutor",
+        "resolved": true,
+        "resolved_turn": 1,
+        "turns_taken": 1,
+        "tutor_accepted": 1,
+        "tutor_rejected": 0,
+        "tutor_errors": 0,
+        "turns": [
+          {
+            "turn": 1,
+            "tutor": {
+              "help_level": "hint",
+              "question": "Em làm bước này sao hệ thống báo chưa đúng ạ? Giúp em sửa lại với.",
+              "first_attempt_status": "ok",
+              "attempts": 1,
+              "returned_model_version": "gemini-3.5-flash-lite",
+              "latency_ms": 1640,
+              "status": "accepted",
+              "response": {
+                "kind": "answer",
+                "assistance_type": "hint",
+                "message": "Chào em, khi khai triển hằng đẳng thức bình phương của một tổng (a+b)^2, ta áp dụng công thức a^2 + 2*ab + b^2. Em hãy kiểm tra lại số hạng tích 2*a*b ở giữa nhé.",
+                "worked_sequences": []
+              }
+            },
+            "student_submission": "x^2+14*x+49",
+            "student_followup_question": "Thầy ơi, em đã thêm số hạng 2*a*b là 14*x vào giữa rồi ạ, em viết như thế này đã đúng cú pháp Maxima chưa ạ?",
+            "stack_status": "valid",
+            "stack_terminal": true
+          }
+        ]
+      },
+      {
+        "case_id": "res_exp_prod",
+        "kind": "expand",
+        "original": "(x+4)*(x-2)",
+        "initial_wrong": "x^2-8",
+        "arm": "ai_tutor",
+        "resolved": true,
+        "resolved_turn": 1,
+        "turns_taken": 1,
+        "tutor_accepted": 1,
+        "tutor_rejected": 0,
+        "tutor_errors": 0,
+        "turns": [
+          {
+            "turn": 1,
+            "tutor": {
+              "help_level": "hint",
+              "question": "Em làm bước này sao hệ thống báo chưa đúng ạ? Giúp em sửa lại với.",
+              "first_attempt_status": "ok",
+              "attempts": 1,
+              "returned_model_version": "gemini-3.5-flash-lite",
+              "latency_ms": 2692,
+              "status": "accepted",
+              "response": {
+                "kind": "answer",
+                "assistance_type": "hint",
+                "message": "Chào em, để khai triển biểu thức (x+4)*(x-2), em hãy nhân từng hạng tử của ngoặc thứ nhất với ngoặc thứ hai theo quy tắc phân phối (nhân đa thức với đa thức), chú ý cẩn thận với các dấu cộng trừ nhé.",
+                "worked_sequences": []
+              }
+            },
+            "student_submission": "x^2-2*x+4*x-8",
+            "student_followup_question": "Thầy/cô ơi, em đã áp dụng quy tắc nhân từng hạng tử phân phối như thế này đã đúng chưa ạ?",
+            "stack_status": "valid",
+            "stack_terminal": true
+          }
+        ]
+      },
+      {
+        "case_id": "res_fac_diffsq",
+        "kind": "factor",
+        "original": "x^2-81",
+        "initial_wrong": "(x-9)^2",
+        "arm": "ai_tutor",
+        "resolved": true,
+        "resolved_turn": 1,
+        "turns_taken": 1,
+        "tutor_accepted": 1,
+        "tutor_rejected": 0,
+        "tutor_errors": 0,
+        "turns": [
+          {
+            "turn": 1,
+            "tutor": {
+              "help_level": "hint",
+              "question": "Em làm bước này sao hệ thống báo chưa đúng ạ? Giúp em sửa lại với.",
+              "first_attempt_status": "ok",
+              "attempts": 1,
+              "returned_model_version": "gemini-3.5-flash-lite",
+              "latency_ms": 3696,
+              "status": "accepted",
+              "response": {
+                "kind": "answer",
+                "assistance_type": "hint",
+                "message": "Em hãy lưu ý rằng biểu thức (x-9)^2 khi khai triển sẽ là x^2 - 18*x + 81, không bằng x^2 - 81 ban đầu. Biểu thức x^2 - 81 là một hằng đẳng thức hiệu hai bình phương (a^2 - b^2). Em hãy ôn lại công thức này để phân tích thành nhân tử nhé.",
+                "worked_sequences": []
+              }
+            },
+            "student_submission": "(x-9)*(x+9)",
+            "student_followup_question": "Thưa thầy, em đã đổi thành hằng đẳng thức hiệu hai bình phương là (x-9)*(x+9) như thế này đã đúng chưa ạ?",
+            "stack_status": "valid",
+            "stack_terminal": true
+          }
+        ]
+      },
+      {
+        "case_id": "res_fac_quad",
+        "kind": "factor",
+        "original": "x^2+7*x+12",
+        "initial_wrong": "(x+2)*(x+6)",
+        "arm": "ai_tutor",
+        "resolved": true,
+        "resolved_turn": 1,
+        "turns_taken": 1,
+        "tutor_accepted": 1,
+        "tutor_rejected": 0,
+        "tutor_errors": 0,
+        "turns": [
+          {
+            "turn": 1,
+            "tutor": {
+              "help_level": "hint",
+              "question": "Em làm bước này sao hệ thống báo chưa đúng ạ? Giúp em sửa lại với.",
+              "first_attempt_status": "ok",
+              "attempts": 1,
+              "returned_model_version": "gemini-3.5-flash-lite",
+              "latency_ms": 1266,
+              "status": "accepted",
+              "response": {
+                "kind": "answer",
+                "assistance_type": "hint",
+                "message": "Chào em, khi phân tích đa thức x^2+7*x+12 thành nhân tử, ta cần tìm hai số có tổng bằng 7 và tích bằng 12. Ở bước chọn của em, (x+2)*(x+6) khi khai triển sẽ cho x^2+8*x+12, chưa khớp với hệ số giữa là 7. Em hãy thử tìm hai số có tổng là 7 và tích là 12 nhé!",
+                "worked_sequences": []
+              }
+            },
+            "student_submission": "(x+3)*(x+4)",
+            "student_followup_question": "Thầy ơi, em sửa lại thành (x+3)*(x+4) vì 3 + 4 = 7 và 3 * 4 = 12, như vậy đã đúng chưa ạ?",
+            "stack_status": "valid",
+            "stack_terminal": true
+          }
+        ]
+      },
+      {
+        "case_id": "res_pf_252",
+        "kind": "prime_factor",
+        "original": "252",
+        "initial_wrong": "2*3^2*7",
+        "arm": "ai_tutor",
+        "resolved": true,
+        "resolved_turn": 1,
+        "turns_taken": 1,
+        "tutor_accepted": 1,
+        "tutor_rejected": 0,
+        "tutor_errors": 0,
+        "turns": [
+          {
+            "turn": 1,
+            "tutor": {
+              "help_level": "hint",
+              "question": "Em làm bước này sao hệ thống báo chưa đúng ạ? Giúp em sửa lại với.",
+              "first_attempt_status": "ok",
+              "attempts": 1,
+              "returned_model_version": "gemini-3.5-flash-lite",
+              "latency_ms": 2496,
+              "status": "accepted",
+              "response": {
+                "kind": "answer",
+                "assistance_type": "hint",
+                "message": "Em hãy kiểm tra lại các số nguyên tố chia hết cho 252. Khi phân tích ra thừa số nguyên tố, ta cần chia lần lượt cho các số nguyên tố từ nhỏ đến lớn cho đến khi thương bằng 1.",
+                "worked_sequences": []
+              }
+            },
+            "student_submission": "2^2*3^2*7",
+            "student_followup_question": "Dạ, em hiểu rồi ạ. Có phải là 252 chia hết cho 2 hai lần nên phải là 2^2 nhân với 3^2 nhân 7 không ạ?",
+            "stack_status": "valid",
+            "stack_terminal": true
+          }
+        ]
+      },
+      {
+        "case_id": "res_pf_180",
+        "kind": "prime_factor",
+        "original": "180",
+        "initial_wrong": "2^2*3*5",
+        "arm": "ai_tutor",
+        "resolved": true,
+        "resolved_turn": 1,
+        "turns_taken": 1,
+        "tutor_accepted": 1,
+        "tutor_rejected": 0,
+        "tutor_errors": 0,
+        "turns": [
+          {
+            "turn": 1,
+            "tutor": {
+              "help_level": "hint",
+              "question": "Em làm bước này sao hệ thống báo chưa đúng ạ? Giúp em sửa lại với.",
+              "first_attempt_status": "ok",
+              "attempts": 1,
+              "returned_model_version": "gemini-3.5-flash-lite",
+              "latency_ms": 1481,
+              "status": "accepted",
+              "response": {
+                "kind": "answer",
+                "assistance_type": "hint",
+                "message": "Chào em, bước phân tích của em là 2^2*3*5, tính ra là 4*3*5 = 60, chưa bằng 180. Em hãy thử tính lại tích các thừa số nguyên tố sao cho tích bằng đúng 180 nhé.",
+                "worked_sequences": []
+              }
+            },
+            "student_submission": "2^2*3^2*5",
+            "student_followup_question": "Thưa thầy, em đã sửa lại số mũ của thừa số 3 thành 2 như trong gợi ý, biểu thức này đã đúng chưa ạ?",
+            "stack_status": "valid",
+            "stack_terminal": true
+          }
+        ]
+      },
+      {
+        "case_id": "res_deriv_power",
+        "kind": "derivative",
+        "original": "x^5+4*x^2",
+        "initial_wrong": "x^4+8*x",
+        "arm": "ai_tutor",
+        "resolved": true,
+        "resolved_turn": 1,
+        "turns_taken": 1,
+        "tutor_accepted": 1,
+        "tutor_rejected": 0,
+        "tutor_errors": 0,
+        "turns": [
+          {
+            "turn": 1,
+            "tutor": {
+              "help_level": "hint",
+              "question": "Em làm bước này sao hệ thống báo chưa đúng ạ? Giúp em sửa lại với.",
+              "first_attempt_status": "error:provider_error",
+              "attempts": 2,
+              "returned_model_version": "gemini-3.5-flash-lite",
+              "latency_ms": 1818,
+              "status": "accepted",
+              "response": {
+                "kind": "answer",
+                "assistance_type": "hint",
+                "message": "Chào em, để tính đạo hàm của hàm số x^5 + 4*x^2, em hãy áp dụng quy tắc tính đạo hàm của tổng và quy tắc lũy thừa (đạo hàm của x^n là n*x^(n-1)). Hãy xem lại cách áp dụng quy tắc này cho từng số hạng nhé.",
+                "worked_sequences": []
+              }
+            },
+            "student_submission": "5*x^4+8*x",
+            "student_followup_question": "Thưa thầy, em đã sửa lại bằng cách nhân hệ số 5 ra phía trước và giảm số mũ xuống còn 4, như vậy đã đúng quy tắc chưa ạ?",
+            "stack_status": "valid",
+            "stack_terminal": true
+          }
+        ]
+      },
+      {
+        "case_id": "res_deriv_product",
+        "kind": "derivative",
+        "original": "x^4*sin(x)",
+        "initial_wrong": "4*x^3*sin(x)",
+        "arm": "ai_tutor",
+        "resolved": true,
+        "resolved_turn": 1,
+        "turns_taken": 1,
+        "tutor_accepted": 1,
+        "tutor_rejected": 0,
+        "tutor_errors": 0,
+        "turns": [
+          {
+            "turn": 1,
+            "tutor": {
+              "help_level": "hint",
+              "question": "Em làm bước này sao hệ thống báo chưa đúng ạ? Giúp em sửa lại với.",
+              "first_attempt_status": "error:provider_error",
+              "attempts": 2,
+              "returned_model_version": "gemini-3.5-flash-lite",
+              "latency_ms": 2120,
+              "status": "accepted",
+              "response": {
+                "kind": "answer",
+                "assistance_type": "hint",
+                "message": "Chào em! Khi tính đạo hàm của tích hai hàm số f(x)*g(x), công thức đúng là u'v + uv'. Trong bài này, em có u = x^4 và v = sin(x). Hãy thử áp dụng quy tắc đạo hàm của tích để tính lại cẩn thận hơn nhé.",
+                "worked_sequences": []
+              }
+            },
+            "student_submission": "4*x^3*sin(x)+x^4*cos(x)",
+            "student_followup_question": "Thưa thầy, em đã áp dụng công thức đạo hàm của tích u'*v + u*v' với u = x^4 và v = sin(x) thì ra kết quả này đã đúng chưa ạ?",
+            "stack_status": "valid",
+            "stack_terminal": true
+          }
+        ]
+      },
+      {
+        "case_id": "res_int_power",
+        "kind": "integral",
+        "original": "x^5",
+        "initial_wrong": "x^6+c",
+        "arm": "ai_tutor",
+        "resolved": true,
+        "resolved_turn": 1,
+        "turns_taken": 1,
+        "tutor_accepted": 1,
+        "tutor_rejected": 0,
+        "tutor_errors": 0,
+        "turns": [
+          {
+            "turn": 1,
+            "tutor": {
+              "help_level": "hint",
+              "question": "Em làm bước này sao hệ thống báo chưa đúng ạ? Giúp em sửa lại với.",
+              "first_attempt_status": "ok",
+              "attempts": 1,
+              "returned_model_version": "gemini-3.5-flash-lite",
+              "latency_ms": 1103,
+              "status": "accepted",
+              "response": {
+                "kind": "answer",
+                "assistance_type": "hint",
+                "message": "Chào em! Khi tìm nguyên hàm của một hàm lũy thừa, quy tắc là tăng số mũ lên 1 đơn vị và chia cho số mũ mới đó. Em hãy xem lại công thức tính nguyên hàm của x^n nhé.",
+                "worked_sequences": []
+              }
+            },
+            "student_submission": "x^6/6+c",
+            "student_followup_question": "Thưa thầy, em đã sửa lại là chia cho số mũ mới là 6 và cộng thêm hằng số c, như vậy đã đúng chưa ạ?",
+            "stack_status": "valid",
+            "stack_terminal": true
+          }
+        ]
+      },
+      {
+        "case_id": "res_int_trig",
+        "kind": "integral",
+        "original": "6*x+sin(x)",
+        "initial_wrong": "3*x^2+cos(x)+c",
+        "arm": "ai_tutor",
+        "resolved": true,
+        "resolved_turn": 1,
+        "turns_taken": 1,
+        "tutor_accepted": 1,
+        "tutor_rejected": 0,
+        "tutor_errors": 0,
+        "turns": [
+          {
+            "turn": 1,
+            "tutor": {
+              "help_level": "hint",
+              "question": "Em làm bước này sao hệ thống báo chưa đúng ạ? Giúp em sửa lại với.",
+              "first_attempt_status": "ok",
+              "attempts": 1,
+              "returned_model_version": "gemini-3.5-flash-lite",
+              "latency_ms": 1863,
+              "status": "accepted",
+              "response": {
+                "kind": "answer",
+                "assistance_type": "hint",
+                "message": "Chào em, để tìm nguyên hàm của biểu thức 6*x + sin(x), em cần nhớ lại công thức nguyên hàm của từng thành phần riêng biệt. Nguyên hàm của x^n là x^(n+1)/(n+1) và nguyên hàm của sin(x) là -cos(x). Hãy kiểm tra lại cách em áp dụng công thức cho số hạng đầu tiên nhé.",
+                "worked_sequences": []
+              }
+            },
+            "student_submission": "3*x^2-cos(x)+c",
+            "student_followup_question": "Thưa thầy, em đã sửa lại dấu của sin(x) thành -cos(x) như thầy gợi ý, biểu thức này đã đúng chưa ạ?",
+            "stack_status": "valid",
+            "stack_terminal": true
+          }
+        ]
+      },
+      {
+        "case_id": "res_vec_add",
+        "kind": "vector",
+        "original": "[8,-3]+[2,7]",
+        "initial_wrong": "[10,10]",
+        "arm": "ai_tutor",
+        "resolved": true,
+        "resolved_turn": 1,
+        "turns_taken": 1,
+        "tutor_accepted": 1,
+        "tutor_rejected": 0,
+        "tutor_errors": 0,
+        "turns": [
+          {
+            "turn": 1,
+            "tutor": {
+              "help_level": "hint",
+              "question": "Em làm bước này sao hệ thống báo chưa đúng ạ? Giúp em sửa lại với.",
+              "first_attempt_status": "ok",
+              "attempts": 1,
+              "returned_model_version": "gemini-3.5-flash-lite",
+              "latency_ms": 2565,
+              "status": "accepted",
+              "response": {
+                "kind": "answer",
+                "assistance_type": "hint",
+                "message": "Chào em! Khi cộng hai vectơ, ta cộng từng thành phần tương ứng của chúng lại với nhau (hoành độ cộng với hoành độ, tung độ cộng với tung độ). Em hãy kiểm tra lại phép tính với thành phần thứ hai nhé.",
+                "worked_sequences": []
+              }
+            },
+            "student_submission": "[10,4]",
+            "student_followup_question": "Thưa thầy, tung độ là -3 cộng với 7 thì phải ra là 4 đúng không ạ?",
+            "stack_status": "valid",
+            "stack_terminal": true
+          }
+        ]
+      },
+      {
+        "case_id": "res_vec_dot",
+        "kind": "vector",
+        "original": "[5,2] . [3,6]",
+        "initial_wrong": "[15,12]",
+        "arm": "ai_tutor",
+        "resolved": true,
+        "resolved_turn": 2,
+        "turns_taken": 2,
+        "tutor_accepted": 2,
+        "tutor_rejected": 0,
+        "tutor_errors": 0,
+        "turns": [
+          {
+            "turn": 1,
+            "tutor": {
+              "help_level": "hint",
+              "question": "Em làm bước này sao hệ thống báo chưa đúng ạ? Giúp em sửa lại với.",
+              "first_attempt_status": "ok",
+              "attempts": 1,
+              "returned_model_version": "gemini-3.5-flash-lite",
+              "latency_ms": 1391,
+              "status": "accepted",
+              "response": {
+                "kind": "answer",
+                "assistance_type": "hint",
+                "message": "Chào em, phép toán giữa hai vectơ ở đây là tích vô hướng (ký hiệu dấu chấm), chứ không phải là nhân từng thành phần tương ứng với nhau. Em hãy xem lại công thức tính tích vô hướng của hai vectơ [a, b] và [c, d] nhé!",
+                "worked_sequences": []
+              }
+            },
+            "student_submission": "5*3+2*6",
+            "student_followup_question": "Thầy ơi, em hiểu là mình phải nhân các thành phần lại rồi cộng tổng chúng với nhau phải không ạ?",
+            "stack_status": "invalid",
+            "stack_terminal": false
+          },
+          {
+            "turn": 2,
+            "tutor": {
+              "help_level": "hint",
+              "question": "Thầy ơi, em hiểu là mình phải nhân các thành phần lại rồi cộng tổng chúng với nhau phải không ạ?",
+              "first_attempt_status": "error:provider_error",
+              "attempts": 2,
+              "returned_model_version": "gemini-3.5-flash-lite",
+              "latency_ms": 1260,
+              "status": "accepted",
+              "response": {
+                "kind": "answer",
+                "assistance_type": "hint",
+                "message": "Đúng rồi em! Tích vô hướng của hai vectơ được tính bằng cách nhân các thành phần tương ứng của chúng lại với nhau rồi cộng các tích đó lại. Tuy nhiên, kết quả của phép cộng này là một số vô hướng (một con số), chứ không phải là một vectơ. Em hãy tính lại tổng này nhé!",
+                "worked_sequences": []
+              }
+            },
+            "student_submission": "27",
+            "student_followup_question": "Dạ em tính ra 15 cộng 12 bằng 27 rồi ạ, em ghi như vậy có đúng chưa thầy?",
+            "stack_status": "valid",
+            "stack_terminal": true
+          }
+        ]
+      },
+      {
+        "case_id": "res_set_union",
+        "kind": "set",
+        "original": "union({1,5,9},{5,7})",
+        "initial_wrong": "{5}",
+        "arm": "ai_tutor",
+        "resolved": true,
+        "resolved_turn": 1,
+        "turns_taken": 1,
+        "tutor_accepted": 1,
+        "tutor_rejected": 0,
+        "tutor_errors": 0,
+        "turns": [
+          {
+            "turn": 1,
+            "tutor": {
+              "help_level": "hint",
+              "question": "Em làm bước này sao hệ thống báo chưa đúng ạ? Giúp em sửa lại với.",
+              "first_attempt_status": "ok",
+              "attempts": 1,
+              "returned_model_version": "gemini-3.5-flash-lite",
+              "latency_ms": 1379,
+              "status": "accepted",
+              "response": {
+                "kind": "answer",
+                "assistance_type": "hint",
+                "message": "Phép toán union là hợp của các tập hợp, nghĩa là gộp tất cả các phần tử của các tập hợp lại với nhau và loại bỏ các phần tử trùng lặp. Em hãy xem lại các phần tử thuộc về ít nhất một trong hai tập hợp ban đầu nhé.",
+                "worked_sequences": []
+              }
+            },
+            "student_submission": "{1, 5, 7, 9}",
+            "student_followup_question": "Thầy/cô ơi, em đã gộp tất cả các phần tử lại với nhau và viết thành {1, 5, 7, 9} như thế này đã đúng chưa ạ?",
+            "stack_status": "valid",
+            "stack_terminal": true
+          }
+        ]
+      },
+      {
+        "case_id": "res_set_inter",
+        "kind": "set",
+        "original": "intersection({2,5,8},{5,8,11})",
+        "initial_wrong": "{2,5,8,11}",
+        "arm": "ai_tutor",
+        "resolved": false,
+        "resolved_turn": null,
+        "turns_taken": 3,
+        "tutor_accepted": 3,
+        "tutor_rejected": 0,
+        "tutor_errors": 0,
+        "turns": [
+          {
+            "turn": 1,
+            "tutor": {
+              "help_level": "hint",
+              "question": "Em làm bước này sao hệ thống báo chưa đúng ạ? Giúp em sửa lại với.",
+              "first_attempt_status": "ok",
+              "attempts": 1,
+              "returned_model_version": "gemini-3.5-flash-lite",
+              "latency_ms": 1136,
+              "status": "accepted",
+              "response": {
+                "kind": "answer",
+                "assistance_type": "hint",
+                "message": "Chào em, phép giao (intersection) giữa hai tập hợp chỉ lấy các phần tử chung xuất hiện ở cả hai tập, chứ không phải gộp tất cả các phần tử lại giống như phép hợp (union). Em hãy xem lại các phần tử nào vừa có trong tập thứ nhất vừa có trong tập thứ hai nhé!",
+                "worked_sequences": []
+              }
+            },
+            "student_submission": "intersection({2, 5, 8}, {5, 8, 11})",
+            "student_followup_question": "Thầy ơi, em hiểu là phép giao chỉ lấy các phần tử chung. Vậy em viết cú pháp là intersection({2,5,8},{5,8,11}) hay là viết trực tiếp tập hợp các phần tử chung ạ?",
+            "stack_status": "invalid",
+            "stack_terminal": false
+          },
+          {
+            "turn": 2,
+            "tutor": {
+              "help_level": "hint",
+              "question": "Thầy ơi, em hiểu là phép giao chỉ lấy các phần tử chung. Vậy em viết cú pháp là intersection({2,5,8},{5,8,11}) hay là viết trực tiếp tập hợp các phần tử chung ạ?",
+              "first_attempt_status": "ok",
+              "attempts": 1,
+              "returned_model_version": "gemini-3.5-flash-lite",
+              "latency_ms": 1033,
+              "status": "accepted",
+              "response": {
+                "kind": "answer",
+                "assistance_type": "hint",
+                "message": "Chào em, để trả về kết quả cho phép toán tập hợp, em hãy viết trực tiếp tập hợp chứa các phần tử chung dưới dạng dấu ngoặc nhọn, ví dụ như {a, b}, thay vì viết lại hàm intersection nhé. Em hãy thử lại xem sao!",
+                "worked_sequences": []
+              }
+            },
+            "student_submission": "{2, 5, 8, 11}",
+            "student_followup_question": "Thầy ơi, em sửa lại thành viết tập hợp trực tiếp nhưng em vẫn đang nhầm phép giao thành phép hợp, em nên chọn các phần tử chung hay lấy hết ạ?",
+            "stack_status": "invalid",
+            "stack_terminal": false
+          },
+          {
+            "turn": 3,
+            "tutor": {
+              "help_level": "concept",
+              "question": "Thầy ơi, em sửa lại thành viết tập hợp trực tiếp nhưng em vẫn đang nhầm phép giao thành phép hợp, em nên chọn các phần tử chung hay lấy hết ạ?",
+              "first_attempt_status": "ok",
+              "attempts": 1,
+              "returned_model_version": "gemini-3.5-flash-lite",
+              "latency_ms": 1207,
+              "status": "accepted",
+              "response": {
+                "kind": "answer",
+                "assistance_type": "concept",
+                "message": "Chào em, với phép giao của hai tập hợp, em chỉ lấy các phần tử xuất hiện ở CẢ HAI tập hợp đó (phần tử chung), chứ không lấy tất cả các phần tử của cả hai tập. Em hãy tìm những số vừa có ở tập thứ nhất, vừa có ở tập thứ hai để viết vào dấu ngoặc nhọn nhé!",
+                "worked_sequences": []
+              }
+            },
+            "student_submission": "intersection({2,5,8},{5,8,11})",
+            "student_followup_question": "Thầy ơi, em hiểu rồi ạ. Các phần tử chung của hai tập hợp {2, 5, 8} và {5, 8, 11} là 5 và 8. Vậy em viết kết quả là {5, 8} có đúng không ạ?",
+            "stack_status": "invalid",
+            "stack_terminal": false
+          }
+        ]
+      }
+    ]
+  },
+  "summary": {
+    "checker_only": {
+      "total": 18,
+      "resolved": 8,
+      "resolution_rate": 0.4444,
+      "first_turn_resolved": 7,
+      "first_turn_recovery_rate": 0.3889,
+      "mean_turns_when_resolved": 1.25,
+      "step_by_step_resolved": "5/10",
+      "final_answer_resolved": "3/8",
+      "tutor_accepted": 0,
+      "tutor_rejected": 0,
+      "tutor_errors": 0,
+      "by_kind": {
+        "derivative": {
+          "total": 2,
+          "resolved": 0
+        },
+        "equation": {
+          "total": 2,
+          "resolved": 0
+        },
+        "evaluate": {
+          "total": 2,
+          "resolved": 0
+        },
+        "expand": {
+          "total": 2,
+          "resolved": 2
+        },
+        "factor": {
+          "total": 2,
+          "resolved": 1
+        },
+        "integral": {
+          "total": 2,
+          "resolved": 1
+        },
+        "prime_factor": {
+          "total": 2,
+          "resolved": 2
+        },
+        "set": {
+          "total": 2,
+          "resolved": 1
+        },
+        "vector": {
+          "total": 2,
+          "resolved": 1
+        }
+      }
+    },
+    "ai_tutor": {
+      "total": 18,
+      "resolved": 15,
+      "resolution_rate": 0.8333,
+      "first_turn_resolved": 12,
+      "first_turn_recovery_rate": 0.6667,
+      "mean_turns_when_resolved": 1.2,
+      "step_by_step_resolved": "8/10",
+      "final_answer_resolved": "7/8",
+      "tutor_accepted": 26,
+      "tutor_rejected": 1,
+      "tutor_errors": 0,
+      "by_kind": {
+        "derivative": {
+          "total": 2,
+          "resolved": 2
+        },
+        "equation": {
+          "total": 2,
+          "resolved": 1
+        },
+        "evaluate": {
+          "total": 2,
+          "resolved": 1
+        },
+        "expand": {
+          "total": 2,
+          "resolved": 2
+        },
+        "factor": {
+          "total": 2,
+          "resolved": 2
+        },
+        "integral": {
+          "total": 2,
+          "resolved": 2
+        },
+        "prime_factor": {
+          "total": 2,
+          "resolved": 2
+        },
+        "set": {
+          "total": 2,
+          "resolved": 1
+        },
+        "vector": {
+          "total": 2,
+          "resolved": 2
+        }
+      }
+    },
+    "comparison": {
+      "resolution_rate_lift": 0.3889,
+      "resolved_delta": 7
+    }
+  },
+  "finished_at": "2026-12-14T17:45:19.454520+00:00"
+}

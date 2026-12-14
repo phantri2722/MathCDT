@@ -1,0 +1,164 @@
+[
+  {
+    "id": "res_eq_balance",
+    "kind": "equation",
+    "assume_pos": false,
+    "original": "6*x+11=41",
+    "initial_wrong": "6*x=52",
+    "misconception_vi": "Chuyển +11 sang vế phải nhưng quên đổi dấu nên cộng 41+11=52.",
+    "reference_correct": "x=5"
+  },
+  {
+    "id": "res_eq_distribution",
+    "kind": "equation",
+    "assume_pos": false,
+    "original": "7*(x+2)=49",
+    "initial_wrong": "7*x+2=49",
+    "misconception_vi": "Nhân phân phối 7 vào x nhưng quên nhân 7 với số hạng 2 trong ngoặc.",
+    "reference_correct": "x=5"
+  },
+  {
+    "id": "res_eval_fraction",
+    "kind": "evaluate",
+    "assume_pos": false,
+    "original": "1/5+1/6",
+    "initial_wrong": "2/11",
+    "misconception_vi": "Cộng trực tiếp tử với tử và mẫu với mẫu khi cộng hai phân số khác mẫu.",
+    "reference_correct": "11/30"
+  },
+  {
+    "id": "res_eval_radical",
+    "kind": "evaluate",
+    "assume_pos": false,
+    "original": "sqrt(27)+sqrt(3)",
+    "initial_wrong": "sqrt(30)",
+    "misconception_vi": "Cộng trực tiếp các biểu thức dưới dấu căn.",
+    "reference_correct": "4*sqrt(3)"
+  },
+  {
+    "id": "res_exp_square",
+    "kind": "expand",
+    "assume_pos": false,
+    "original": "(x+7)^2",
+    "initial_wrong": "x^2+49",
+    "misconception_vi": "Bình phương từng hạng tử mà quên mất hạng tử tích 2*a*b ở giữa.",
+    "reference_correct": "x^2+14*x+49"
+  },
+  {
+    "id": "res_exp_prod",
+    "kind": "expand",
+    "assume_pos": false,
+    "original": "(x+4)*(x-2)",
+    "initial_wrong": "x^2-8",
+    "misconception_vi": "Chỉ nhân hai hạng tử đầu và hai hạng tử cuối, bỏ qua các tích chéo.",
+    "reference_correct": "x^2+2*x-8"
+  },
+  {
+    "id": "res_fac_diffsq",
+    "kind": "factor",
+    "assume_pos": false,
+    "original": "x^2-81",
+    "initial_wrong": "(x-9)^2",
+    "misconception_vi": "Nhầm hằng đẳng thức hiệu hai bình phương a^2-b^2 thành bình phương của một hiệu (a-b)^2.",
+    "reference_correct": "(x-9)*(x+9)"
+  },
+  {
+    "id": "res_fac_quad",
+    "kind": "factor",
+    "assume_pos": false,
+    "original": "x^2+7*x+12",
+    "initial_wrong": "(x+2)*(x+6)",
+    "misconception_vi": "Chọn hai số có tích bằng 12 nhưng không kiểm tra lại tổng có bằng 7 hay không.",
+    "reference_correct": "(x+3)*(x+4)"
+  },
+  {
+    "id": "res_pf_252",
+    "kind": "prime_factor",
+    "assume_pos": false,
+    "original": "252",
+    "initial_wrong": "2*3^2*7",
+    "misconception_vi": "Chia thiếu một thừa số 2 khi phân tích 252 ra thừa số nguyên tố.",
+    "reference_correct": "2^2*3^2*7"
+  },
+  {
+    "id": "res_pf_180",
+    "kind": "prime_factor",
+    "assume_pos": false,
+    "original": "180",
+    "initial_wrong": "2^2*3*5",
+    "misconception_vi": "Ghi thiếu số mũ 2 ở thừa số nguyên tố 3.",
+    "reference_correct": "2^2*3^2*5"
+  },
+  {
+    "id": "res_deriv_power",
+    "kind": "derivative",
+    "assume_pos": false,
+    "original": "x^5+4*x^2",
+    "initial_wrong": "x^4+8*x",
+    "misconception_vi": "Giảm số mũ của x^5 xuống 4 nhưng quên nhân hệ số 5 ra phía trước.",
+    "reference_correct": "5*x^4+8*x"
+  },
+  {
+    "id": "res_deriv_product",
+    "kind": "derivative",
+    "assume_pos": false,
+    "original": "x^4*sin(x)",
+    "initial_wrong": "4*x^3*sin(x)",
+    "misconception_vi": "Chỉ đạo hàm thừa số đầu tiên mà quên cộng thêm u*v' theo quy tắc tích.",
+    "reference_correct": "4*x^3*sin(x)+x^4*cos(x)"
+  },
+  {
+    "id": "res_int_power",
+    "kind": "integral",
+    "assume_pos": false,
+    "original": "x^5",
+    "initial_wrong": "x^6+c",
+    "misconception_vi": "Tăng số mũ lên 6 nhưng quên chia cho số mũ mới 6.",
+    "reference_correct": "x^6/6+c"
+  },
+  {
+    "id": "res_int_trig",
+    "kind": "integral",
+    "assume_pos": false,
+    "original": "6*x+sin(x)",
+    "initial_wrong": "3*x^2+cos(x)+c",
+    "misconception_vi": "Nhầm dấu nguyên hàm của sin(x) thành +cos(x) thay vì -cos(x).",
+    "reference_correct": "3*x^2-cos(x)+c"
+  },
+  {
+    "id": "res_vec_add",
+    "kind": "vector",
+    "assume_pos": false,
+    "original": "[8,-3]+[2,7]",
+    "initial_wrong": "[10,10]",
+    "misconception_vi": "Cộng độ lớn hai tung độ (3+7=10) mà quên dấu âm của -3.",
+    "reference_correct": "[10,4]"
+  },
+  {
+    "id": "res_vec_dot",
+    "kind": "vector",
+    "assume_pos": false,
+    "original": "[5,2] . [3,6]",
+    "initial_wrong": "[15,12]",
+    "misconception_vi": "Nhân từng tọa độ rồi giữ nguyên dạng vectơ thay vì cộng lại thành một số vô hướng.",
+    "reference_correct": "27"
+  },
+  {
+    "id": "res_set_union",
+    "kind": "set",
+    "assume_pos": false,
+    "original": "union({1,5,9},{5,7})",
+    "initial_wrong": "{5}",
+    "misconception_vi": "Nhầm phép hợp (union) với phép giao (intersection).",
+    "reference_correct": "{1,5,7,9}"
+  },
+  {
+    "id": "res_set_inter",
+    "kind": "set",
+    "assume_pos": false,
+    "original": "intersection({2,5,8},{5,8,11})",
+    "initial_wrong": "{2,5,8,11}",
+    "misconception_vi": "Nhầm phép giao (intersection) với phép hợp (union).",
+    "reference_correct": "{5,8}"
+  }
+]

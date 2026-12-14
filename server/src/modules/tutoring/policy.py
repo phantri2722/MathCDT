@@ -83,25 +83,41 @@ def validate_candidate(candidate: object, context: TutoringContext) -> Candidate
                 raise TutoringCandidateRejected("full solution must start at the original equation")
 
     try:
-        validate_stack_equation(
-            sequence.root, kind=context.problem_kind, assume_pos=context.assume_pos
-        )
-        if sequence.equations:
+        if (
+            request.help_level == "worked_step"
+            and context.problem_kind == "prime_factor"
+            and sequence.root != context.original_equation
+        ):
+            validate_stack_equation(
+                context.original_equation, kind=context.problem_kind, assume_pos=context.assume_pos
+            )
             result = check_stack_step(
-                sequence.root,
-                sequence.equations[:-1],
+                context.original_equation,
+                [sequence.root, *sequence.equations[:-1]],
                 sequence.equations[-1],
                 kind=context.problem_kind,
                 assume_pos=context.assume_pos,
             )
         else:
-            result = check_stack_step(
-                sequence.root,
-                [],
-                sequence.root,
-                kind=context.problem_kind,
-                assume_pos=context.assume_pos,
+            validate_stack_equation(
+                sequence.root, kind=context.problem_kind, assume_pos=context.assume_pos
             )
+            if sequence.equations:
+                result = check_stack_step(
+                    sequence.root,
+                    sequence.equations[:-1],
+                    sequence.equations[-1],
+                    kind=context.problem_kind,
+                    assume_pos=context.assume_pos,
+                )
+            else:
+                result = check_stack_step(
+                    sequence.root,
+                    [],
+                    sequence.root,
+                    kind=context.problem_kind,
+                    assume_pos=context.assume_pos,
+                )
     except (StackConfigurationError, StackTechnicalError):
         raise TutoringCandidateRejected("worked root is unsupported or could not be checked") from None
 

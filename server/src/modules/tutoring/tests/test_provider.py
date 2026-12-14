@@ -71,7 +71,7 @@ class ProviderTests(unittest.TestCase):
         self.assertFalse(options["vertexai"])
         self.assertFalse(options["enterprise"])
         call = self.client.models.generate_content.call_args.kwargs
-        self.assertEqual(call["model"], "gemini-2.5-flash")
+        self.assertEqual(call["model"], "gemini-3.5-flash-lite")
         self.assertEqual(call["contents"], self.context.serialized_context)
         config = call["config"]
         self.assertEqual(config.system_instruction, PROMPT)

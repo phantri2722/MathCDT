@@ -95,6 +95,49 @@ class RecommendationServiceTests(unittest.TestCase):
             RecommendationService(practice).recommend(42)
         practice.list_exercises.assert_called_once_with(42)
 
+    def test_unrecognized_invalid_attempt_falls_back_to_same_skill_and_clears_when_corrected(self):
+        from datetime import datetime, timezone
+        from server.src.modules.adaptation.model import (
+            AttemptEvidence, CheckedRevision, EvidenceSnapshot, ExerciseMetadata, RecommendationInputs, Skill,
+        )
+        from server.src.modules.practice.model import PathCheck, StepRevision
+
+        now = datetime(2026, 12, 15, tzinfo=timezone.utc)
+        skill = Skill("quadratic-equation", "Phương trình bậc hai")
+        meta = ExerciseMetadata(2, (skill,))
+        bank = (
+            Exercise(1, "linear-two-step", "3*x-5=7", False, False),
+            Exercise(2, "quad-peer", "x^2-4=0", False, False),
+        )
+        invalid_attempt = AttemptEvidence(
+            10, 99, "x^2-9=0", now, meta,
+            (StepRevision(1, 1, 1, "x=3"),),
+            (CheckedRevision(PathCheck(1, 1, None, "invalid", is_terminal=False), now, 1, None),),
+        )
+        corrected_attempt = AttemptEvidence(
+            10, 99, "x^2-9=0", now, meta,
+            (StepRevision(1, 1, 1, "x=3"), StepRevision(2, 1, 2, "x=3 or x=-3")),
+            (
+                CheckedRevision(PathCheck(1, 1, None, "invalid", is_terminal=False), now, 1, None),
+                CheckedRevision(PathCheck(2, 2, None, "valid", is_terminal=True), now, 2, None),
+            ),
+        )
+
+        class StubAdaptation:
+            def __init__(self, attempt):
+                self.inputs = RecommendationInputs(EvidenceSnapshot(now, (attempt,)), bank, {2: meta})
+
+            def load_recommendation_inputs(self, _owner_id):
+                return self.inputs
+
+        decision = RecommendationService(Mock(), StubAdaptation(invalid_attempt), mode="targeted").recommend(42)
+        self.assertEqual(decision.reason_code, "invalid_attempt_practice")
+        self.assertEqual(decision.exercise.exercise_key, "quad-peer")
+
+        cleared = RecommendationService(Mock(), StubAdaptation(corrected_attempt), mode="targeted").recommend(42)
+        self.assertEqual(cleared.reason_code, "not_attempted")
+        self.assertEqual(cleared.exercise.exercise_key, "linear-two-step")
+
 
 if __name__ == "__main__":
     unittest.main()
