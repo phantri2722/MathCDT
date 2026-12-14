@@ -40,6 +40,90 @@ const metadata: Record<string, Pick<Exercise, "code" | "title" | "topic" | "kind
   "linear-fraction": { code: "PT04", title: "Phương trình có phân số", topic: "Phương trình bậc nhất", kind: "Phân số", description: "Vận dụng các phép biến đổi tương đương với hệ số và mẫu số không đổi." },
 };
 
+const seededTitlePrefixes: [string, string][] = [
+  ["linear-one-step-add", "Phương trình một bước (cộng)"],
+  ["linear-one-step-sub", "Phương trình một bước (trừ)"],
+  ["linear-one-step-zero", "Phương trình một bước (bằng 0)"],
+  ["linear-one-step-fraction", "Phương trình một bước (chia hết / phân số)"],
+  ["linear-one-step-neg-fraction", "Phương trình một bước (hệ số âm)"],
+  ["linear-one-step", "Phương trình một bước"],
+  ["linear-two-step", "Phương trình bậc nhất hai bước"],
+  ["linear-distribute", "Phương trình bậc nhất có dấu ngoặc"],
+  ["linear-both-sides", "Phương trình có ẩn ở cả hai vế"],
+  ["linear-fraction", "Phương trình bậc nhất có phân số"],
+  ["linear-decimal", "Phương trình bậc nhất có số thập phân"],
+  ["linear-multistep", "Phương trình bậc nhất nhiều bước"],
+  ["linear-special-empty", "Phương trình đặc biệt (vô nghiệm)"],
+  ["linear-special-allreal", "Phương trình đặc biệt (vô số nghiệm)"],
+  ["stack-quad-irrational", "Phương trình bậc hai nghiệm vô tỉ"],
+  ["stack-rational", "Phương trình hữu tỉ chứa ẩn ở mẫu"],
+  ["stack-abs", "Phương trình chứa giá trị tuyệt đối"],
+  ["stack-ineq-quad", "Bất phương trình bậc hai"],
+  ["stack-system", "Hệ phương trình bậc nhất hai ẩn"],
+  ["geom-circle-area", "Tính diện tích hình tròn"],
+  ["geom-pythagoras", "Tính độ dài theo định lý Pythagore"],
+  ["seq-arithmetic-term", "Tìm số hạng cấp số cộng"],
+  ["seq-arithmetic-system", "Tìm số hạng đầu và công sai"],
+  ["num-fraction", "Tính giá trị biểu thức phân số"],
+  ["num-gcd", "Tìm ước chung lớn nhất"],
+  ["num-lcm", "Tìm bội chung nhỏ nhất"],
+  ["num-prime-factor", "Phân tích thành thừa số nguyên tố"],
+  ["poly-expand", "Khai triển và rút gọn đa thức"],
+  ["poly-factor", "Phân tích đa thức thành nhân tử"],
+  ["rad-simplify", "Rút gọn biểu thức chứa căn"],
+  ["rad-rationalize", "Trục căn thức ở mẫu"],
+  ["rad-combine", "Cộng trừ căn thức đồng dạng"],
+  ["comb-choose", "Tính số tổ hợp"],
+  ["comb-factorial", "Tính giá trị giai thừa"],
+  ["comb-prob", "Tính xác suất bằng tổ hợp"],
+  ["exp-", "Giải phương trình mũ"],
+  ["log-", "Giải phương trình logarit"],
+  ["calc-diff", "Tính đạo hàm hàm số"],
+  ["calc-int", "Tìm nguyên hàm hàm số"],
+  ["vec-add", "Cộng hai vectơ"],
+  ["vec-dot", "Tính tích vô hướng hai vectơ"],
+  ["set-union", "Tìm hợp của hai tập hợp"],
+  ["set-intersection", "Tìm giao của hai tập hợp"],
+  ["adaptive-quadratic-equation", "Luyện tập: Phương trình bậc hai"],
+  ["adaptive-rational-equation", "Luyện tập: Phương trình chứa ẩn ở mẫu"],
+  ["adaptive-absolute-value-equation", "Luyện tập: Phương trình trị tuyệt đối"],
+  ["adaptive-inequality-solution-set", "Luyện tập: Tập nghiệm bất phương trình"],
+  ["adaptive-linear-system", "Luyện tập: Hệ phương trình bậc nhất"],
+  ["adaptive-pythagorean-length", "Luyện tập: Định lý Pythagore"],
+  ["adaptive-arithmetic-sequence-system", "Luyện tập: Hệ cấp số cộng"],
+  ["adaptive-arithmetic-sequence-term", "Luyện tập: Số hạng cấp số cộng"],
+  ["adaptive-exponential-equation", "Luyện tập: Phương trình mũ"],
+  ["adaptive-circle-area", "Luyện tập: Diện tích hình tròn"],
+  ["adaptive-fraction-arithmetic", "Luyện tập: Biểu thức phân số"],
+  ["adaptive-greatest-common-divisor", "Luyện tập: Ước chung lớn nhất"],
+  ["adaptive-least-common-multiple", "Luyện tập: Bội chung nhỏ nhất"],
+  ["adaptive-radical-simplification", "Luyện tập: Rút gọn căn thức"],
+  ["adaptive-radical-rationalization", "Luyện tập: Trục căn thức ở mẫu"],
+  ["adaptive-radical-combination", "Luyện tập: Cộng trừ căn đồng dạng"],
+  ["adaptive-combination-count", "Luyện tập: Tính số tổ hợp"],
+  ["adaptive-factorial-evaluation", "Luyện tập: Tính giai thừa"],
+  ["adaptive-combination-probability", "Luyện tập: Xác suất bằng tổ hợp"],
+  ["adaptive-prime-factorization", "Luyện tập: Phân tích thừa số nguyên tố"],
+  ["adaptive-polynomial-derivative", "Luyện tập: Đạo hàm đa thức"],
+  ["adaptive-product-rule-derivative", "Luyện tập: Đạo hàm của tích"],
+  ["adaptive-polynomial-antiderivative", "Luyện tập: Nguyên hàm đa thức"],
+  ["adaptive-trigonometric-antiderivative", "Luyện tập: Nguyên hàm lượng giác"],
+  ["adaptive-vector-addition", "Luyện tập: Cộng vectơ"],
+  ["adaptive-vector-dot-product", "Luyện tập: Tích vô hướng vectơ"],
+  ["adaptive-set-union", "Luyện tập: Hợp hai tập hợp"],
+  ["adaptive-set-intersection", "Luyện tập: Giao hai tập hợp"],
+];
+
+function formatExerciseTitle(exerciseKey: string): string {
+  const match = seededTitlePrefixes.find(([prefix]) =>
+    exerciseKey === prefix || exerciseKey.startsWith(`${prefix}-`) || exerciseKey.startsWith(prefix)
+  );
+  if (!match) return `Bài tập ${exerciseKey}`;
+  const suffix = exerciseKey.slice(match[0].length).replace(/^-/, "");
+  const numeric = /^\d+$/.test(suffix) ? ` #${suffix}` : "";
+  return `${match[1]}${numeric}`;
+}
+
 export function adaptExercise(response: ExerciseResponse, summaries: AttemptSummaryResponse[] = []): ExerciseWithProgress {
   const problemKind: ProblemKind = response.problem_kind ?? "equation";
   const assumePos = response.assume_pos ?? false;
@@ -49,8 +133,8 @@ export function adaptExercise(response: ExerciseResponse, summaries: AttemptSumm
     : PROBLEM_KIND_LABELS[problemKind];
   const info = Object.hasOwn(metadata, response.exercise_key) ? metadata[response.exercise_key] : {
     code: response.exercise_key,
-    title: `Bài tập ${response.exercise_key}`,
-    topic: "Bài tập toán",
+    title: formatExerciseTitle(response.exercise_key),
+    topic: kindLabel,
     kind: kindLabel,
     description: statement || PROBLEM_KIND_HINTS[problemKind],
   };

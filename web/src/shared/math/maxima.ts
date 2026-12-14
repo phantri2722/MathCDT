@@ -31,6 +31,15 @@ const TEX_OPS: Record<string, string> = {
   ".": "\\cdot ",
 };
 
+const TWO_ARG_TEX: Record<string, (a: string, b: string) => string> = {
+  binomial: (n, k) => `\\binom{${n}}{${k}}`,
+  C: (n, k) => `\\binom{${n}}{${k}}`,
+  logbase: (x, b) => `\\log_{${b}}\\left(${x}\\right)`,
+  union: (a, b) => `${a} \\cup ${b}`,
+  intersection: (a, b) => `${a} \\cap ${b}`,
+  setdifference: (a, b) => `${a} \\setminus ${b}`,
+};
+
 /** TeX for a Maxima expression, or null when it contains unsupported tokens. */
 export function maximaToTex(src: string): string | null {
   const tokens: string[] = [];
@@ -45,8 +54,21 @@ export function maximaToTex(src: string): string | null {
   const word = (t: string) =>
     TEX_WORDS[t] ?? (t.length === 1 || /^\d/.test(t) ? t : `\\mathrm{${t}}`);
   let sole = "";
+  const isTwoArgFn = (t: string) => Object.hasOwn(TWO_ARG_TEX, t);
+  const isNamedCall = (t: string) =>
+    t === "sqrt" || t === "abs" || t === "gcd" || t === "lcm" || isTwoArgFn(t);
   function call(t: string): { tex: string; bare: string | null } | null {
     if (t !== "(") i++;
+    if (isTwoArgFn(t) || t === "gcd" || t === "lcm") {
+      const args = groupArgs();
+      if (args === null) return null;
+      if (isTwoArgFn(t) && args.length === 2) {
+        return { tex: TWO_ARG_TEX[t](args[0], args[1]), bare: null };
+      }
+      if (t === "gcd") return { tex: `\\gcd\\left(${args.join(",\\ ")}\\right)`, bare: null };
+      if (t === "lcm") return { tex: `\\operatorname{lcm}\\left(${args.join(",\\ ")}\\right)`, bare: null };
+      return { tex: `${word(t)}\\left(${args.join(",\\ ")}\\right)`, bare: null };
+    }
     const inner = group();
     if (inner === null) return null;
     if (t === "sqrt") return { tex: `\\sqrt{${inner}}`, bare: null };
@@ -54,7 +76,7 @@ export function maximaToTex(src: string): string | null {
     return { tex: `\\left(${inner}\\right)`, bare: sole };
   }
   const isCall = (t: string) =>
-    t === "(" || ((t === "sqrt" || t === "abs") && tokens[i] === "(");
+    t === "(" || (isNamedCall(t) && tokens[i] === "(");
   function exponent(): string | null {
     const next = tokens[i++];
     return next === "("
@@ -82,12 +104,19 @@ export function maximaToTex(src: string): string | null {
     }
     return bare ?? tex;
   }
-  function seq(): string | null {
+  function seq(stopOnTopLevelComma = false): string | null {
     let out = "";
     let start = -1;
     let bare: string | null = null;
-    while (i < tokens.length && tokens[i] !== ")") {
+    let braceDepth = 0;
+    while (
+      i < tokens.length &&
+      tokens[i] !== ")" &&
+      !(stopOnTopLevelComma && braceDepth === 0 && tokens[i] === ",")
+    ) {
       const t = tokens[i++];
+      if (t === "{" || t === "[") braceDepth += 1;
+      else if ((t === "}" || t === "]") && braceDepth > 0) braceDepth -= 1;
       if (t === "/") {
         const den = start < 0 ? null : operand();
         if (den === null) return null;
@@ -123,6 +152,23 @@ export function maximaToTex(src: string): string | null {
     if (inner === null || tokens[i] !== ")") return null;
     i++;
     return inner;
+  }
+  function groupArgs(): string[] | null {
+    const args: string[] = [];
+    while (true) {
+      const arg = seq(true);
+      if (arg === null) return null;
+      args.push(arg);
+      if (tokens[i] === ",") {
+        i++;
+        continue;
+      }
+      if (tokens[i] === ")") {
+        i++;
+        return args;
+      }
+      return null;
+    }
   }
   const out = seq();
   return out !== null && i === tokens.length ? out : null;
