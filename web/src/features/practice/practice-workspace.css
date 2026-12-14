@@ -125,7 +125,10 @@
 .practice-conflict { border-color: #b8b8bf; background: #f6f6f7; color: #232326; }
 .practice-step-status[data-status="missing"] { color: #757575; background: #f5f5f5; }
 .practice-help-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
-.practice-tutor-controls { display: grid; gap: 12px; }
+.practice-tutor-controls { display: grid; gap: 10px; }
+.practice-tutor-controls > div:nth-child(2) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 10px; row-gap: 4px; }
+.practice-tutor-controls > div:nth-child(2) label { margin-bottom: 0; white-space: nowrap; font-size: 12px; color: #52525b; }
+.practice-tutor-controls > div:nth-child(2) .practice-help-description { grid-column: 1 / -1; min-height: 0; margin-top: 2px; }
 .practice-followup { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; padding: 8px 10px; border-radius: 7px; background: #f4f4f5; color: var(--primary); font-size: 12px; }
 .practice-followup > span { flex: 1; }
 .practice-followup button { display: inline-flex; align-items: center; justify-content: center; min-width: 26px; min-height: 26px; padding: 4px; border-radius: 6px; color: #52525b; }

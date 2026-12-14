@@ -113,46 +113,37 @@ export function ExerciseAuthorForm({
   const previewMessage = preview?.message ? translateApiMessage(preview.message) : null;
   const isDuplicatePreviewMsg = previewMessage && previewInfo && previewMessage === previewInfo.label;
 
+  const optionalSummaryParts = [
+    value.exerciseKey.trim() ? `Mã: ${value.exerciseKey.trim()}` : null,
+    value.primarySkillKey ? skills.find((s) => s.skill_key === value.primarySkillKey)?.name_vi ?? value.primarySkillKey : null,
+    value.difficultyRank ? `Độ khó ${value.difficultyRank}` : null,
+    showVisibilityToggle && value.visibility === "public" ? "Ngân hàng chung" : null,
+  ].filter(Boolean);
+
   return (
     <div className="flex flex-col gap-3 text-sm">
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="flex flex-col gap-1">
-          <span className="font-medium text-neutral-80">Dạng toán</span>
-          <select
-            id={`${idPrefix}-kind`}
-            className="rounded-[10px] border border-neutral-50 bg-white px-3 py-2 text-neutral-90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-focus"
-            value={value.problemKind}
-            onChange={(event) => {
-              const nextKind = event.target.value as ProblemKind;
-              patch(
-                {
-                  problemKind: nextKind,
-                  assumePos: nextKind === "equation" ? value.assumePos : false,
-                },
-                true,
-              );
-            }}
-          >
-            {(Object.entries(PROBLEM_KIND_LABELS) as [ProblemKind, string][]).map(([key, label]) => (
-              <option key={key} value={key}>{label}</option>
-            ))}
-          </select>
-        </label>
-
-        <label className="flex flex-col gap-1">
-          <span className="font-medium text-neutral-80">
-            Mã bài tập {!editing && <small className="font-normal text-neutral-60">(tùy chọn)</small>}
-          </span>
-          <input
-            id={`${idPrefix}-key`}
-            className="rounded-[10px] border border-neutral-50 bg-white px-3 py-2 text-neutral-90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-focus disabled:bg-neutral-20"
-            placeholder={editing ? "" : "Để trống để hệ thống tự tạo"}
-            value={value.exerciseKey}
-            disabled={editing}
-            onChange={(event) => patch({ exerciseKey: event.target.value })}
-          />
-        </label>
-      </div>
+      <label className="flex flex-col gap-1">
+        <span className="font-medium text-neutral-80">Dạng toán</span>
+        <select
+          id={`${idPrefix}-kind`}
+          className="rounded-[10px] border border-neutral-50 bg-white px-3 py-2 text-neutral-90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-focus"
+          value={value.problemKind}
+          onChange={(event) => {
+            const nextKind = event.target.value as ProblemKind;
+            patch(
+              {
+                problemKind: nextKind,
+                assumePos: nextKind === "equation" ? value.assumePos : false,
+              },
+              true,
+            );
+          }}
+        >
+          {(Object.entries(PROBLEM_KIND_LABELS) as [ProblemKind, string][]).map(([key, label]) => (
+            <option key={key} value={key}>{label}</option>
+          ))}
+        </select>
+      </label>
 
       {value.problemKind === "equation" && (
         <label className="flex items-center gap-2 text-xs text-neutral-70">
@@ -165,20 +156,6 @@ export function ExerciseAuthorForm({
           <span>Giả định biến dương (&gt; 0) — dùng cho bài hình học tính độ dài</span>
         </label>
       )}
-
-      <label className="flex flex-col gap-1">
-        <span className="font-medium text-neutral-80">
-          Đề bài bằng lời <small className="font-normal text-neutral-60">(tùy chọn — chỉ hiển thị)</small>
-        </span>
-        <textarea
-          id={`${idPrefix}-statement`}
-          className="rounded-[10px] border border-neutral-50 bg-white px-3 py-2 text-neutral-90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-focus"
-          rows={2}
-          placeholder="vd: Cho hình tròn bán kính r = 5. Tính diện tích S của hình tròn."
-          value={value.statement}
-          onChange={(event) => patch({ statement: event.target.value })}
-        />
-      </label>
 
       <div className="flex flex-col gap-1.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -210,19 +187,19 @@ export function ExerciseAuthorForm({
             onChange={(nextEq) => patch({ equationText: nextEq }, true)}
             onEnter={() => void runPreview()}
             ariaLabel="Biểu thức hoặc phương trình gốc"
-              fallback={
-                <input
-                  className="w-full rounded-[10px] border border-neutral-50 bg-white px-3 py-2 font-mono text-neutral-90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-focus"
-                  placeholder={PROBLEM_KIND_PLACEHOLDERS[value.problemKind]}
-                  value={value.equationText}
-                  onChange={(event) => patch({ equationText: event.target.value }, true)}
-                />
-              }
-            />
-          ) : (
-            <input
-              id={`${idPrefix}-equation`}
-              className="rounded-[10px] border border-neutral-50 bg-white px-3 py-2 font-mono text-neutral-90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-focus"
+            fallback={
+              <input
+                className="w-full rounded-[10px] border border-neutral-50 bg-white px-3 py-2 font-mono text-neutral-90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-focus"
+                placeholder={PROBLEM_KIND_PLACEHOLDERS[value.problemKind]}
+                value={value.equationText}
+                onChange={(event) => patch({ equationText: event.target.value }, true)}
+              />
+            }
+          />
+        ) : (
+          <input
+            id={`${idPrefix}-equation`}
+            className="rounded-[10px] border border-neutral-50 bg-white px-3 py-2 font-mono text-neutral-90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-focus"
             placeholder={PROBLEM_KIND_PLACEHOLDERS[value.problemKind]}
             value={value.equationText}
             onChange={(event) => patch({ equationText: event.target.value }, true)}
@@ -231,7 +208,7 @@ export function ExerciseAuthorForm({
 
         <div className="flex flex-wrap items-center justify-between gap-2">
           {value.equationText.trim() ? (
-            <div className="flex-1 rounded-lg bg-neutral-10 px-3 py-2 text-neutral-90">
+            <div className="flex-1 rounded-lg bg-neutral-20/70 px-3 py-2 text-neutral-90">
               <span className="mr-2 text-xs text-neutral-60">Hiển thị:</span>
               <MaximaMath value={value.equationText} />
             </div>
@@ -283,59 +260,96 @@ export function ExerciseAuthorForm({
         <p role="alert" className="text-xs text-rose-600">{previewError}</p>
       )}
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="flex flex-col gap-1">
-          <span className="font-medium text-neutral-80">
-            Kỹ năng <small className="font-normal text-neutral-60">(tùy chọn)</small>
-          </span>
-          <select
-            id={`${idPrefix}-skill`}
-            className="rounded-[10px] border border-neutral-50 bg-white px-3 py-2 text-neutral-90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-focus"
-            value={value.primarySkillKey}
-            onChange={(event) => patch({ primarySkillKey: event.target.value })}
-          >
-            <option value="">Chưa gắn kỹ năng</option>
-            {skills.map((skill) => (
-              <option key={skill.skill_key} value={skill.skill_key}>
-                {skill.name_vi}
-              </option>
-            ))}
-          </select>
-        </label>
+      <label className="flex flex-col gap-1">
+        <span className="font-medium text-neutral-80">
+          Đề bài bằng lời <small className="font-normal text-neutral-60">(tùy chọn — chỉ hiển thị)</small>
+        </span>
+        <textarea
+          id={`${idPrefix}-statement`}
+          className="rounded-[10px] border border-neutral-50 bg-white px-3 py-2 text-neutral-90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-focus"
+          rows={2}
+          placeholder="vd: Cho hình tròn bán kính r = 5. Tính diện tích S của hình tròn."
+          value={value.statement}
+          onChange={(event) => patch({ statement: event.target.value })}
+        />
+      </label>
 
-        <label className="flex flex-col gap-1">
-          <span className="font-medium text-neutral-80">
-            Độ khó <small className="font-normal text-neutral-60">(tùy chọn, 1–5)</small>
-          </span>
-          <select
-            id={`${idPrefix}-difficulty`}
-            className="rounded-[10px] border border-neutral-50 bg-white px-3 py-2 text-neutral-90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-focus"
-            value={value.difficultyRank}
-            onChange={(event) => patch({ difficultyRank: event.target.value })}
-          >
-            <option value="">Chưa phân loại</option>
-            <option value="1">1 — Rất cơ bản</option>
-            <option value="2">2 — Cơ bản</option>
-            <option value="3">3 — Trung bình</option>
-            <option value="4">4 — Khá</option>
-            <option value="5">5 — Nâng cao</option>
-          </select>
-        </label>
-      </div>
+      <details
+        className="rounded-[10px] border border-neutral-40 bg-neutral-20/40 px-3 py-2.5"
+        open={editing || undefined}
+      >
+        <summary className="cursor-pointer select-none text-xs font-medium text-neutral-80">
+          Tùy chọn phân loại &amp; hiển thị (không bắt buộc)
+          {optionalSummaryParts.length > 0 && (
+            <span className="font-normal text-neutral-60"> · {optionalSummaryParts.join(" · ")}</span>
+          )}
+        </summary>
+        <div className="mt-3 flex flex-col gap-3">
+          <div className="grid gap-3 sm:grid-cols-3">
+            <label className="flex flex-col gap-1">
+              <span className="font-medium text-neutral-80">
+                Mã bài tập {!editing && <small className="font-normal text-neutral-60">(tùy chọn)</small>}
+              </span>
+              <input
+                id={`${idPrefix}-key`}
+                className="rounded-[10px] border border-neutral-50 bg-white px-3 py-2 text-neutral-90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-focus disabled:bg-neutral-20"
+                placeholder={editing ? "" : "Để trống tự tạo"}
+                value={value.exerciseKey}
+                disabled={editing}
+                onChange={(event) => patch({ exerciseKey: event.target.value })}
+              />
+            </label>
 
-      {showVisibilityToggle && (
-        <label className="flex items-center gap-2 rounded-lg border border-neutral-40 bg-neutral-20/60 px-3 py-2 text-xs text-neutral-80">
-          <input
-            type="checkbox"
-            className="ui-checkbox"
-            checked={value.visibility === "public"}
-            onChange={(event) => patch({ visibility: event.target.checked ? "public" : "assigned" })}
-          />
-          <span>
-            Đồng thời thêm vào ngân hàng bài tập chung (mặc định chỉ học sinh được giao mới nhìn thấy bài này)
-          </span>
-        </label>
-      )}
+            <label className="flex flex-col gap-1">
+              <span className="font-medium text-neutral-80">Kỹ năng</span>
+              <select
+                id={`${idPrefix}-skill`}
+                className="rounded-[10px] border border-neutral-50 bg-white px-3 py-2 text-neutral-90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-focus"
+                value={value.primarySkillKey}
+                onChange={(event) => patch({ primarySkillKey: event.target.value })}
+              >
+                <option value="">Chưa gắn kỹ năng</option>
+                {skills.map((skill) => (
+                  <option key={skill.skill_key} value={skill.skill_key}>
+                    {skill.name_vi}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="flex flex-col gap-1">
+              <span className="font-medium text-neutral-80">Độ khó (1–5)</span>
+              <select
+                id={`${idPrefix}-difficulty`}
+                className="rounded-[10px] border border-neutral-50 bg-white px-3 py-2 text-neutral-90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-focus"
+                value={value.difficultyRank}
+                onChange={(event) => patch({ difficultyRank: event.target.value })}
+              >
+                <option value="">Chưa phân loại</option>
+                <option value="1">1 — Rất cơ bản</option>
+                <option value="2">2 — Cơ bản</option>
+                <option value="3">3 — Trung bình</option>
+                <option value="4">4 — Khá</option>
+                <option value="5">5 — Nâng cao</option>
+              </select>
+            </label>
+          </div>
+
+          {showVisibilityToggle && (
+            <label className="flex items-center gap-2 rounded-lg border border-neutral-40 bg-white px-3 py-2 text-xs text-neutral-80">
+              <input
+                type="checkbox"
+                className="ui-checkbox"
+                checked={value.visibility === "public"}
+                onChange={(event) => patch({ visibility: event.target.checked ? "public" : "assigned" })}
+              />
+              <span>
+                Đồng thời thêm vào ngân hàng bài tập chung (mặc định chỉ học sinh được giao mới nhìn thấy bài này)
+              </span>
+            </label>
+          )}
+        </div>
+      </details>
     </div>
   );
 }
