@@ -1,8 +1,12 @@
 """Practice domain entities."""
 
 from dataclasses import dataclass
+from datetime import datetime
+from typing import Literal
 
 from server.src.modules.mathematics import CheckStatus, ProblemKind
+
+ExerciseVisibility = Literal["public", "assigned"]
 
 
 @dataclass(frozen=True)
@@ -71,3 +75,38 @@ class Exercise:
     assume_pos: bool = False
     # Display-only problem statement; text context is not yet processed or graded by STACK.
     statement: str | None = None
+    visibility: ExerciseVisibility = "public"
+    difficulty_rank: int | None = None
+    primary_skill_key: str | None = None
+    primary_skill_name: str | None = None
+
+
+@dataclass(frozen=True)
+class SkillSummary:
+    id: int
+    skill_key: str
+    name_vi: str
+    description_vi: str | None = None
+
+
+@dataclass(frozen=True)
+class ExerciseAssignment:
+    id: int
+    exercise_id: int
+    exercise_key: str
+    equation_text: str
+    problem_kind: ProblemKind
+    assume_pos: bool
+    statement: str | None
+    visibility: ExerciseVisibility
+    student_id: int
+    student_email: str
+    assigned_by: int | None
+    assigned_by_email: str | None
+    note: str | None
+    due_at: datetime | None
+    assigned_at: datetime
+    has_attempt: bool
+    completed: bool
+    open_attempt_id: int | None = None
+    completed_attempt_id: int | None = None

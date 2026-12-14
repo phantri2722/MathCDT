@@ -1057,6 +1057,252 @@ paths:
           maxLength: 19
           pattern: ^[1-9][0-9]*$
           title: Exercise Id
+  /api/v1/skills:
+    get:
+      tags:
+      - practice
+      summary: List Skills
+      operationId: list_skills_api_v1_skills_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SkillResponse'
+                title: Response List Skills Api V1 Skills Get
+        '401':
+          description: Session cookie is missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '403':
+          description: Session is invalid, or a write lacks a valid CSRF token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '503':
+          description: Database is temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+      security:
+      - SessionCookie: []
+  /api/v1/assignments:
+    post:
+      tags:
+      - practice
+      summary: Create Assignments
+      operationId: create_assignments_api_v1_assignments_post
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAssignmentsRequest'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AssignmentResponse'
+                title: Response Create Assignments Api V1 Assignments Post
+        '401':
+          description: Session cookie is missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '403':
+          description: Session is invalid, or a write lacks a valid CSRF token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '503':
+          description: Database is temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - CsrfToken: []
+        SessionCookie: []
+    get:
+      tags:
+      - practice
+      summary: List Assignments
+      operationId: list_assignments_api_v1_assignments_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AssignmentResponse'
+                title: Response List Assignments Api V1 Assignments Get
+        '401':
+          description: Session cookie is missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '403':
+          description: Session is invalid, or a write lacks a valid CSRF token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '503':
+          description: Database is temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - SessionCookie: []
+      parameters:
+      - name: student_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 19
+            pattern: ^[1-9][0-9]*$
+          - type: 'null'
+          title: Student Id
+      - name: exercise_id
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - type: string
+            maxLength: 19
+            pattern: ^[1-9][0-9]*$
+          - type: 'null'
+          title: Exercise Id
+  /api/v1/assignments/{assignment_id}:
+    patch:
+      tags:
+      - practice
+      summary: Update Assignment
+      operationId: update_assignment_api_v1_assignments__assignment_id__patch
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateAssignmentRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssignmentResponse'
+        '401':
+          description: Session cookie is missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '403':
+          description: Session is invalid, or a write lacks a valid CSRF token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '503':
+          description: Database is temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - CsrfToken: []
+        SessionCookie: []
+      parameters:
+      - name: assignment_id
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 19
+          pattern: ^[1-9][0-9]*$
+          title: Assignment Id
+    delete:
+      tags:
+      - practice
+      summary: Revoke Assignment
+      operationId: revoke_assignment_api_v1_assignments__assignment_id__delete
+      responses:
+        '204':
+          description: Successful Response
+        '401':
+          description: Session cookie is missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '403':
+          description: Session is invalid, or a write lacks a valid CSRF token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '503':
+          description: Database is temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - CsrfToken: []
+        SessionCookie: []
+      parameters:
+      - name: assignment_id
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 19
+          pattern: ^[1-9][0-9]*$
+          title: Assignment Id
   /api/v1/recommendations:
     get:
       tags:
@@ -1304,6 +1550,109 @@ paths:
           title: Exchange Id
 components:
   schemas:
+    AssignmentResponse:
+      properties:
+        id:
+          type: string
+          title: Id
+        exercise_id:
+          type: string
+          title: Exercise Id
+        exercise_key:
+          type: string
+          title: Exercise Key
+        equation_text:
+          type: string
+          title: Equation Text
+        problem_kind:
+          type: string
+          enum:
+          - equation
+          - evaluate
+          - expand
+          - factor
+          - prime_factor
+          - derivative
+          - integral
+          - vector
+          - set
+          title: Problem Kind
+          default: equation
+        assume_pos:
+          type: boolean
+          title: Assume Pos
+          default: false
+        statement:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Statement
+        visibility:
+          type: string
+          enum:
+          - public
+          - assigned
+          title: Visibility
+          default: assigned
+        student_id:
+          type: string
+          title: Student Id
+        student_email:
+          type: string
+          title: Student Email
+        assigned_by:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Assigned By
+        assigned_by_email:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Assigned By Email
+        note:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Note
+        due_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Due At
+        assigned_at:
+          type: string
+          format: date-time
+          title: Assigned At
+        has_attempt:
+          type: boolean
+          title: Has Attempt
+        completed:
+          type: boolean
+          title: Completed
+        open_attempt_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Open Attempt Id
+        completed_attempt_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Completed Attempt Id
+      type: object
+      required:
+      - id
+      - exercise_id
+      - exercise_key
+      - equation_text
+      - student_id
+      - student_email
+      - assigned_at
+      - has_attempt
+      - completed
+      title: AssignmentResponse
     AttemptResponse:
       properties:
         id:
@@ -1478,6 +1827,107 @@ components:
       - outcome
       - feedback
       title: CheckResponse
+    CreateAssignedExerciseRequest:
+      properties:
+        exercise_key:
+          anyOf:
+          - type: string
+            maxLength: 100
+          - type: 'null'
+          title: Exercise Key
+        equation_text:
+          type: string
+          maxLength: 1024
+          minLength: 1
+          title: Equation Text
+        problem_kind:
+          type: string
+          enum:
+          - equation
+          - evaluate
+          - expand
+          - factor
+          - prime_factor
+          - derivative
+          - integral
+          - vector
+          - set
+          title: Problem Kind
+          default: equation
+        assume_pos:
+          type: boolean
+          title: Assume Pos
+          default: false
+        statement:
+          anyOf:
+          - type: string
+            maxLength: 2000
+          - type: 'null'
+          title: Statement
+        visibility:
+          type: string
+          enum:
+          - public
+          - assigned
+          title: Visibility
+          default: assigned
+        difficulty_rank:
+          anyOf:
+          - type: integer
+            maximum: 10.0
+            minimum: 1.0
+          - type: 'null'
+          title: Difficulty Rank
+        primary_skill_key:
+          anyOf:
+          - type: string
+            maxLength: 100
+          - type: 'null'
+          title: Primary Skill Key
+      additionalProperties: false
+      type: object
+      required:
+      - equation_text
+      title: CreateAssignedExerciseRequest
+    CreateAssignmentsRequest:
+      properties:
+        student_ids:
+          items:
+            type: string
+            maxLength: 19
+            pattern: ^[1-9][0-9]*$
+          type: array
+          maxItems: 100
+          minItems: 1
+          title: Student Ids
+        exercise_id:
+          anyOf:
+          - type: string
+            maxLength: 19
+            pattern: ^[1-9][0-9]*$
+          - type: 'null'
+          title: Exercise Id
+        exercise:
+          anyOf:
+          - $ref: '#/components/schemas/CreateAssignedExerciseRequest'
+          - type: 'null'
+        note:
+          anyOf:
+          - type: string
+            maxLength: 1000
+          - type: 'null'
+          title: Note
+        due_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Due At
+      additionalProperties: false
+      type: object
+      required:
+      - student_ids
+      title: CreateAssignmentsRequest
     CreateAttemptRequest:
       properties:
         exercise_id:
@@ -1560,9 +2010,10 @@ components:
     CreateExerciseRequest:
       properties:
         exercise_key:
-          type: string
-          maxLength: 100
-          minLength: 1
+          anyOf:
+          - type: string
+            maxLength: 100
+          - type: 'null'
           title: Exercise Key
         equation_text:
           type: string
@@ -1593,10 +2044,29 @@ components:
             maxLength: 2000
           - type: 'null'
           title: Statement
+        visibility:
+          type: string
+          enum:
+          - public
+          - assigned
+          title: Visibility
+          default: public
+        difficulty_rank:
+          anyOf:
+          - type: integer
+            maximum: 10.0
+            minimum: 1.0
+          - type: 'null'
+          title: Difficulty Rank
+        primary_skill_key:
+          anyOf:
+          - type: string
+            maxLength: 100
+          - type: 'null'
+          title: Primary Skill Key
       additionalProperties: false
       type: object
       required:
-      - exercise_key
       - equation_text
       title: CreateExerciseRequest
     CredentialsRequest:
@@ -1987,6 +2457,28 @@ components:
       - account_id
       - email
       title: SessionResponse
+    SkillResponse:
+      properties:
+        id:
+          type: string
+          title: Id
+        skill_key:
+          type: string
+          title: Skill Key
+        name_vi:
+          type: string
+          title: Name Vi
+        description_vi:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Description Vi
+      type: object
+      required:
+      - id
+      - skill_key
+      - name_vi
+      title: SkillResponse
     StepResponse:
       properties:
         id:
@@ -2110,6 +2602,23 @@ components:
       required:
       - detail
       title: TutoringValidationResponse
+    UpdateAssignmentRequest:
+      properties:
+        note:
+          anyOf:
+          - type: string
+            maxLength: 1000
+          - type: 'null'
+          title: Note
+        due_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Due At
+      additionalProperties: false
+      type: object
+      title: UpdateAssignmentRequest
     UpdateExerciseRequest:
       properties:
         equation_text:
@@ -2141,6 +2650,27 @@ components:
             maxLength: 2000
           - type: 'null'
           title: Statement
+        visibility:
+          anyOf:
+          - type: string
+            enum:
+            - public
+            - assigned
+          - type: 'null'
+          title: Visibility
+        difficulty_rank:
+          anyOf:
+          - type: integer
+            maximum: 10.0
+            minimum: 1.0
+          - type: 'null'
+          title: Difficulty Rank
+        primary_skill_key:
+          anyOf:
+          - type: string
+            maxLength: 100
+          - type: 'null'
+          title: Primary Skill Key
       additionalProperties: false
       type: object
       required:
@@ -2274,6 +2804,28 @@ components:
           - type: string
           - type: 'null'
           title: Author Id
+        visibility:
+          type: string
+          enum:
+          - public
+          - assigned
+          title: Visibility
+          default: public
+        difficulty_rank:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Difficulty Rank
+        primary_skill_key:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Primary Skill Key
+        primary_skill_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Primary Skill Name
         has_attempt:
           type: boolean
           title: Has Attempt
