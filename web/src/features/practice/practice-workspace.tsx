@@ -71,6 +71,7 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
   const [accessLost, setAccessLost] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
+  const [showExtraComposer, setShowExtraComposer] = useState(false);
   const [editingPosition, setEditingPosition] = useState<number | null>(null);
   const [editingDraft, setEditingDraft] = useState("");
   const [pendingPosition, setPendingPosition] = useState<number | null>(null);
@@ -119,7 +120,7 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
     if (!learningReady) return;
     const requestGeneration = ++generation.current;
     setLoading(true); setLoadIssue(null); setAccessLost(false); setSelectedId(null);
-    setDraft(""); setEditingPosition(null); setEditingDraft(""); setPendingPosition(null); setRemoving(false);
+    setDraft(""); setShowExtraComposer(false); setEditingPosition(null); setEditingDraft(""); setPendingPosition(null); setRemoving(false);
     setSubmitIssue(null); setConflictNeedsReload(false); setHistoryPosition(null);
     setQuestion(""); setReasoning(""); setParentExchangeId(null); setAsking(false);
     setLevel("hint"); setPresentation("standard"); setTutorLoading(true); setTutorIssue(null);
@@ -206,6 +207,7 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
       if (generation.current !== requestGeneration) return;
       if (position === undefined) setDraft("");
       else { setEditingPosition(null); setEditingDraft(""); }
+      if (committed.completed) setShowExtraComposer(false);
       setSelectedId(committed.steps.find(step => step.position === target)?.id ?? null);
       setAnnouncement(`Đã lưu bước ${target} trên máy chủ. Các kết quả liên quan đã được cập nhật.`);
       void reloadTutorHistory();
@@ -376,14 +378,17 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
               </div>}
             </article>;
           })}</div> : <p className="practice-empty-steps">Bắt đầu bằng một phép biến đổi bạn đã biết. Không cần vội.</p>}
-          {attempt.completed && !pending && !conflictNeedsReload && <section className="practice-complete" aria-labelledby="practice-complete-title"><Trophy size={28} /><div><h2 id="practice-complete-title">Bạn đã hoàn thành bài này!</h2><p>Máy chủ đã xác nhận một chuỗi bước hợp lệ đến dạng đáp án cuối.{tutorHistory ? tutorHistory.completed_without_tutoring ? " Bài làm hoàn thành chưa nhận trợ giúp gia sư." : tutorHistory.has_published_tutoring ? " Bài làm có nhận trợ giúp gia sư." : "" : ""}</p><Link href="/exercises" className="ui-button" data-size="md">Chọn bài luyện tập tiếp theo<ArrowRight size={14} /></Link></div></section>}
-          <div className="practice-composer">
+          {attempt.completed && !pending && !conflictNeedsReload && <section className="practice-complete" aria-labelledby="practice-complete-title"><Trophy size={28} /><div><h2 id="practice-complete-title">Bạn đã hoàn thành bài này!</h2><p>Máy chủ đã xác nhận chuỗi bước hợp lệ tương đương với dạng đáp án cuối.{tutorHistory ? tutorHistory.completed_without_tutoring ? " Bài làm hoàn thành chưa nhận trợ giúp gia sư." : tutorHistory.has_published_tutoring ? " Bài làm có nhận trợ giúp gia sư." : "" : ""}</p><div className="practice-complete-actions"><Link href="/exercises" className="ui-button" data-size="md">Chọn bài luyện tập tiếp theo<ArrowRight size={14} /></Link>{!showExtraComposer && <Button type="button" variant="outline" size="md" onClick={() => setShowExtraComposer(true)}>+ Thử thêm cách biến đổi khác</Button>}</div></div></section>}
+          <div className="practice-composer" hidden={attempt.completed && !showExtraComposer}>
             <label htmlFor="practice-next-step"><span>{steps.length + 1}</span>{attempt.completed ? "Thử tiếp một phép biến đổi khác nếu bạn muốn" : "Bước tiếp theo của bạn"}</label>
             <MathStepInput id="practice-next-step" value={draft} onChange={val => setDraft(boundedText(val, 1024))} onEnter={value => void commitStep(value)} readOnly={pending || loading || editingPosition !== null} ariaLabel="Bước tiếp theo của bạn" fallback={<textarea ref={draftInput} id="practice-next-step" className="practice-textarea" rows={2} placeholder="Nhập phép biến đổi toán học, ví dụ: x^2 = 2 hoặc x = sqrt(2) hoặc x = -sqrt(2)" value={draft} disabled={pending || loading || editingPosition !== null} onChange={event => setDraft(boundedText(event.target.value, 1024))} onKeyDown={event => handleStepKey(event, draft)} />} />
             <div className="practice-input-help"><span>Enter để gửi · Shift + Enter để xuống dòng{draft ? " · Bản nháp chưa gửi" : ""}</span><span>{textLength(draft)}/1024</span></div>
             <div className="practice-composer-bottom">
               <span className="text-xs text-neutral-70">Nhập công thức toán trực tiếp (hoặc gõ <code>sqrt(...)</code>, <code>abs(...)</code>, <code>and</code>, <code>or</code>)</span>
-              <Button size="md" disabled={inputBlocked || !draft.trim() || editingPosition !== null} onClick={() => void commitStep(draft)}>{pending ? <LoaderCircle size={14} className="practice-status-spin" /> : <CornerDownLeft size={14} />}Gửi bước</Button>
+              <div className="practice-edit-actions">
+                {attempt.completed && <Button type="button" variant="text" onClick={() => setShowExtraComposer(false)}>Thu gọn</Button>}
+                <Button size="md" disabled={inputBlocked || !draft.trim() || editingPosition !== null} onClick={() => void commitStep(draft)}>{pending ? <LoaderCircle size={14} className="practice-status-spin" /> : <CornerDownLeft size={14} />}Gửi bước</Button>
+              </div>
             </div>
             {submitIssue && <div className="practice-error" role="alert"><TriangleAlert size={15} /><div><p>{submitIssue.message}</p><p>Nội dung chưa được xác nhận vẫn được giữ trong bản nháp.{submitIssue.status === 409 ? " Tải lại bài làm trước khi gửi lại." : " Bạn có thể gửi lại bằng Enter hoặc nút gửi."}</p></div></div>}
             <details className="practice-input-instructions"><summary>Cách nhập phương trình được hỗ trợ</summary><p>Hỗ trợ biến <code>x</code>, <code>y</code>, lũy thừa nguyên <code>0–10</code>, <code>sqrt(...)</code>, <code>abs(...)</code>, quan hệ <code>= &lt; &gt; &lt;= &gt;=</code> và <code>and</code> / <code>or</code>.</p></details>

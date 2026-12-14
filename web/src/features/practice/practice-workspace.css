@@ -59,17 +59,20 @@
 .practice-composer > label { display: flex; align-items: center; gap: 8px; font-size: 14px; color: #27272a; margin-bottom: 10px; font-weight: 500; }
 .practice-composer > label > span { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; font-size: 12px; border: 1px dashed #878792; color: var(--primary); border-radius: 50%; }
 .practice-input-help { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; color: #63636c; font-size: 12px; }
-.practice-equation-editor { display: block; width: 100%; min-height: 64px; padding: 8px 12px; border: 1.5px solid #878792; border-radius: 8px; color: #0a0a0a; background: #fff; font-size: 22px; }
+.practice-equation-editor { display: block; width: 100%; min-height: 64px; padding: 8px 12px; border: 1.5px solid #878792; border-radius: 8px; color: #0a0a0a; background: #fff; font-size: 22px; transition: border-color 120ms, box-shadow 120ms; }
+.practice-equation-editor:hover { border-color: var(--primary); }
 .practice-equation-editor:focus-within { outline: 2px solid #18181b; outline-offset: 1px; border-color: #18181b; box-shadow: 0 0 0 3px var(--primary-focus); }
-.practice-equation-editor[disabled] { background: #f5f5f5; color: #63636c; }
+.practice-equation-editor[data-readonly="true"], .practice-equation-editor[disabled] { background: #f5f5f5; color: #63636c; }
+.practice-input-alert { margin: 8px 0 0; padding: 8px 12px; border: 1px solid #e2b6b6; border-radius: 7px; background: #ffe8e8; color: #a82525; font-size: 13px; font-weight: 500; }
 .practice-composer-bottom { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 16px; }
 .practice-composer .ui-button { min-height: 38px; }
 .practice-empty-steps { padding: 24px; margin: 0; font-size: 13px; color: #52525b; text-align: center; }
 .practice-note { display: flex; align-items: flex-start; gap: 8px; padding: 14px 16px; font-size: 12px; color: #52525b; line-height: 1.6; background: #f4f4f5; border-radius: 7px; }
 .practice-note svg { color: #52525b; margin-top: 2px; }
-.practice-complete { display: flex; gap: 14px; padding: 22px 24px; background: #e7faf5; border: 1px solid #8abdb1; border-radius: 10px; color: #164c3f; }
+.practice-complete { display: flex; gap: 14px; margin: 20px 24px; padding: 22px 24px; background: #e7faf5; border: 1px solid #8abdb1; border-radius: 10px; color: #164c3f; }
 .practice-complete h2 { margin: 0 0 6px; font-size: 17px; font-weight: 600; }
 .practice-complete p { margin: 0 0 14px; color: #1b5f4e; font-size: 13px; line-height: 1.6; }
+.practice-complete-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .practice-progress-track { height: 3px; margin-top: 16px; background: #e4e4e7; border-radius: 10px; overflow: hidden; }
 .practice-progress-track > span { display: block; height: 100%; background: var(--primary); transition: width 200ms; }
 .practice-error { display: flex; align-items: flex-start; gap: 8px; margin-top: 12px; padding: 12px; border: 1px solid #e2b6b6; border-radius: 7px; background: #ffe8e8; font-size: 12px; color: #a82525; }

@@ -175,9 +175,14 @@ export function MathStepInput({
       <div
         ref={hostRef}
         hidden={!ready}
-        className="rounded-lg border border-neutral-30 bg-white px-3 py-2 text-base focus-within:border-primary"
+        data-readonly={readOnly || undefined}
+        className="practice-equation-editor"
       />
-      {incomplete && <p role="alert">Hãy điền đầy đủ các ô trong biểu thức.</p>}
+      {incomplete && (
+        <p role="alert" className="practice-input-alert">
+          Hãy điền đầy đủ các ô trong biểu thức.
+        </p>
+      )}
     </>
   );
 }
