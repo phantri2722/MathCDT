@@ -43,7 +43,12 @@ interface StudentAccount {
   id: string;
   email: string;
   role: string;
-  verified_at: string | null;
+  verified?: boolean;
+  verified_at?: string | null;
+}
+
+function isStudentVerified(student: StudentAccount): boolean {
+  return Boolean(student.verified ?? student.verified_at);
 }
 
 interface AccountListResponse {
@@ -178,6 +183,7 @@ export function TeacherWorkspace() {
   }, [assignments, listQuery, listStatus]);
 
   function toggleStudent(student: StudentAccount) {
+    setAssignError(null);
     setSelectedStudents((prev) =>
       prev.some((item) => item.id === student.id)
         ? prev.filter((item) => item.id !== student.id)
@@ -186,16 +192,20 @@ export function TeacherWorkspace() {
   }
 
   async function handleAssignSubmit() {
-    if (submitting || selectedStudents.length === 0) return;
+    if (submitting) return;
     setAssignError(null);
     setAssignSuccess(null);
 
+    if (selectedStudents.length === 0) {
+      setAssignError("Vui lòng chọn ít nhất một học sinh ở cột bên trái trước khi giao bài.");
+      return;
+    }
     if (sourceMode === "existing" && !selectedExerciseId) {
-      setAssignError("Hãy chọn một bài tập từ ngân hàng.");
+      setAssignError("Vui lòng chọn một bài tập từ ngân hàng.");
       return;
     }
     if (sourceMode === "new" && !authorForm.equationText.trim()) {
-      setAssignError("Hãy nhập biểu thức hoặc phương trình gốc.");
+      setAssignError("Vui lòng nhập biểu thức hoặc phương trình gốc.");
       return;
     }
 
@@ -398,7 +408,7 @@ export function TeacherWorkspace() {
               <Search size={15} className="pointer-events-none absolute top-2.5 left-3 text-neutral-60" aria-hidden="true" />
               <input
                 type="search"
-                className="w-full rounded-lg border border-neutral-30 bg-white py-2 pr-3 pl-9 text-sm text-neutral-90"
+                className="w-full rounded-[10px] border border-neutral-50 bg-white py-2 pr-3 pl-9 text-sm text-neutral-90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-focus"
                 placeholder="Tìm theo email học sinh..."
                 value={studentQuery}
                 onChange={(event) => setStudentQuery(event.target.value)}
@@ -431,7 +441,7 @@ export function TeacherWorkspace() {
               ) : (
                 students.map((student) => {
                   const checked = selectedStudents.some((s) => s.id === student.id);
-                  const verified = Boolean(student.verified_at);
+                  const verified = isStudentVerified(student);
                   return (
                     <label
                       key={student.id}
@@ -445,7 +455,7 @@ export function TeacherWorkspace() {
                       />
                       <div className="min-w-0 flex-1">
                         <div className="truncate font-medium text-neutral-90">{student.email}</div>
-                        <div className="text-[11px] text-neutral-60">
+                        <div className="text-xs text-neutral-60">
                           {verified ? "Đã xác thực" : "Chưa xác thực email"}
                         </div>
                       </div>
@@ -462,18 +472,18 @@ export function TeacherWorkspace() {
                 <BookOpen size={18} className="text-primary" aria-hidden="true" />
                 2. Nội dung bài tập &amp; lời nhắn
               </h2>
-              <div className="inline-flex rounded-lg border border-neutral-30 bg-neutral-10 p-0.5 text-xs">
+              <div className="inline-flex rounded-lg border border-neutral-50 bg-neutral-20 p-0.5 text-xs">
                 <button
                   type="button"
-                  className={`rounded-md px-3 py-1.5 ${sourceMode === "new" ? "bg-white font-medium text-neutral-90 shadow-xs" : "text-neutral-70"}`}
-                  onClick={() => setSourceMode("new")}
+                  className={`min-h-[32px] rounded-md px-3 py-1.5 ${sourceMode === "new" ? "bg-white font-medium text-neutral-90 shadow-xs" : "text-neutral-70"}`}
+                  onClick={() => { setSourceMode("new"); setAssignError(null); }}
                 >
                   Tạo bài mới thủ công
                 </button>
                 <button
                   type="button"
-                  className={`rounded-md px-3 py-1.5 ${sourceMode === "existing" ? "bg-white font-medium text-neutral-90 shadow-xs" : "text-neutral-70"}`}
-                  onClick={() => setSourceMode("existing")}
+                  className={`min-h-[32px] rounded-md px-3 py-1.5 ${sourceMode === "existing" ? "bg-white font-medium text-neutral-90 shadow-xs" : "text-neutral-70"}`}
+                  onClick={() => { setSourceMode("existing"); setAssignError(null); }}
                 >
                   Chọn từ ngân hàng
                 </button>
@@ -484,7 +494,7 @@ export function TeacherWorkspace() {
               {sourceMode === "new" ? (
                 <ExerciseAuthorForm
                   value={authorForm}
-                  onChange={setAuthorForm}
+                  onChange={(next) => { setAuthorForm(next); setAssignError(null); }}
                   skills={skills}
                   onPreview={previewExercise}
                   showVisibilityToggle
@@ -494,7 +504,7 @@ export function TeacherWorkspace() {
                 <div className="flex flex-col gap-3">
                   <input
                     type="search"
-                    className="rounded-lg border border-neutral-30 bg-white px-3 py-2 text-sm text-neutral-90"
+                    className="rounded-[10px] border border-neutral-50 bg-white px-3 py-2 text-sm text-neutral-90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-focus"
                     placeholder="Tìm bài theo mã, đề bài hoặc phương trình..."
                     value={bankQuery}
                     onChange={(event) => setBankQuery(event.target.value)}
@@ -505,15 +515,15 @@ export function TeacherWorkspace() {
                         key={item.id}
                         className={`flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 text-sm ${
                           selectedExerciseId === item.id
-                            ? "border-primary-border bg-primary-bg"
-                            : "border-neutral-20 bg-white"
+                            ? "border-primary bg-primary-bg"
+                            : "border-neutral-40 bg-white hover:border-primary"
                         }`}
                       >
                         <input
                           type="radio"
                           name="bank-exercise"
                           checked={selectedExerciseId === item.id}
-                          onChange={() => setSelectedExerciseId(item.id)}
+                          onChange={() => { setSelectedExerciseId(item.id); setAssignError(null); }}
                         />
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
@@ -533,12 +543,12 @@ export function TeacherWorkspace() {
               )}
             </div>
 
-            <div className="mt-4 grid gap-3 border-t border-neutral-20 pt-4 sm:grid-cols-2">
+            <div className="mt-4 grid gap-3 border-t border-neutral-40 pt-4 sm:grid-cols-2">
               <label className="flex flex-col gap-1 text-sm">
                 <span className="font-medium text-neutral-80">Lời nhắn cho học sinh <small className="font-normal text-neutral-60">(tùy chọn)</small></span>
                 <textarea
                   rows={2}
-                  className="rounded-lg border border-neutral-30 bg-white px-3 py-2 text-neutral-90"
+                  className="rounded-[10px] border border-neutral-50 bg-white px-3 py-2 text-neutral-90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-focus"
                   placeholder="vd: Làm bài này để ôn lại quy tắc chuyển vế nhé."
                   value={note}
                   onChange={(event) => setNote(event.target.value)}
@@ -549,7 +559,7 @@ export function TeacherWorkspace() {
                 <span className="font-medium text-neutral-80">Hạn hoàn thành <small className="font-normal text-neutral-60">(tùy chọn)</small></span>
                 <input
                   type="datetime-local"
-                  className="rounded-lg border border-neutral-30 bg-white px-3 py-2 text-neutral-90"
+                  className="rounded-[10px] border border-neutral-50 bg-white px-3 py-2 text-neutral-90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-focus"
                   value={dueAtLocal}
                   onChange={(event) => setDueAtLocal(event.target.value)}
                 />
@@ -562,11 +572,11 @@ export function TeacherWorkspace() {
             <div className="mt-4 flex justify-end">
               <Button
                 size="md"
-                disabled={submitting || selectedStudents.length === 0}
+                disabled={submitting}
                 onClick={() => void handleAssignSubmit()}
               >
                 <Send size={15} aria-hidden="true" />
-                {submitting ? "Đang giao bài…" : `Giao bài cho ${selectedStudents.length} học sinh`}
+                {submitting ? "Đang giao bài…" : selectedStudents.length === 0 ? "Chọn học sinh để giao bài" : `Giao bài cho ${selectedStudents.length} học sinh`}
               </Button>
             </div>
           </section>
@@ -582,13 +592,13 @@ export function TeacherWorkspace() {
             <div className="flex flex-wrap items-center gap-2">
               <input
                 type="search"
-                className="rounded-lg border border-neutral-30 bg-white px-3 py-1.5 text-sm text-neutral-90"
+                className="rounded-[10px] border border-neutral-50 bg-white px-3 py-1.5 text-sm text-neutral-90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-focus"
                 placeholder="Lọc theo email hoặc mã bài..."
                 value={listQuery}
                 onChange={(event) => setListQuery(event.target.value)}
               />
               <select
-                className="rounded-lg border border-neutral-30 bg-white px-3 py-1.5 text-sm text-neutral-90"
+                className="rounded-[10px] border border-neutral-50 bg-white px-3 py-1.5 text-sm text-neutral-90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-focus"
                 value={listStatus}
                 onChange={(event) => setListStatus(event.target.value as "all" | Assignment["status"])}
               >
@@ -667,7 +677,7 @@ export function TeacherWorkspace() {
             </h2>
             <input
               type="search"
-              className="mt-3 w-full rounded-lg border border-neutral-30 bg-white px-3 py-2 text-sm text-neutral-90"
+              className="mt-3 w-full rounded-[10px] border border-neutral-50 bg-white px-3 py-2 text-sm text-neutral-90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-focus"
               placeholder="Tìm email học sinh..."
               value={studentQuery}
               onChange={(event) => setStudentQuery(event.target.value)}
@@ -682,8 +692,8 @@ export function TeacherWorkspace() {
                 >
                   <div className="min-w-0 flex-1">
                     <div className="truncate font-medium text-neutral-90">{student.email}</div>
-                    <div className="text-[11px] text-neutral-60">
-                      {student.verified_at ? "Đã xác thực" : "Chưa xác thực"}
+                    <div className="text-xs text-neutral-60">
+                      {isStudentVerified(student) ? "Đã xác thực" : "Chưa xác thực"}
                     </div>
                   </div>
                 </button>
@@ -747,7 +757,7 @@ export function TeacherWorkspace() {
                 {loadingDetail && <p className="text-sm text-neutral-60">Đang tải chi tiết các bước…</p>}
 
                 {inspectedAttempt && !loadingDetail && (
-                  <div className="rounded-xl border border-neutral-30 bg-neutral-10 p-4">
+                  <div className="rounded-xl border border-neutral-40 bg-neutral-20/50 p-4">
                     <div className="flex items-center justify-between gap-2">
                       <h3 className="text-sm font-semibold text-neutral-90">
                         Chi tiết bài làm #{inspectedAttempt.id}
@@ -774,7 +784,7 @@ export function TeacherWorkspace() {
                         {inspectedAttempt.steps.map((step) => {
                           const info = stepStatusInfo[step.status] ?? stepStatusInfo.outdated;
                           return (
-                            <li key={step.id} className="rounded-lg border border-neutral-20 bg-white px-3 py-2 text-sm">
+                            <li key={step.id} className="rounded-lg border border-neutral-40 bg-white px-3 py-2 text-sm">
                               <div className="flex flex-wrap items-center justify-between gap-2">
                                 <div className="flex items-center gap-2">
                                   <span className="text-xs font-medium text-neutral-60">Bước {step.position}:</span>
@@ -811,7 +821,7 @@ export function TeacherWorkspace() {
             <span>Lời nhắn cho học sinh</span>
             <textarea
               rows={2}
-              className="rounded-lg border border-neutral-30 px-3 py-2"
+              className="rounded-[10px] border border-neutral-50 bg-white px-3 py-2 text-neutral-90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-focus"
               value={editNote}
               onChange={(event) => setEditNote(event.target.value)}
             />
@@ -820,7 +830,7 @@ export function TeacherWorkspace() {
             <span>Hạn hoàn thành</span>
             <input
               type="datetime-local"
-              className="rounded-lg border border-neutral-30 px-3 py-2"
+              className="rounded-[10px] border border-neutral-50 bg-white px-3 py-2 text-neutral-90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-focus"
               value={editDueLocal}
               onChange={(event) => setEditDueLocal(event.target.value)}
             />

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { AlertTriangle, CheckCircle2, Eye, Keyboard, Sigma } from "lucide-react";
+import { translateApiMessage } from "@/shared/api/client";
 import { PROBLEM_KIND_LABELS, type ExerciseVisibility, type ProblemKind, type SkillSummary, type StackPreview } from "@/shared/learning";
 import { MathStepInput, MaximaMath } from "@/shared/math/math-step-input";
 import { Button } from "@/shared/ui/primitives";
@@ -109,6 +110,8 @@ export function ExerciseAuthorForm({
   }
 
   const previewInfo = preview ? previewStatusLabel(preview) : null;
+  const previewMessage = preview?.message ? translateApiMessage(preview.message) : null;
+  const isDuplicatePreviewMsg = previewMessage && previewInfo && previewMessage === previewInfo.label;
 
   return (
     <div className="flex flex-col gap-3 text-sm">
@@ -117,7 +120,7 @@ export function ExerciseAuthorForm({
           <span className="font-medium text-neutral-80">Dạng toán</span>
           <select
             id={`${idPrefix}-kind`}
-            className="rounded-lg border border-neutral-30 bg-white px-3 py-2 text-neutral-90"
+            className="rounded-[10px] border border-neutral-50 bg-white px-3 py-2 text-neutral-90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-focus"
             value={value.problemKind}
             onChange={(event) => {
               const nextKind = event.target.value as ProblemKind;
@@ -142,7 +145,7 @@ export function ExerciseAuthorForm({
           </span>
           <input
             id={`${idPrefix}-key`}
-            className="rounded-lg border border-neutral-30 bg-white px-3 py-2 text-neutral-90 disabled:bg-neutral-10"
+            className="rounded-[10px] border border-neutral-50 bg-white px-3 py-2 text-neutral-90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-focus disabled:bg-neutral-20"
             placeholder={editing ? "" : "Để trống để hệ thống tự tạo"}
             value={value.exerciseKey}
             disabled={editing}
@@ -168,7 +171,7 @@ export function ExerciseAuthorForm({
         </span>
         <textarea
           id={`${idPrefix}-statement`}
-          className="rounded-lg border border-neutral-30 bg-white px-3 py-2 text-neutral-90"
+          className="rounded-[10px] border border-neutral-50 bg-white px-3 py-2 text-neutral-90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-focus"
           rows={2}
           placeholder="vd: Cho hình tròn bán kính r = 5. Tính diện tích S của hình tròn."
           value={value.statement}
@@ -179,10 +182,10 @@ export function ExerciseAuthorForm({
       <div className="flex flex-col gap-1.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="font-medium text-neutral-80">Biểu thức / phương trình gốc</span>
-          <div className="inline-flex rounded-lg border border-neutral-30 bg-neutral-10 p-0.5 text-xs" role="group" aria-label="Chế độ nhập công thức">
+          <div className="inline-flex rounded-lg border border-neutral-50 bg-neutral-20 p-0.5 text-xs" role="group" aria-label="Chế độ nhập công thức">
             <button
               type="button"
-              className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 ${inputMode === "maxima" ? "bg-white font-medium text-neutral-90 shadow-xs" : "text-neutral-70"}`}
+              className={`inline-flex min-h-[30px] items-center gap-1 rounded-md px-2.5 py-1 ${inputMode === "maxima" ? "bg-white font-medium text-neutral-90 shadow-xs" : "text-neutral-70"}`}
               onClick={() => setInputMode("maxima")}
             >
               <Keyboard size={13} aria-hidden="true" />
@@ -190,7 +193,7 @@ export function ExerciseAuthorForm({
             </button>
             <button
               type="button"
-              className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 ${inputMode === "mathlive" ? "bg-white font-medium text-neutral-90 shadow-xs" : "text-neutral-70"}`}
+              className={`inline-flex min-h-[30px] items-center gap-1 rounded-md px-2.5 py-1 ${inputMode === "mathlive" ? "bg-white font-medium text-neutral-90 shadow-xs" : "text-neutral-70"}`}
               onClick={() => setInputMode("mathlive")}
             >
               <Sigma size={13} aria-hidden="true" />
@@ -206,19 +209,19 @@ export function ExerciseAuthorForm({
             onChange={(nextEq) => patch({ equationText: nextEq }, true)}
             onEnter={() => void runPreview()}
             ariaLabel="Biểu thức hoặc phương trình gốc"
-            fallback={
-              <input
-                className="w-full rounded-lg border border-neutral-30 px-3 py-2 font-mono"
-                placeholder={PROBLEM_KIND_PLACEHOLDERS[value.problemKind]}
-                value={value.equationText}
-                onChange={(event) => patch({ equationText: event.target.value }, true)}
-              />
-            }
-          />
-        ) : (
-          <input
-            id={`${idPrefix}-equation`}
-            className="rounded-lg border border-neutral-30 bg-white px-3 py-2 font-mono text-neutral-90"
+              fallback={
+                <input
+                  className="w-full rounded-[10px] border border-neutral-50 bg-white px-3 py-2 font-mono text-neutral-90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-focus"
+                  placeholder={PROBLEM_KIND_PLACEHOLDERS[value.problemKind]}
+                  value={value.equationText}
+                  onChange={(event) => patch({ equationText: event.target.value }, true)}
+                />
+              }
+            />
+          ) : (
+            <input
+              id={`${idPrefix}-equation`}
+              className="rounded-[10px] border border-neutral-50 bg-white px-3 py-2 font-mono text-neutral-90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-focus"
             placeholder={PROBLEM_KIND_PLACEHOLDERS[value.problemKind]}
             value={value.equationText}
             onChange={(event) => patch({ equationText: event.target.value }, true)}
@@ -264,7 +267,7 @@ export function ExerciseAuthorForm({
             )}
             <div>
               <p className="font-medium">{previewInfo.label}</p>
-              {preview.message && <p className="mt-0.5 opacity-85">{preview.message}</p>}
+              {previewMessage && !isDuplicatePreviewMsg && <p className="mt-0.5 opacity-85">{previewMessage}</p>}
               {preview.solution && (
                 <p className="mt-1">
                   Kết quả Maxima: <MaximaMath value={preview.solution} />
@@ -286,7 +289,7 @@ export function ExerciseAuthorForm({
           </span>
           <select
             id={`${idPrefix}-skill`}
-            className="rounded-lg border border-neutral-30 bg-white px-3 py-2 text-neutral-90"
+            className="rounded-[10px] border border-neutral-50 bg-white px-3 py-2 text-neutral-90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-focus"
             value={value.primarySkillKey}
             onChange={(event) => patch({ primarySkillKey: event.target.value })}
           >
@@ -305,7 +308,7 @@ export function ExerciseAuthorForm({
           </span>
           <select
             id={`${idPrefix}-difficulty`}
-            className="rounded-lg border border-neutral-30 bg-white px-3 py-2 text-neutral-90"
+            className="rounded-[10px] border border-neutral-50 bg-white px-3 py-2 text-neutral-90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-focus"
             value={value.difficultyRank}
             onChange={(event) => patch({ difficultyRank: event.target.value })}
           >
@@ -320,7 +323,7 @@ export function ExerciseAuthorForm({
       </div>
 
       {showVisibilityToggle && (
-        <label className="flex items-center gap-2 rounded-lg border border-neutral-20 bg-neutral-10 px-3 py-2 text-xs text-neutral-80">
+        <label className="flex items-center gap-2 rounded-lg border border-neutral-40 bg-neutral-20/60 px-3 py-2 text-xs text-neutral-80">
           <input
             type="checkbox"
             checked={value.visibility === "public"}

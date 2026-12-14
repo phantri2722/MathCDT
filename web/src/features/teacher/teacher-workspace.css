@@ -16,20 +16,20 @@
   margin: 0;
   font-size: 1.75rem;
   font-weight: 600;
-  color: var(--neutral-90);
+  color: var(--color-neutral-90);
 }
 
 .teacher-header p {
   margin: 0.35rem 0 0;
   font-size: 0.92rem;
-  color: var(--neutral-70);
+  color: var(--color-neutral-70);
 }
 
 .teacher-tabs {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
-  border-bottom: 1px solid var(--neutral-30);
+  border-bottom: 1px solid var(--color-neutral-40);
   padding-bottom: 0.75rem;
 }
 
@@ -37,11 +37,12 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
+  min-height: 38px;
   padding: 0.55rem 1rem;
   border-radius: 0.75rem;
   border: 1px solid transparent;
   background: transparent;
-  color: var(--neutral-70);
+  color: var(--color-neutral-70);
   font-size: 0.9rem;
   font-weight: 500;
   cursor: pointer;
@@ -49,8 +50,8 @@
 }
 
 .teacher-tab:hover {
-  background: var(--neutral-10);
-  color: var(--neutral-90);
+  background: var(--color-neutral-20);
+  color: var(--color-neutral-100);
 }
 
 .teacher-tab.is-active {
@@ -92,12 +93,17 @@
   display: flex;
   align-items: center;
   gap: 0.65rem;
+  min-height: 44px;
   padding: 0.55rem 0.7rem;
   border-radius: 0.65rem;
-  border: 1px solid var(--neutral-20);
+  border: 1px solid var(--color-neutral-40);
   background: #fff;
   cursor: pointer;
   font-size: 0.86rem;
+}
+
+.teacher-student-option:hover {
+  border-color: var(--primary);
 }
 
 .teacher-student-option.is-selected {
