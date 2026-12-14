@@ -29,7 +29,7 @@ From the repository root, run this each time you start the app.
 docker compose --profile stack up -d --wait postgres-dev stack
 ```
 
-Apply the SQL below on first setup. For an existing database, set `$migrationFiles` to only the pending files, in order. For example, if migrations through `007` are already applied, select `008_*.sql` and `009_*.sql`.
+Apply the SQL below on first setup. For an existing database, set `$migrationFiles` to only the pending files, in order. For example, if migrations through `009` are already applied, select `010_*.sql`.
 
 ```powershell
 $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
@@ -40,12 +40,16 @@ foreach ($file in $migrationFiles) {
     if ($LASTEXITCODE -ne 0) { throw "Migration failed: $($file.Name)" }
 }
 
-foreach ($file in @('dev_exercises.sql', 'dev_adaptation_metadata.sql')) {
-    Get-Content -LiteralPath "server/seeds/$file" -Raw -Encoding utf8 |
-        docker compose exec -T postgres-dev psql -X -U mathcdt -d mathcdt_dev -v ON_ERROR_STOP=1
-    if ($LASTEXITCODE -ne 0) { throw "Seed failed: $file" }
-}
+Get-Content -LiteralPath server/seeds/dev_exercises.sql -Raw -Encoding utf8 |
+    docker compose exec -T postgres-dev psql -X -U mathcdt -d mathcdt_dev -v ON_ERROR_STOP=1
+if ($LASTEXITCODE -ne 0) { throw "Exercise seed failed" }
+uv run --locked python -m server.seed_adaptation_catalog --apply
+if ($LASTEXITCODE -ne 0) { throw "Review the catalog import mismatch before continuing" }
 ```
+
+On an existing database you can preview the import by omitting `--apply`.
+Run `uv run --locked python -m evaluation.adaptation.audit_catalog` to find
+missing, untagged, or changed exercises.
 
 ### Start the API and web app
 

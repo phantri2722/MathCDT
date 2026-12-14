@@ -6,6 +6,8 @@ import json
 from pathlib import Path
 from time import perf_counter
 
+from evaluation.adaptation.expanded_replay import run_skill_replays
+
 from server.src.modules.adaptation.model import (
     AttemptEvidence, CheckedRevision, ErrorMatch, EvidenceSnapshot, ExerciseMetadata,
     PublishedHelp, RecommendationInputs, Skill,
@@ -84,9 +86,13 @@ def main():
         for _ in range(20):
             policy.recommend(1)
         timings[size] = round((perf_counter() - started) * 50, 3)
+    expanded_counts, expanded_failures = run_skill_replays()
+    failures.extend(expanded_failures)
     print(json.dumps({
         "traces": len(traces), "decisions": len(traces) * len(MODES),
         "reason_counts": rule_counts, "mean_policy_ms_by_attempt_count": timings,
+        "expanded_skill_decisions": sum(sum(values.values()) for values in expanded_counts.values()),
+        "expanded_skill_reason_counts": expanded_counts,
         "failures": failures,
     }, indent=2))
     return bool(failures)

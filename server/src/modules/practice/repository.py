@@ -28,6 +28,7 @@ class PracticeTransaction:
 
     def __init__(self, cursor):
         self.cursor = cursor
+        self._error_patterns = {}
 
     def find_attempt_by_key(
         self, owner_id: int, client_attempt_key: UUID
@@ -152,29 +153,37 @@ class PracticeTransaction:
         )
         return self.cursor.fetchone()["id"]
 
-    def add_error_observation(
-        self, check_id: int, exercise_id: int, skill_key: str, pattern_key: str,
-        revision_number: int,
-    ) -> None:
+    def active_error_patterns(self, exercise_id: int) -> dict[tuple[str, str, int], int]:
+        if exercise_id in self._error_patterns:
+            return self._error_patterns[exercise_id]
         self.cursor.execute(
             """
-            insert into error_observations (check_id, error_pattern_id)
-            select %s, p.id
+            select s.skill_key, p.pattern_key, p.revision_number, p.id
             from exercise_skills tag
             join skills s on s.id = tag.skill_id
             join error_patterns p on p.skill_id = s.id
-            where tag.exercise_id = %s and s.skill_key = %s
-              and p.pattern_key = %s and p.revision_number = %s
-              and s.retired_at is null and p.retired_at is null
+            where tag.exercise_id = %s and s.retired_at is null and p.retired_at is null
               and not exists (
                   select 1 from error_patterns newer
                   where newer.pattern_key = p.pattern_key
                     and newer.revision_number > p.revision_number
                     and newer.retired_at is null
               )
-            on conflict (check_id) do nothing
             """,
-            (check_id, exercise_id, skill_key, pattern_key, revision_number),
+            (exercise_id,),
+        )
+        patterns = {
+            (row["skill_key"], row["pattern_key"], row["revision_number"]): row["id"]
+            for row in self.cursor.fetchall()
+        }
+        self._error_patterns[exercise_id] = patterns
+        return patterns
+
+    def add_error_observation(self, check_id: int, pattern_id: int) -> None:
+        self.cursor.execute(
+            "insert into error_observations (check_id, error_pattern_id) values (%s, %s) "
+            "on conflict (check_id) do nothing",
+            (check_id, pattern_id),
         )
 
     def update_attempt(self, attempt_id: int, completed: bool) -> tuple[int, bool]:
@@ -328,22 +337,17 @@ class PracticeTransaction:
         self.cursor.execute(
             """
             with changed as (
-                update exercises set equation_text = %s, difficulty_rank = null
-                where id = %s and equation_text is distinct from %s
+                update exercises set equation_text = %s, problem_kind = %s,
+                    assume_pos = %s, statement = %s, difficulty_rank = null
+                where id = %s and (equation_text, problem_kind, assume_pos, statement)
+                    is distinct from (%s, %s, %s, %s)
                 returning id
             )
             delete from exercise_skills tags using changed
             where tags.exercise_id = changed.id
             """,
-            (equation_text, exercise_id, equation_text),
-        )
-        self.cursor.execute(
-            """
-            update exercises
-            set problem_kind = %s, assume_pos = %s, statement = %s
-            where id = %s
-            """,
-            (problem_kind, assume_pos, statement, exercise_id),
+            (equation_text, problem_kind, assume_pos, statement, exercise_id,
+             equation_text, problem_kind, assume_pos, statement),
         )
 
     def retire_exercise(self, exercise_id: int) -> None:

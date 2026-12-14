@@ -10,9 +10,11 @@ from fastapi.testclient import TestClient
 import psycopg
 from psycopg import sql
 from psycopg.conninfo import make_conninfo
+from psycopg.rows import dict_row
 import pytest
 
 from server.src.app import create_app
+from server.seed_adaptation_catalog import load_catalog, read_catalog
 from server.src.modules.accounts import VerifiedAccount
 from server.src.modules.accounts.service import hash_password
 from server.src.modules.adaptation import repository
@@ -26,6 +28,7 @@ from server.src.modules.tutoring.repository import TutoringRepository
 from server.src.modules.tutoring.service import TutoringService
 from server.src.modules.tutoring.tests.fakes import FakeTutor, candidate_response
 from tests.integration.tutoring_support import _test_database_url
+from evaluation.adaptation.audit_catalog import audit
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -62,6 +65,100 @@ def create_owner(db):
         "insert into accounts (email, password_hash) values (%s, 'test') returning id",
         (f"{uuid4()}@example.test",),
     ).fetchone()[0]
+
+
+def import_catalog(url, skills=None):
+    with psycopg.connect(url, row_factory=dict_row) as db:
+        return load_catalog(db, read_catalog(), apply=True, skills=skills)
+
+
+def test_curriculum_audit_covers_entire_seed_and_import_is_atomic(adaptation_db):
+    db, url = adaptation_db
+    catalog = read_catalog()
+    import_catalog(url)
+    import_catalog(url)
+    with psycopg.connect(url, row_factory=dict_row) as connection:
+        report = audit(connection, catalog)
+        assert report["reviewed_exercises"] == len(catalog["exercises"])
+        assert not report["missing_primary_or_rank"]
+        assert not report["unmapped_bank_keys"]
+        assert not report["missing_bank_keys"]
+        assert not report["drifted_reviewed_content"]
+        assert {skill["skill_key"] for skill in report["skills"]} == set(catalog["skills"])
+        assert all(skill["comparable_bank_ready"] and skill["active_reviewed_patterns"] for skill in report["skills"])
+    catalog["exercises"]["linear-two-step"]["equation_text"] = "x=0"
+    catalog["exercises"]["poly-factor-diff-squares"]["difficulty_rank"] = 3
+    with pytest.raises(ValueError, match="linear-two-step"):
+        with psycopg.connect(url, row_factory=dict_row) as connection:
+            load_catalog(connection, catalog, apply=True)
+    assert db.execute("select difficulty_rank from exercises where exercise_key='poly-factor-diff-squares'").fetchone() == (2,)
+
+
+@pytest.mark.parametrize(("key", "answer", "kind"), [
+    ("poly-factor-diff-squares", "(x-2)*(x+2)", "factor"),
+    ("poly-expand-square", "x^2+2*x+1", "expand"),
+])
+def test_tagged_new_skill_isolated_recommendations(adaptation_db, monkeypatch, key, answer, kind):
+    db, url = adaptation_db
+    skills = {"polynomial-factorization", "polynomial-expansion"}
+    expected = sum(row["primary_skill_key"] in skills for row in read_catalog()["exercises"].values())
+    assert import_catalog(url, skills)["exercises"] == expected
+    import_catalog(url, skills)
+    exercise = db.execute("select id from exercises where exercise_key=%s", (key,)).fetchone()[0]
+    owner, other = create_owner(db), create_owner(db)
+    practice = PracticeService(PracticeRepository(url))
+    recommender = RecommendationService(practice, repository.AdaptationRepository(url), mode="profile")
+
+    def checker(_problem, _prior, _answer, **options):
+        assert options["kind"] == kind
+        return StackCheck("valid", True)
+
+    monkeypatch.setattr("server.src.modules.practice.service.check_stack_step", checker)
+    for _ in range(3):
+        state = practice.create_attempt(owner, exercise, uuid4())
+        assert practice.submit_step(owner, state.id, 1, answer, uuid4(), 0).completed
+    chosen = recommender.recommend(owner)
+    assert chosen.reason_code == "skill_practice"
+    assert chosen.exercise.problem_kind == kind
+    assert "kỹ năng" in chosen.explanation
+    assert recommender.recommend(other).reason_code == "not_attempted"
+    tutor = TutoringService(TutoringRepository(url), FakeTutor([candidate_response()]))
+    request = TutoringRequest(state.current_path.steps[0].id if state.current_path.steps else None,
+                              "Cho mình một gợi ý?", "hint", 1, uuid4())
+    assert tutor.ask(owner, state.id, request, reauthorize=lambda: True).has_published_tutoring
+    assert recommender.recommend(owner).reason_code == "follow_up_after_help"
+
+
+def test_nonlinear_checked_error_recommendation_and_strategy_context(adaptation_db, monkeypatch):
+    db, url = adaptation_db
+    import_catalog(url, ["polynomial-expansion"])
+    exercise = db.execute("select id from exercises where exercise_key='poly-expand-square'").fetchone()[0]
+    owner = create_owner(db)
+    practice = PracticeService(PracticeRepository(url))
+    evidence = repository.AdaptationRepository(url)
+    recommendation = RecommendationService(practice, evidence, mode="targeted")
+    monkeypatch.setattr(
+        "server.src.modules.practice.service.check_stack_step",
+        lambda root, prior, answer, **options: StackCheck(
+            "invalid" if answer == "x^2+1" else "valid", answer != "x^2+1",
+        ),
+    )
+    prior = practice.create_attempt(owner, exercise, uuid4())
+    practice.submit_step(owner, prior.id, 1, "x^2+2*x+1", uuid4(), 0)
+    active = practice.create_attempt(owner, exercise, uuid4())
+    invalid = practice.submit_step(owner, active.id, 1, "x^2+1", uuid4(), 0)
+    assert recommendation.recommend(owner).reason_code == "recognized_error"
+    fake = FakeTutor([candidate_response()])
+    tutor = TutoringService(TutoringRepository(url), fake, adaptation_enabled=True)
+    tutor.ask(
+        owner, active.id, TutoringRequest(invalid.current_path.steps[0].id, "Có gì sai?", "hint", 1, uuid4()),
+        reauthorize=lambda: True,
+    )
+    projected = fake.contexts[0].provider_context["evidence"]["reviewed_adaptation"]
+    assert "hạng tử chéo" in projected["current_diagnosis"]
+    assert "bình phương tổng" in projected["prior_strategy"]
+    practice.submit_step(owner, active.id, 1, "x^2+2*x+1", uuid4(), 1)
+    assert recommendation.recommend(owner).reason_code == "follow_up_after_help"
 
 
 def test_metadata_seed_is_repeatable_and_preserves_untagged_exercises(adaptation_db):

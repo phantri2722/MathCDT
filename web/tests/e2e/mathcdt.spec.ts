@@ -99,7 +99,7 @@ test("workspace saves MathLive input through the API and restores the committed 
   await expect(page.getByRole("heading", { name: "Bạn đã hoàn thành bài này!" })).toBeVisible();
   await expect(page.locator(".practice-step .practice-equation math semantics > :first-child")).toHaveText(["2x+6=10", "2x=4", "x=2"]);
   const submitted = stepPosts(api);
-  expect(submitted.map(request => body(request).equation_text)).toEqual(["2x=4", "x=2"]);
+  expect(submitted.map(request => body(request).equation_text)).toEqual(["2*x=4", "x=2"]);
   expect(submitted[0].headers["x-csrf-token"]).toBeTruthy();
   expect(body(submitted[0]).client_submission_key).not.toBe(body(submitted[1]).client_submission_key);
   expect(await page.locator(".practice-step").evaluateAll(rows => rows.map(row => row.getAttribute("data-step-id")))).toEqual(api.state.attempts["11"].current_path.step_ids);
@@ -229,7 +229,7 @@ test("workspace revision keeps prior feedback and updates exact current path che
   await historyButton.click();
   const dialog = page.getByRole("dialog", { name: "Lịch sử bước 1", exact: true });
   await expect(dialog.locator(".practice-history-revision")).toHaveCount(2);
-  await expect(dialog).toContainText("2X+3=10");
+  await expect(dialog).toContainText("2*X+3=10");
   await expect(dialog).toContainText("2X+6=10");
   expect(await dialog.locator(".practice-history-check").count()).toBeGreaterThanOrEqual(2);
   await page.keyboard.press("Escape");

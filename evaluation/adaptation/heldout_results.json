@@ -1,0 +1,6333 @@
+{
+  "active_bank_exercises": 170,
+  "heldout_exercises": 37,
+  "paired_scenarios_per_mode": 222,
+  "included_by_kind": {
+    "equation": 15,
+    "evaluate": 11,
+    "expand": 1,
+    "factor": 1,
+    "prime_factor": 1,
+    "derivative": 2,
+    "integral": 2,
+    "vector": 2,
+    "set": 2
+  },
+  "heldout_diagnosis": {
+    "confirmed_invalid": 37,
+    "recognized": 1,
+    "correct_diagnosed": 0,
+    "verified_terminal": 37
+  },
+  "registered_controls": {
+    "total": 37,
+    "wrong_confirmation": 37,
+    "recognized": 37,
+    "correct_diagnosed": 0
+  },
+  "recommendations": {
+    "first_invalid": {
+      "baseline": {
+        "total": 37,
+        "same_skill": 1,
+        "comparable": 1,
+        "not_attempted": 37
+      },
+      "targeted": {
+        "total": 37,
+        "same_skill": 1,
+        "comparable": 1,
+        "recognized_error": 1,
+        "not_attempted": 36
+      },
+      "profile": {
+        "total": 37,
+        "same_skill": 1,
+        "comparable": 1,
+        "recognized_error": 1,
+        "not_attempted": 36
+      },
+      "last_skill": {
+        "total": 37,
+        "same_skill": 37,
+        "comparable": 37,
+        "repeat_last_skill": 37
+      }
+    },
+    "corrected_after_published_hint": {
+      "baseline": {
+        "total": 37,
+        "same_skill": 1,
+        "comparable": 1,
+        "not_attempted": 37
+      },
+      "targeted": {
+        "total": 37,
+        "same_skill": 37,
+        "comparable": 37,
+        "follow_up_after_help": 37
+      },
+      "profile": {
+        "total": 37,
+        "same_skill": 37,
+        "comparable": 37,
+        "follow_up_after_help": 37
+      },
+      "last_skill": {
+        "total": 37,
+        "same_skill": 37,
+        "comparable": 37,
+        "repeat_last_skill": 37
+      }
+    },
+    "three_completions_with_stronger_competing_skill": {
+      "baseline": {
+        "total": 37,
+        "same_skill": 1,
+        "comparable": 1,
+        "not_attempted": 37
+      },
+      "targeted": {
+        "total": 37,
+        "same_skill": 1,
+        "comparable": 1,
+        "not_attempted": 37
+      },
+      "profile": {
+        "total": 37,
+        "same_skill": 37,
+        "comparable": 37,
+        "skill_practice": 37
+      },
+      "last_skill": {
+        "total": 37,
+        "same_skill": 37,
+        "comparable": 37,
+        "repeat_last_skill": 37
+      }
+    },
+    "weaker_skill_is_not_latest": {
+      "baseline": {
+        "total": 37,
+        "same_skill": 1,
+        "comparable": 1,
+        "not_attempted": 37
+      },
+      "targeted": {
+        "total": 37,
+        "same_skill": 1,
+        "comparable": 1,
+        "not_attempted": 37
+      },
+      "profile": {
+        "total": 37,
+        "same_skill": 37,
+        "comparable": 37,
+        "skill_practice": 37
+      },
+      "last_skill": {
+        "total": 37,
+        "same_skill": 0,
+        "comparable": 0,
+        "repeat_last_skill": 37
+      }
+    },
+    "correction_without_help": {
+      "baseline": {
+        "total": 37,
+        "same_skill": 1,
+        "comparable": 1,
+        "not_attempted": 37
+      },
+      "targeted": {
+        "total": 37,
+        "same_skill": 1,
+        "comparable": 1,
+        "not_attempted": 37
+      },
+      "profile": {
+        "total": 37,
+        "same_skill": 1,
+        "comparable": 1,
+        "not_attempted": 37
+      },
+      "last_skill": {
+        "total": 37,
+        "same_skill": 37,
+        "comparable": 37,
+        "repeat_last_skill": 37
+      }
+    },
+    "comparable_exercises_exhausted": {
+      "baseline": {
+        "total": 37,
+        "same_skill": 0,
+        "comparable": 0,
+        "not_attempted": 37
+      },
+      "targeted": {
+        "total": 37,
+        "same_skill": 0,
+        "comparable": 0,
+        "not_attempted": 37
+      },
+      "profile": {
+        "total": 37,
+        "same_skill": 0,
+        "comparable": 0,
+        "not_attempted": 37
+      },
+      "last_skill": {
+        "total": 37,
+        "same_skill": 0,
+        "comparable": 0,
+        "not_attempted": 37
+      }
+    }
+  },
+  "failures": [],
+  "per_skill": {
+    "linear-equation-balance": {
+      "kind": "equation",
+      "wrong_status": "invalid",
+      "correct_status": "valid",
+      "correct_terminal": true,
+      "wrong_diagnosis": "wrong-sign-constant-transfer",
+      "correct_diagnosed": false,
+      "recommendations": {
+        "first_invalid": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": true,
+            "comparable": true
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "recognized_error",
+            "same_skill": true,
+            "comparable": true
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "recognized_error",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "linear-two-step",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "corrected_after_published_hint": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": true,
+            "comparable": true
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "linear-two-step",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "three_completions_with_stronger_competing_skill": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": true,
+            "comparable": true
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": true,
+            "comparable": true
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "linear-two-step",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "weaker_skill_is_not_latest": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": true,
+            "comparable": true
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": true,
+            "comparable": true
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "linear-distribute-neg",
+            "reason": "repeat_last_skill",
+            "same_skill": false,
+            "comparable": false
+          }
+        },
+        "correction_without_help": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": true,
+            "comparable": true
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": true,
+            "comparable": true
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "linear-two-step",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "comparable_exercises_exhausted": {
+          "baseline": {
+            "exercise": "linear-distribute",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-distribute",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-distribute",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "linear-distribute",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          }
+        }
+      }
+    },
+    "linear-equation-distribution": {
+      "kind": "equation",
+      "wrong_status": "invalid",
+      "correct_status": "valid",
+      "correct_terminal": true,
+      "wrong_diagnosis": null,
+      "correct_diagnosed": false,
+      "recommendations": {
+        "first_invalid": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "linear-distribute-neg",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "corrected_after_published_hint": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-distribute-neg",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "profile": {
+            "exercise": "linear-distribute-neg",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "linear-distribute-neg",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "three_completions_with_stronger_competing_skill": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-distribute-neg",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "linear-distribute-neg",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "weaker_skill_is_not_latest": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-distribute-neg",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "linear-both-sides-neg",
+            "reason": "repeat_last_skill",
+            "same_skill": false,
+            "comparable": false
+          }
+        },
+        "correction_without_help": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "linear-distribute-neg",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "comparable_exercises_exhausted": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          }
+        }
+      }
+    },
+    "linear-equation-both-sides": {
+      "kind": "equation",
+      "wrong_status": "invalid",
+      "correct_status": "valid",
+      "correct_terminal": true,
+      "wrong_diagnosis": null,
+      "correct_diagnosed": false,
+      "recommendations": {
+        "first_invalid": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "linear-both-sides-neg",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "corrected_after_published_hint": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-both-sides-neg",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "profile": {
+            "exercise": "linear-both-sides-neg",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "linear-both-sides-neg",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "three_completions_with_stronger_competing_skill": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-both-sides-neg",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "linear-both-sides-neg",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "weaker_skill_is_not_latest": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-both-sides-neg",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "linear-fraction",
+            "reason": "repeat_last_skill",
+            "same_skill": false,
+            "comparable": false
+          }
+        },
+        "correction_without_help": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "linear-both-sides-neg",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "comparable_exercises_exhausted": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          }
+        }
+      }
+    },
+    "linear-equation-fractions": {
+      "kind": "equation",
+      "wrong_status": "invalid",
+      "correct_status": "valid",
+      "correct_terminal": true,
+      "wrong_diagnosis": null,
+      "correct_diagnosed": false,
+      "recommendations": {
+        "first_invalid": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "linear-fraction",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "corrected_after_published_hint": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-fraction",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "profile": {
+            "exercise": "linear-fraction",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "linear-fraction",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "three_completions_with_stronger_competing_skill": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-fraction",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "linear-fraction",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "weaker_skill_is_not_latest": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-fraction",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "linear-decimal-simple",
+            "reason": "repeat_last_skill",
+            "same_skill": false,
+            "comparable": false
+          }
+        },
+        "correction_without_help": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "linear-fraction",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "comparable_exercises_exhausted": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          }
+        }
+      }
+    },
+    "linear-equation-decimals": {
+      "kind": "equation",
+      "wrong_status": "invalid",
+      "correct_status": "valid",
+      "correct_terminal": true,
+      "wrong_diagnosis": null,
+      "correct_diagnosed": false,
+      "recommendations": {
+        "first_invalid": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "linear-decimal-simple",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "corrected_after_published_hint": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-decimal-simple",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "profile": {
+            "exercise": "linear-decimal-simple",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "linear-decimal-simple",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "three_completions_with_stronger_competing_skill": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-decimal-simple",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "linear-decimal-simple",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "weaker_skill_is_not_latest": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-decimal-simple",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "linear-special-empty-simple",
+            "reason": "repeat_last_skill",
+            "same_skill": false,
+            "comparable": false
+          }
+        },
+        "correction_without_help": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "linear-decimal-simple",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "comparable_exercises_exhausted": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          }
+        }
+      }
+    },
+    "linear-equation-solution-cases": {
+      "kind": "equation",
+      "wrong_status": "invalid",
+      "correct_status": "valid",
+      "correct_terminal": true,
+      "wrong_diagnosis": null,
+      "correct_diagnosed": false,
+      "recommendations": {
+        "first_invalid": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "linear-special-empty-simple",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "corrected_after_published_hint": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-special-empty-simple",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "profile": {
+            "exercise": "linear-special-empty-simple",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "linear-special-empty-simple",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "three_completions_with_stronger_competing_skill": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-special-empty-simple",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "linear-special-empty-simple",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "weaker_skill_is_not_latest": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-special-empty-simple",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "stack-quad-irrational",
+            "reason": "repeat_last_skill",
+            "same_skill": false,
+            "comparable": false
+          }
+        },
+        "correction_without_help": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "linear-special-empty-simple",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "comparable_exercises_exhausted": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          }
+        }
+      }
+    },
+    "quadratic-equation": {
+      "kind": "equation",
+      "wrong_status": "invalid",
+      "correct_status": "valid",
+      "correct_terminal": true,
+      "wrong_diagnosis": null,
+      "correct_diagnosed": false,
+      "recommendations": {
+        "first_invalid": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "stack-quad-irrational",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "corrected_after_published_hint": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "stack-quad-irrational",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "profile": {
+            "exercise": "stack-quad-irrational",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "stack-quad-irrational",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "three_completions_with_stronger_competing_skill": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "stack-quad-irrational",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "stack-quad-irrational",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "weaker_skill_is_not_latest": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "stack-quad-irrational",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "stack-rational-1",
+            "reason": "repeat_last_skill",
+            "same_skill": false,
+            "comparable": false
+          }
+        },
+        "correction_without_help": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "stack-quad-irrational",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "comparable_exercises_exhausted": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          }
+        }
+      }
+    },
+    "rational-equation": {
+      "kind": "equation",
+      "wrong_status": "invalid",
+      "correct_status": "valid",
+      "correct_terminal": true,
+      "wrong_diagnosis": null,
+      "correct_diagnosed": false,
+      "recommendations": {
+        "first_invalid": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "stack-rational-1",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "corrected_after_published_hint": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "stack-rational-1",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "profile": {
+            "exercise": "stack-rational-1",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "stack-rational-1",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "three_completions_with_stronger_competing_skill": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "stack-rational-1",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "stack-rational-1",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "weaker_skill_is_not_latest": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "stack-rational-1",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "stack-abs-1",
+            "reason": "repeat_last_skill",
+            "same_skill": false,
+            "comparable": false
+          }
+        },
+        "correction_without_help": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "stack-rational-1",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "comparable_exercises_exhausted": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          }
+        }
+      }
+    },
+    "absolute-value-equation": {
+      "kind": "equation",
+      "wrong_status": "invalid",
+      "correct_status": "valid",
+      "correct_terminal": true,
+      "wrong_diagnosis": null,
+      "correct_diagnosed": false,
+      "recommendations": {
+        "first_invalid": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "stack-abs-1",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "corrected_after_published_hint": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "stack-abs-1",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "profile": {
+            "exercise": "stack-abs-1",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "stack-abs-1",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "three_completions_with_stronger_competing_skill": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "stack-abs-1",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "stack-abs-1",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "weaker_skill_is_not_latest": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "stack-abs-1",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "stack-ineq-quad",
+            "reason": "repeat_last_skill",
+            "same_skill": false,
+            "comparable": false
+          }
+        },
+        "correction_without_help": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "stack-abs-1",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "comparable_exercises_exhausted": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          }
+        }
+      }
+    },
+    "inequality-solution-set": {
+      "kind": "equation",
+      "wrong_status": "invalid",
+      "correct_status": "valid",
+      "correct_terminal": true,
+      "wrong_diagnosis": null,
+      "correct_diagnosed": false,
+      "recommendations": {
+        "first_invalid": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "stack-ineq-quad",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "corrected_after_published_hint": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "stack-ineq-quad",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "profile": {
+            "exercise": "stack-ineq-quad",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "stack-ineq-quad",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "three_completions_with_stronger_competing_skill": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "stack-ineq-quad",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "stack-ineq-quad",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "weaker_skill_is_not_latest": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "stack-ineq-quad",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "stack-system-2",
+            "reason": "repeat_last_skill",
+            "same_skill": false,
+            "comparable": false
+          }
+        },
+        "correction_without_help": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "stack-ineq-quad",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "comparable_exercises_exhausted": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          }
+        }
+      }
+    },
+    "linear-system": {
+      "kind": "equation",
+      "wrong_status": "invalid",
+      "correct_status": "valid",
+      "correct_terminal": true,
+      "wrong_diagnosis": null,
+      "correct_diagnosed": false,
+      "recommendations": {
+        "first_invalid": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "stack-system-2",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "corrected_after_published_hint": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "stack-system-2",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "profile": {
+            "exercise": "stack-system-2",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "stack-system-2",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "three_completions_with_stronger_competing_skill": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "stack-system-2",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "stack-system-2",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "weaker_skill_is_not_latest": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "stack-system-2",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "geom-pythagoras-pos",
+            "reason": "repeat_last_skill",
+            "same_skill": false,
+            "comparable": false
+          }
+        },
+        "correction_without_help": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "stack-system-2",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "comparable_exercises_exhausted": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          }
+        }
+      }
+    },
+    "pythagorean-length": {
+      "kind": "equation",
+      "wrong_status": "invalid",
+      "correct_status": "valid",
+      "correct_terminal": true,
+      "wrong_diagnosis": null,
+      "correct_diagnosed": false,
+      "recommendations": {
+        "first_invalid": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "geom-pythagoras-pos",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "corrected_after_published_hint": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "geom-pythagoras-pos",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "profile": {
+            "exercise": "geom-pythagoras-pos",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "geom-pythagoras-pos",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "three_completions_with_stronger_competing_skill": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "geom-pythagoras-pos",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "geom-pythagoras-pos",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "weaker_skill_is_not_latest": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "geom-pythagoras-pos",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "seq-arithmetic-system",
+            "reason": "repeat_last_skill",
+            "same_skill": false,
+            "comparable": false
+          }
+        },
+        "correction_without_help": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "geom-pythagoras-pos",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "comparable_exercises_exhausted": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          }
+        }
+      }
+    },
+    "arithmetic-sequence-system": {
+      "kind": "equation",
+      "wrong_status": "invalid",
+      "correct_status": "valid",
+      "correct_terminal": true,
+      "wrong_diagnosis": null,
+      "correct_diagnosed": false,
+      "recommendations": {
+        "first_invalid": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "seq-arithmetic-system",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "corrected_after_published_hint": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "seq-arithmetic-system",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "profile": {
+            "exercise": "seq-arithmetic-system",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "seq-arithmetic-system",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "three_completions_with_stronger_competing_skill": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "seq-arithmetic-system",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "seq-arithmetic-system",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "weaker_skill_is_not_latest": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "seq-arithmetic-system",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "exp-basic-1",
+            "reason": "repeat_last_skill",
+            "same_skill": false,
+            "comparable": false
+          }
+        },
+        "correction_without_help": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "seq-arithmetic-system",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "comparable_exercises_exhausted": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          }
+        }
+      }
+    },
+    "exponential-equation": {
+      "kind": "equation",
+      "wrong_status": "invalid",
+      "correct_status": "valid",
+      "correct_terminal": true,
+      "wrong_diagnosis": null,
+      "correct_diagnosed": false,
+      "recommendations": {
+        "first_invalid": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "exp-basic-1",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "corrected_after_published_hint": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "exp-basic-1",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "profile": {
+            "exercise": "exp-basic-1",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "exp-basic-1",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "three_completions_with_stronger_competing_skill": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "exp-basic-1",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "exp-basic-1",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "weaker_skill_is_not_latest": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "exp-basic-1",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "log-ln-1",
+            "reason": "repeat_last_skill",
+            "same_skill": false,
+            "comparable": false
+          }
+        },
+        "correction_without_help": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "exp-basic-1",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "comparable_exercises_exhausted": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          }
+        }
+      }
+    },
+    "logarithmic-equation": {
+      "kind": "equation",
+      "wrong_status": "invalid",
+      "correct_status": "valid",
+      "correct_terminal": true,
+      "wrong_diagnosis": null,
+      "correct_diagnosed": false,
+      "recommendations": {
+        "first_invalid": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "log-ln-1",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "corrected_after_published_hint": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "log-ln-1",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "profile": {
+            "exercise": "log-ln-1",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "log-ln-1",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "three_completions_with_stronger_competing_skill": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "log-ln-1",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "log-ln-1",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "weaker_skill_is_not_latest": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "log-ln-1",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "geom-circle-area",
+            "reason": "repeat_last_skill",
+            "same_skill": false,
+            "comparable": false
+          }
+        },
+        "correction_without_help": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "log-ln-1",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "comparable_exercises_exhausted": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          }
+        }
+      }
+    },
+    "circle-area": {
+      "kind": "evaluate",
+      "wrong_status": "invalid",
+      "correct_status": "valid",
+      "correct_terminal": true,
+      "wrong_diagnosis": null,
+      "correct_diagnosed": false,
+      "recommendations": {
+        "first_invalid": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "geom-circle-area",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "corrected_after_published_hint": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "geom-circle-area",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "profile": {
+            "exercise": "geom-circle-area",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "geom-circle-area",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "three_completions_with_stronger_competing_skill": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "geom-circle-area",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "geom-circle-area",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "weaker_skill_is_not_latest": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "geom-circle-area",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "seq-arithmetic-term",
+            "reason": "repeat_last_skill",
+            "same_skill": false,
+            "comparable": false
+          }
+        },
+        "correction_without_help": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "geom-circle-area",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "comparable_exercises_exhausted": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          }
+        }
+      }
+    },
+    "arithmetic-sequence-term": {
+      "kind": "evaluate",
+      "wrong_status": "invalid",
+      "correct_status": "valid",
+      "correct_terminal": true,
+      "wrong_diagnosis": null,
+      "correct_diagnosed": false,
+      "recommendations": {
+        "first_invalid": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "seq-arithmetic-term",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "corrected_after_published_hint": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "seq-arithmetic-term",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "profile": {
+            "exercise": "seq-arithmetic-term",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "seq-arithmetic-term",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "three_completions_with_stronger_competing_skill": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "seq-arithmetic-term",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "seq-arithmetic-term",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "weaker_skill_is_not_latest": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "seq-arithmetic-term",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "num-fraction-add",
+            "reason": "repeat_last_skill",
+            "same_skill": false,
+            "comparable": false
+          }
+        },
+        "correction_without_help": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "seq-arithmetic-term",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "comparable_exercises_exhausted": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          }
+        }
+      }
+    },
+    "fraction-arithmetic": {
+      "kind": "evaluate",
+      "wrong_status": "invalid",
+      "correct_status": "valid",
+      "correct_terminal": true,
+      "wrong_diagnosis": null,
+      "correct_diagnosed": false,
+      "recommendations": {
+        "first_invalid": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "num-fraction-add",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "corrected_after_published_hint": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "num-fraction-add",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "profile": {
+            "exercise": "num-fraction-add",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "num-fraction-add",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "three_completions_with_stronger_competing_skill": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "num-fraction-add",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "num-fraction-add",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "weaker_skill_is_not_latest": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "num-fraction-add",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "num-gcd-basic",
+            "reason": "repeat_last_skill",
+            "same_skill": false,
+            "comparable": false
+          }
+        },
+        "correction_without_help": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "num-fraction-add",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "comparable_exercises_exhausted": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          }
+        }
+      }
+    },
+    "greatest-common-divisor": {
+      "kind": "evaluate",
+      "wrong_status": "invalid",
+      "correct_status": "valid",
+      "correct_terminal": true,
+      "wrong_diagnosis": null,
+      "correct_diagnosed": false,
+      "recommendations": {
+        "first_invalid": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "num-gcd-basic",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "corrected_after_published_hint": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "num-gcd-basic",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "profile": {
+            "exercise": "num-gcd-basic",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "num-gcd-basic",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "three_completions_with_stronger_competing_skill": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "num-gcd-basic",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "num-gcd-basic",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "weaker_skill_is_not_latest": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "num-gcd-basic",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "num-lcm-basic",
+            "reason": "repeat_last_skill",
+            "same_skill": false,
+            "comparable": false
+          }
+        },
+        "correction_without_help": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "num-gcd-basic",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "comparable_exercises_exhausted": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          }
+        }
+      }
+    },
+    "least-common-multiple": {
+      "kind": "evaluate",
+      "wrong_status": "invalid",
+      "correct_status": "valid",
+      "correct_terminal": true,
+      "wrong_diagnosis": null,
+      "correct_diagnosed": false,
+      "recommendations": {
+        "first_invalid": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "num-lcm-basic",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "corrected_after_published_hint": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "num-lcm-basic",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "profile": {
+            "exercise": "num-lcm-basic",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "num-lcm-basic",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "three_completions_with_stronger_competing_skill": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "num-lcm-basic",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "num-lcm-basic",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "weaker_skill_is_not_latest": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "num-lcm-basic",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "rad-simplify-8",
+            "reason": "repeat_last_skill",
+            "same_skill": false,
+            "comparable": false
+          }
+        },
+        "correction_without_help": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "num-lcm-basic",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "comparable_exercises_exhausted": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          }
+        }
+      }
+    },
+    "radical-simplification": {
+      "kind": "evaluate",
+      "wrong_status": "invalid",
+      "correct_status": "valid",
+      "correct_terminal": true,
+      "wrong_diagnosis": null,
+      "correct_diagnosed": false,
+      "recommendations": {
+        "first_invalid": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "rad-simplify-8",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "corrected_after_published_hint": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "rad-simplify-8",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "profile": {
+            "exercise": "rad-simplify-8",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "rad-simplify-8",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "three_completions_with_stronger_competing_skill": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "rad-simplify-8",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "rad-simplify-8",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "weaker_skill_is_not_latest": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "rad-simplify-8",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "rad-rationalize-2",
+            "reason": "repeat_last_skill",
+            "same_skill": false,
+            "comparable": false
+          }
+        },
+        "correction_without_help": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "rad-simplify-8",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "comparable_exercises_exhausted": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          }
+        }
+      }
+    },
+    "radical-rationalization": {
+      "kind": "evaluate",
+      "wrong_status": "invalid",
+      "correct_status": "valid",
+      "correct_terminal": true,
+      "wrong_diagnosis": null,
+      "correct_diagnosed": false,
+      "recommendations": {
+        "first_invalid": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "rad-rationalize-2",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "corrected_after_published_hint": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "rad-rationalize-2",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "profile": {
+            "exercise": "rad-rationalize-2",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "rad-rationalize-2",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "three_completions_with_stronger_competing_skill": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "rad-rationalize-2",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "rad-rationalize-2",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "weaker_skill_is_not_latest": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "rad-rationalize-2",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "rad-combine-basic",
+            "reason": "repeat_last_skill",
+            "same_skill": false,
+            "comparable": false
+          }
+        },
+        "correction_without_help": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "rad-rationalize-2",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "comparable_exercises_exhausted": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          }
+        }
+      }
+    },
+    "radical-combination": {
+      "kind": "evaluate",
+      "wrong_status": "invalid",
+      "correct_status": "valid",
+      "correct_terminal": true,
+      "wrong_diagnosis": null,
+      "correct_diagnosed": false,
+      "recommendations": {
+        "first_invalid": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "rad-combine-basic",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "corrected_after_published_hint": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "rad-combine-basic",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "profile": {
+            "exercise": "rad-combine-basic",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "rad-combine-basic",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "three_completions_with_stronger_competing_skill": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "rad-combine-basic",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "rad-combine-basic",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "weaker_skill_is_not_latest": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "rad-combine-basic",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "comb-choose-10-3",
+            "reason": "repeat_last_skill",
+            "same_skill": false,
+            "comparable": false
+          }
+        },
+        "correction_without_help": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "rad-combine-basic",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "comparable_exercises_exhausted": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          }
+        }
+      }
+    },
+    "combination-count": {
+      "kind": "evaluate",
+      "wrong_status": "invalid",
+      "correct_status": "valid",
+      "correct_terminal": true,
+      "wrong_diagnosis": null,
+      "correct_diagnosed": false,
+      "recommendations": {
+        "first_invalid": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "comb-choose-10-3",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "corrected_after_published_hint": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "comb-choose-10-3",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "profile": {
+            "exercise": "comb-choose-10-3",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "comb-choose-10-3",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "three_completions_with_stronger_competing_skill": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "comb-choose-10-3",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "comb-choose-10-3",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "weaker_skill_is_not_latest": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "comb-choose-10-3",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "comb-factorial-5",
+            "reason": "repeat_last_skill",
+            "same_skill": false,
+            "comparable": false
+          }
+        },
+        "correction_without_help": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "comb-choose-10-3",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "comparable_exercises_exhausted": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          }
+        }
+      }
+    },
+    "factorial-evaluation": {
+      "kind": "evaluate",
+      "wrong_status": "invalid",
+      "correct_status": "valid",
+      "correct_terminal": true,
+      "wrong_diagnosis": null,
+      "correct_diagnosed": false,
+      "recommendations": {
+        "first_invalid": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "comb-factorial-5",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "corrected_after_published_hint": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "comb-factorial-5",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "profile": {
+            "exercise": "comb-factorial-5",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "comb-factorial-5",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "three_completions_with_stronger_competing_skill": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "comb-factorial-5",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "comb-factorial-5",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "weaker_skill_is_not_latest": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "comb-factorial-5",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "comb-prob-basic",
+            "reason": "repeat_last_skill",
+            "same_skill": false,
+            "comparable": false
+          }
+        },
+        "correction_without_help": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "comb-factorial-5",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "comparable_exercises_exhausted": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          }
+        }
+      }
+    },
+    "combination-probability": {
+      "kind": "evaluate",
+      "wrong_status": "invalid",
+      "correct_status": "valid",
+      "correct_terminal": true,
+      "wrong_diagnosis": null,
+      "correct_diagnosed": false,
+      "recommendations": {
+        "first_invalid": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "comb-prob-basic",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "corrected_after_published_hint": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "comb-prob-basic",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "profile": {
+            "exercise": "comb-prob-basic",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "comb-prob-basic",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "three_completions_with_stronger_competing_skill": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "comb-prob-basic",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "comb-prob-basic",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "weaker_skill_is_not_latest": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "comb-prob-basic",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "poly-expand-square",
+            "reason": "repeat_last_skill",
+            "same_skill": false,
+            "comparable": false
+          }
+        },
+        "correction_without_help": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "comb-prob-basic",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "comparable_exercises_exhausted": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          }
+        }
+      }
+    },
+    "polynomial-expansion": {
+      "kind": "expand",
+      "wrong_status": "invalid",
+      "correct_status": "valid",
+      "correct_terminal": true,
+      "wrong_diagnosis": null,
+      "correct_diagnosed": false,
+      "recommendations": {
+        "first_invalid": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "poly-expand-square",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "corrected_after_published_hint": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "poly-expand-square",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "profile": {
+            "exercise": "poly-expand-square",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "poly-expand-square",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "three_completions_with_stronger_competing_skill": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "poly-expand-square",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "poly-expand-square",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "weaker_skill_is_not_latest": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "poly-expand-square",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "poly-factor-diff-squares",
+            "reason": "repeat_last_skill",
+            "same_skill": false,
+            "comparable": false
+          }
+        },
+        "correction_without_help": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "poly-expand-square",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "comparable_exercises_exhausted": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          }
+        }
+      }
+    },
+    "polynomial-factorization": {
+      "kind": "factor",
+      "wrong_status": "invalid",
+      "correct_status": "valid",
+      "correct_terminal": true,
+      "wrong_diagnosis": null,
+      "correct_diagnosed": false,
+      "recommendations": {
+        "first_invalid": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "poly-factor-diff-squares",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "corrected_after_published_hint": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "poly-factor-diff-squares",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "profile": {
+            "exercise": "poly-factor-diff-squares",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "poly-factor-diff-squares",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "three_completions_with_stronger_competing_skill": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "poly-factor-diff-squares",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "poly-factor-diff-squares",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "weaker_skill_is_not_latest": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "poly-factor-diff-squares",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "num-prime-factor-360",
+            "reason": "repeat_last_skill",
+            "same_skill": false,
+            "comparable": false
+          }
+        },
+        "correction_without_help": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "poly-factor-diff-squares",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "comparable_exercises_exhausted": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          }
+        }
+      }
+    },
+    "prime-factorization": {
+      "kind": "prime_factor",
+      "wrong_status": "invalid",
+      "correct_status": "valid",
+      "correct_terminal": true,
+      "wrong_diagnosis": null,
+      "correct_diagnosed": false,
+      "recommendations": {
+        "first_invalid": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "num-prime-factor-360",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "corrected_after_published_hint": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "num-prime-factor-360",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "profile": {
+            "exercise": "num-prime-factor-360",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "num-prime-factor-360",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "three_completions_with_stronger_competing_skill": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "num-prime-factor-360",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "num-prime-factor-360",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "weaker_skill_is_not_latest": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "num-prime-factor-360",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "calc-diff-poly",
+            "reason": "repeat_last_skill",
+            "same_skill": false,
+            "comparable": false
+          }
+        },
+        "correction_without_help": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "num-prime-factor-360",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "comparable_exercises_exhausted": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          }
+        }
+      }
+    },
+    "polynomial-derivative": {
+      "kind": "derivative",
+      "wrong_status": "invalid",
+      "correct_status": "valid",
+      "correct_terminal": true,
+      "wrong_diagnosis": null,
+      "correct_diagnosed": false,
+      "recommendations": {
+        "first_invalid": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "calc-diff-poly",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "corrected_after_published_hint": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "calc-diff-poly",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "profile": {
+            "exercise": "calc-diff-poly",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "calc-diff-poly",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "three_completions_with_stronger_competing_skill": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "calc-diff-poly",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "calc-diff-poly",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "weaker_skill_is_not_latest": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "calc-diff-poly",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "calc-diff-product",
+            "reason": "repeat_last_skill",
+            "same_skill": false,
+            "comparable": false
+          }
+        },
+        "correction_without_help": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "calc-diff-poly",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "comparable_exercises_exhausted": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          }
+        }
+      }
+    },
+    "product-rule-derivative": {
+      "kind": "derivative",
+      "wrong_status": "invalid",
+      "correct_status": "valid",
+      "correct_terminal": true,
+      "wrong_diagnosis": null,
+      "correct_diagnosed": false,
+      "recommendations": {
+        "first_invalid": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "calc-diff-product",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "corrected_after_published_hint": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "calc-diff-product",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "profile": {
+            "exercise": "calc-diff-product",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "calc-diff-product",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "three_completions_with_stronger_competing_skill": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "calc-diff-product",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "calc-diff-product",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "weaker_skill_is_not_latest": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "calc-diff-product",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "calc-int-poly",
+            "reason": "repeat_last_skill",
+            "same_skill": false,
+            "comparable": false
+          }
+        },
+        "correction_without_help": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "calc-diff-product",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "comparable_exercises_exhausted": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          }
+        }
+      }
+    },
+    "polynomial-antiderivative": {
+      "kind": "integral",
+      "wrong_status": "invalid",
+      "correct_status": "valid",
+      "correct_terminal": true,
+      "wrong_diagnosis": null,
+      "correct_diagnosed": false,
+      "recommendations": {
+        "first_invalid": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "calc-int-poly",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "corrected_after_published_hint": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "calc-int-poly",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "profile": {
+            "exercise": "calc-int-poly",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "calc-int-poly",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "three_completions_with_stronger_competing_skill": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "calc-int-poly",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "calc-int-poly",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "weaker_skill_is_not_latest": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "calc-int-poly",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "calc-int-trig",
+            "reason": "repeat_last_skill",
+            "same_skill": false,
+            "comparable": false
+          }
+        },
+        "correction_without_help": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "calc-int-poly",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "comparable_exercises_exhausted": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          }
+        }
+      }
+    },
+    "trigonometric-antiderivative": {
+      "kind": "integral",
+      "wrong_status": "invalid",
+      "correct_status": "valid",
+      "correct_terminal": true,
+      "wrong_diagnosis": null,
+      "correct_diagnosed": false,
+      "recommendations": {
+        "first_invalid": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "calc-int-trig",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "corrected_after_published_hint": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "calc-int-trig",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "profile": {
+            "exercise": "calc-int-trig",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "calc-int-trig",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "three_completions_with_stronger_competing_skill": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "calc-int-trig",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "calc-int-trig",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "weaker_skill_is_not_latest": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "calc-int-trig",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "vec-add-2d",
+            "reason": "repeat_last_skill",
+            "same_skill": false,
+            "comparable": false
+          }
+        },
+        "correction_without_help": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "calc-int-trig",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "comparable_exercises_exhausted": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          }
+        }
+      }
+    },
+    "vector-addition": {
+      "kind": "vector",
+      "wrong_status": "invalid",
+      "correct_status": "valid",
+      "correct_terminal": true,
+      "wrong_diagnosis": null,
+      "correct_diagnosed": false,
+      "recommendations": {
+        "first_invalid": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "vec-add-2d",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "corrected_after_published_hint": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "vec-add-2d",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "profile": {
+            "exercise": "vec-add-2d",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "vec-add-2d",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "three_completions_with_stronger_competing_skill": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "vec-add-2d",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "vec-add-2d",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "weaker_skill_is_not_latest": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "vec-add-2d",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "vec-dot-2d",
+            "reason": "repeat_last_skill",
+            "same_skill": false,
+            "comparable": false
+          }
+        },
+        "correction_without_help": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "vec-add-2d",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "comparable_exercises_exhausted": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          }
+        }
+      }
+    },
+    "vector-dot-product": {
+      "kind": "vector",
+      "wrong_status": "invalid",
+      "correct_status": "valid",
+      "correct_terminal": true,
+      "wrong_diagnosis": null,
+      "correct_diagnosed": false,
+      "recommendations": {
+        "first_invalid": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "vec-dot-2d",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "corrected_after_published_hint": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "vec-dot-2d",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "profile": {
+            "exercise": "vec-dot-2d",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "vec-dot-2d",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "three_completions_with_stronger_competing_skill": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "vec-dot-2d",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "vec-dot-2d",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "weaker_skill_is_not_latest": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "vec-dot-2d",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "set-union-basic",
+            "reason": "repeat_last_skill",
+            "same_skill": false,
+            "comparable": false
+          }
+        },
+        "correction_without_help": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "vec-dot-2d",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "comparable_exercises_exhausted": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          }
+        }
+      }
+    },
+    "set-union": {
+      "kind": "set",
+      "wrong_status": "invalid",
+      "correct_status": "valid",
+      "correct_terminal": true,
+      "wrong_diagnosis": null,
+      "correct_diagnosed": false,
+      "recommendations": {
+        "first_invalid": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "set-union-basic",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "corrected_after_published_hint": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "set-union-basic",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "profile": {
+            "exercise": "set-union-basic",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "set-union-basic",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "three_completions_with_stronger_competing_skill": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "set-union-basic",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "set-union-basic",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "weaker_skill_is_not_latest": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "set-union-basic",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "set-intersection-basic",
+            "reason": "repeat_last_skill",
+            "same_skill": false,
+            "comparable": false
+          }
+        },
+        "correction_without_help": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "set-union-basic",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "comparable_exercises_exhausted": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          }
+        }
+      }
+    },
+    "set-intersection": {
+      "kind": "set",
+      "wrong_status": "invalid",
+      "correct_status": "valid",
+      "correct_terminal": true,
+      "wrong_diagnosis": null,
+      "correct_diagnosed": false,
+      "recommendations": {
+        "first_invalid": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "set-intersection-basic",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "corrected_after_published_hint": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "set-intersection-basic",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "profile": {
+            "exercise": "set-intersection-basic",
+            "reason": "follow_up_after_help",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "set-intersection-basic",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "three_completions_with_stronger_competing_skill": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "set-intersection-basic",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "set-intersection-basic",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "weaker_skill_is_not_latest": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "set-intersection-basic",
+            "reason": "skill_practice",
+            "same_skill": true,
+            "comparable": true
+          },
+          "last_skill": {
+            "exercise": "linear-two-step",
+            "reason": "repeat_last_skill",
+            "same_skill": false,
+            "comparable": false
+          }
+        },
+        "correction_without_help": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "set-intersection-basic",
+            "reason": "repeat_last_skill",
+            "same_skill": true,
+            "comparable": true
+          }
+        },
+        "comparable_exercises_exhausted": {
+          "baseline": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "targeted": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "profile": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          },
+          "last_skill": {
+            "exercise": "linear-two-step",
+            "reason": "not_attempted",
+            "same_skill": false,
+            "comparable": false
+          }
+        }
+      }
+    }
+  }
+}

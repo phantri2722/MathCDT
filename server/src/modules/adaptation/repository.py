@@ -18,7 +18,7 @@ from .model import (
 TEACHING_ASSISTANCE = ("concept", "hint", "worked_step", "full_solution")
 _OWNED = """
     with owned as (
-        select id, exercise_id, original_equation, updated_at
+        select id, exercise_id, original_equation, updated_at, problem_kind, assume_pos
         from practice_attempts where owner_id = %s and hidden_at is null
     )
 """
@@ -52,10 +52,10 @@ def load_metadata(cursor, exercise_ids):
         return {}
     cursor.execute(
         """
-        select e.id, e.difficulty_rank, s.skill_key, s.name_vi
+        select e.id, e.difficulty_rank, s.skill_key, s.name_vi, tag.is_primary
         from exercises e
         left join exercise_skills tag on tag.exercise_id = e.id
-        left join skills s on s.id = tag.skill_id
+        left join skills s on s.id = tag.skill_id and s.retired_at is null
         where e.id = any(%s)
         order by e.id, s.skill_key
         """,
@@ -63,12 +63,15 @@ def load_metadata(cursor, exercise_ids):
     )
     skills = defaultdict(list)
     difficulties = {}
+    primary = {}
     for row in cursor.fetchall():
         exercise_id = row["id"]
         difficulties[exercise_id] = row["difficulty_rank"]
         if row["skill_key"] is not None:
             skills[exercise_id].append(Skill(row["skill_key"], row["name_vi"]))
-    return {key: ExerciseMetadata(rank, tuple(skills[key])) for key, rank in difficulties.items()}
+            if row["is_primary"]:
+                primary[exercise_id] = row["skill_key"]
+    return {key: ExerciseMetadata(rank, tuple(skills[key]), primary.get(key)) for key, rank in difficulties.items()}
 
 
 def load_evidence(cursor, owner_id: int) -> EvidenceSnapshot:
@@ -134,6 +137,7 @@ def load_evidence(cursor, owner_id: int) -> EvidenceSnapshot:
             row["id"], row["exercise_id"], row["original_equation"], row["updated_at"],
             metadata[row["exercise_id"]], tuple(steps[row["id"]]),
             tuple(checks[row["id"]]), tuple(help_by_attempt[row["id"]]),
+            row["problem_kind"], row["assume_pos"],
         )
         for row in attempts
     ))

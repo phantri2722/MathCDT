@@ -5,7 +5,7 @@ from uuid import UUID
 import psycopg.errors
 
 from server.src.modules.accounts import VerifiedAccount
-from server.src.modules.adaptation.patterns import match_error
+from server.src.modules.adaptation.patterns import CheckedTransition, diagnose_transition
 from server.src.modules.mathematics import (
     CheckStatus,
     ProblemKind,
@@ -80,7 +80,7 @@ def _run_check(
             res = check_stack_step(original_equation, prior_steps, current_text)
     except StackTechnicalError:
         return "check_failed", stack_feedback("check_failed"), False
-    return res.status, stack_feedback(res.status), res.status == "valid" and res.terminal
+    return res.status, res.feedback or stack_feedback(res.status), res.status == "valid" and res.terminal
 
 
 def _check_and_save(
@@ -98,12 +98,14 @@ def _check_and_save(
         attempt.id, step.id, predecessor_id, outcome, feedback, is_terminal=terminal,
         recorded_state_version=attempt.state_version + 1,
     )
-    match = match_error(
-        attempt.original_equation, prior_steps[-1] if prior_steps else attempt.original_equation,
-        step.equation_text, outcome, first_step=not prior_steps,
-    )
-    if match:
-        transaction.add_error_observation(check_id, attempt.exercise_id, *match)
+    if outcome == "invalid":
+        patterns = transaction.active_error_patterns(attempt.exercise_id)
+        match = diagnose_transition(CheckedTransition(
+            attempt.problem_kind, attempt.assume_pos, attempt.original_equation, tuple(prior_steps),
+            step.equation_text, outcome,
+        ), patterns)
+        if match:
+            transaction.add_error_observation(check_id, patterns[match])
 
 
 class PracticeService:

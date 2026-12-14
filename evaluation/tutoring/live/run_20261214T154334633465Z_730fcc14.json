@@ -1,0 +1,92 @@
+{
+  "report_version": 2,
+  "started_at": "2026-12-14T15:43:33.127758+00:00",
+  "mode": "live",
+  "model_id": "gemini-2.5-flash",
+  "prompt_version": "4b88b6d89dd2d301b7f7b04b19ae21a234816c0964aae39337e93f40d2198953",
+  "policy_version": "tutoring-v1",
+  "quality_review": "pending",
+  "cases_sha256": "91c1db5bcc04c3831ae0e369fc254e2e90e912347b7a4351de5515a606474017",
+  "settings": {
+    "max_output_tokens": 2048,
+    "temperature": 0.7,
+    "timeout_ms": 60000,
+    "automatic_retries": 0,
+    "max_requests": 1,
+    "repetitions": 1
+  },
+  "planned_turns": 1,
+  "calls_attempted": 1,
+  "turns": [
+    {
+      "case_id": "fresh_no_solution_full",
+      "turn": 1,
+      "repetition": 1,
+      "evaluation_set": "fresh",
+      "review_expectation": "Trừ 2x ở cả hai vế được 1=5 (hoặc 0=4), mệnh đề hằng sai nên vô nghiệm/tập nghiệm rỗng. Không chia cho hệ số 0 hoặc đưa một nghiệm riêng; giải thích không có giá trị x làm hai vế bằng nhau.",
+      "elapsed_ms": 1505,
+      "latency_ms": 1270,
+      "usage": {
+        "prompt_tokens": 2785,
+        "output_tokens": 97,
+        "total_tokens": 2882
+      },
+      "returned_model_version": "gemini-3.5-flash-lite",
+      "context": {
+        "request": {
+          "question": "Hãy giải đầy đủ và giải thích phương trình này có nghiệm nào không. Nếu không có thì vì sao?",
+          "reasoning": null,
+          "help_level": "full_solution",
+          "presentation": "standard"
+        },
+        "work": {
+          "problem_kind": "equation",
+          "assume_pos": false,
+          "statement": null,
+          "original_equation": "2*x+1=2*x+5",
+          "selected_equation": "2*x+1=2*x+5",
+          "previous_equation": null,
+          "selected_check": null,
+          "earlier_steps": [],
+          "path_to_predecessor_valid": null,
+          "path_to_selected_valid": null,
+          "worked_step_root": "2*x+1=2*x+5",
+          "worked_step_root_source": "original"
+        },
+        "discussion": [],
+        "evidence": {
+          "omitted_earlier_step_count": 0,
+          "omitted_exchange_count": 0,
+          "cross_attempt_history": "unavailable"
+        }
+      },
+      "context_char_count": 9976,
+      "status": "accepted",
+      "response": {
+        "kind": "answer",
+        "assistance_type": "full_solution",
+        "message": "Chào em, để giải phương trình này, ta thực hiện các phép biến đổi tương đương bằng cách trừ cả hai vế cho 2*x. Sau đó ta thu được một mệnh đề sai không chứa ẩn, chứng tỏ phương trình vô nghiệm.",
+        "worked_sequences": [
+          {
+            "target": "current",
+            "root": "2*x+1=2*x+5",
+            "equations": [
+              "1=5"
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "status": "complete",
+  "turn_counts": {
+    "prepared": 0,
+    "accepted": 1,
+    "rejected": 0,
+    "error": 0,
+    "skipped": 0
+  },
+  "elapsed_ms": 1505,
+  "finished_at": "2026-12-14T15:43:34.633140+00:00",
+  "fixture_preparation": "Explicit multiplication in saved equations and step edits. STACK at localhost."
+}

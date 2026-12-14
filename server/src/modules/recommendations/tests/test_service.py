@@ -1,5 +1,6 @@
 import unittest
 from dataclasses import replace
+import json
 from pathlib import Path
 import re
 from unittest.mock import Mock
@@ -70,9 +71,11 @@ class RecommendationServiceTests(unittest.TestCase):
 
     def test_expanded_seed_bank_recommends_every_unattempted_exercise(self):
         seed = Path(__file__).resolve().parents[5] / "server/seeds/dev_exercises.sql"
-        rows = re.findall(r"\('([^']+)',\s*'([^']+)'", seed.read_text())
+        rows = re.findall(r"\('([^']+)',\s*'([^']+)'", seed.read_text(encoding="utf-8"))
         bank = [Exercise(index, key, equation, False, False) for index, (key, equation) in enumerate(rows, start=1)]
-        self.assertEqual(len(bank), 45)
+        inventory = json.loads(seed.with_name("adaptation_catalog.json").read_text(encoding="utf-8"))
+        self.assertEqual({item.exercise_key for item in bank}, set(inventory["exercises"]))
+        self.assertEqual(len(bank), len(inventory["exercises"]))
         original_order = ["linear-two-step", "linear-distribute", "linear-both-sides", "linear-fraction"]
         expected_order = original_order + [item.exercise_key for item in bank if item.exercise_key not in original_order]
         for index, key in enumerate(expected_order):

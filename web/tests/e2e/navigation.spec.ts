@@ -29,7 +29,7 @@ test("Học tập opens the catalog with a document navigation and restores save
   await page.unroute("**/exercises*");
   await page.getByRole("link", { name: "Tiếp tục: Phương trình có dấu ngoặc", exact: true }).click();
   await expect(page.locator(".practice-step")).toHaveCount(2);
-  await expect(page.locator(".practice-step").last().getByRole("button", { name: "Chọn bước 2: 2x=4" })).toBeVisible();
+  await expect(page.locator(".practice-step").last().getByRole("button", { name: "Chọn bước 2: 2*x=4" })).toBeVisible();
   expect(errors).toEqual([]);
 });
 

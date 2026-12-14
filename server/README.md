@@ -88,12 +88,24 @@ destructive reset and should only be used when the local database can be lost.
 
 Migration 006 adds reviewed adaptation metadata. Migration 007 adds a nullable
 practice check version so new checks can be ordered relative to published tutoring.
-For development fixtures, apply `server/seeds/dev_adaptation_metadata.sql` after
-`server/seeds/dev_exercises.sql`.
+Migration 010 adds an explicit primary skill for multi-skill exercises. On a new
+development database, apply the migrations and `server/seeds/dev_exercises.sql`,
+then preview and apply the curriculum:
+
+```powershell
+uv run --locked python -m server.seed_adaptation_catalog
+uv run --locked python -m server.seed_adaptation_catalog --apply
+uv run --locked python -m evaluation.adaptation.audit_catalog
+```
+
+The importer reads `DATABASE_URL` from the environment or root `.env`.
+Use `--skill` to restrict it to one or more primary skills. Reconcile audit
+entries for missing or changed exercises before a full import into an existing
+bank. The importer leaves mismatched exercise content untouched.
 
 `ADAPTATION_RECOMMENDATIONS` accepts `baseline` (default), `targeted`, or
 `profile`. `ADAPTATION_TUTORING` accepts `off` (default) or `on`. Apply
-migrations 006 and 007 before running the updated backend. In development, load
+migrations through 010 before running the updated backend. In development, load
 the reviewed fixture data and use `profile` to exercise all recommendation
 rules and `on` to exercise the tutor projection and support suggestion. Run
 `uv run --locked python -m evaluation.adaptation.replay` to compare the three

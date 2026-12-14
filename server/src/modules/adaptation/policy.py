@@ -7,11 +7,11 @@ from typing import Literal
 from server.src.modules.practice.model import Exercise
 
 from .model import EvidenceSnapshot, ExerciseMetadata, Observation, RecommendationInputs
-from .patterns import STRATEGY_KEY, match_strategies, supports_strategy
+from .patterns import observed_strategies, strategy_notes
 from .service import build_learner_profile, derive_attempt_facts
 
 
-POLICY_VERSION = 1
+POLICY_VERSION = 2
 MIN_SUPPORT_EPISODES = 3
 
 
@@ -54,8 +54,12 @@ def select_next_exercise(inputs: RecommendationInputs, practice_order: tuple[str
     def metadata(exercise):
         return inputs.metadata.get(exercise.id, ExerciseMetadata())
 
-    def tagged(skill_key):
-        return [item for item in candidates if any(skill.key == skill_key for skill in metadata(item).skills)]
+    def comparable(skill_key, attempt):
+        return [
+            item for item in candidates
+            if item.problem_kind == attempt.problem_kind and item.assume_pos == attempt.assume_pos
+            and (primary := metadata(item).primary_skill) is not None and primary.key == skill_key
+        ]
 
     latest = next(
         (facts for attempt in inputs.evidence.attempts if (facts := derive_attempt_facts(attempt)).eligible),
@@ -63,7 +67,7 @@ def select_next_exercise(inputs: RecommendationInputs, practice_order: tuple[str
     )
     source = latest.attempt.metadata if latest else ExerciseMetadata()
     if latest and latest.error:
-        matches = tagged(latest.error.skill_key)
+        matches = comparable(latest.error.skill_key, latest.attempt)
         if matches:
             selected = min(matches, key=lambda item: (_distance(metadata(item).difficulty, source.difficulty), stable(item)))
             return ExerciseDecision(
@@ -71,8 +75,9 @@ def select_next_exercise(inputs: RecommendationInputs, practice_order: tuple[str
                 f"Bước biến đổi trong bài gần nhất có lỗi «{latest.error.label_vi}». "
                 "Bài này giúp bạn luyện lại kỹ năng đó.",
             )
-    if latest and latest.completed and latest.attempt.help and len(source.skills) == 1 and source.difficulty is not None:
-        matches = [item for item in tagged(source.skills[0].key) if metadata(item).difficulty == source.difficulty]
+    primary = source.primary_skill
+    if latest and latest.completed and latest.attempt.help and primary and source.difficulty is not None:
+        matches = [item for item in comparable(primary.key, latest.attempt) if metadata(item).difficulty == source.difficulty]
         if matches:
             return ExerciseDecision(
                 min(matches, key=stable), "follow_up_after_help",
@@ -82,8 +87,17 @@ def select_next_exercise(inputs: RecommendationInputs, practice_order: tuple[str
     if not use_profile:
         return None
     profile = build_learner_profile(inputs.evidence)
-    eligible = {key: tagged(key) for key, summary in profile.mastery.items() if summary.count >= 3}
-    eligible = {key: matches for key, matches in eligible.items() if matches}
+    eligible = {}
+    for key, summary in profile.mastery.items():
+        if summary.count < 3:
+            continue
+        reference = next(
+            attempt for attempt in inputs.evidence.attempts
+            if any(skill.key == key for skill in attempt.metadata.skills)
+        )
+        matches = comparable(key, reference)
+        if matches:
+            eligible[key] = reference, matches
     if not eligible:
         return None
 
@@ -93,13 +107,10 @@ def select_next_exercise(inputs: RecommendationInputs, practice_order: tuple[str
         return profile.mastery[key].score, rate is None, rate, key
 
     skill_key = min(eligible, key=rank_skill)
-    latest_tagged = next(
-        attempt for attempt in inputs.evidence.attempts
-        if any(skill.key == skill_key for skill in attempt.metadata.skills)
-    )
+    latest_tagged, matches = eligible[skill_key]
     reference = latest_tagged.metadata.difficulty
-    selected = min(eligible[skill_key], key=lambda item: (_distance(metadata(item).difficulty, reference), stable(item)))
-    skill = next(skill for skill in metadata(selected).skills if skill.key == skill_key)
+    selected = min(matches, key=lambda item: (_distance(metadata(item).difficulty, reference), stable(item)))
+    skill = metadata(selected).primary_skill
     return ExerciseDecision(
         selected, "skill_practice",
         f"Dựa trên các bài đã lưu, bạn có thể luyện thêm kỹ năng «{skill.name_vi}».",
@@ -122,29 +133,32 @@ def select_tutoring_context(
             attempt_id, current.blocking.checked_at, current.blocking.check.id,
             pattern_revision=error.revision,
         ))
-    if len(attempt.metadata.skills) == 1 and supports_strategy(attempt.original_equation):
-        # A prior note is relevant before any valid transformation, or when the
-        # current valid prefix already starts with the same reviewed approach.
-        if not current.valid_prefix or match_strategies(attempt.original_equation, current.valid_prefix):
-            prior = EvidenceSnapshot(evidence.snapshot_at, tuple(
-                row for row in evidence.attempts if row.id != attempt_id
-            ))
-            profile = build_learner_profile(prior)
-            summary = profile.strategies.get((attempt.metadata.skills[0].key, STRATEGY_KEY))
-            if summary and summary.latest:
-                strategy = "Trong bài trước cùng kỹ năng, học sinh đã tách hạng tử chứa ẩn trước."
-                sources.append(summary.latest)
+    primary = attempt.metadata.primary_skill
+    notes = {key: note for key, note in strategy_notes(attempt).items() if primary and key[0] == primary.key}
+    if current.valid_prefix:
+        notes = {key: notes[key] for key in observed_strategies(attempt, current.valid_prefix) if key in notes}
+    if notes:
+        prior = EvidenceSnapshot(evidence.snapshot_at, tuple(
+            row for row in evidence.attempts
+            if row.id != attempt_id and row.problem_kind == attempt.problem_kind and row.assume_pos == attempt.assume_pos
+        ))
+        profile = build_learner_profile(prior)
+        options = [(profile.strategies[key].latest, key) for key in notes if key in profile.strategies]
+        if options:
+            observation, key = max(options, key=lambda pair: (pair[0].at, pair[0].attempt_id, pair[1]))
+            strategy = notes[key]
+            sources.append(observation)
     return TutoringEvidence(diagnosis, strategy, tuple(sources))
 
 
 def select_support_suggestion(evidence: EvidenceSnapshot, attempt_id: int) -> SupportSuggestion | None:
     attempt = next((row for row in evidence.attempts if row.id == attempt_id), None)
-    if attempt is None or len(attempt.metadata.skills) != 1 or derive_attempt_facts(attempt).completed:
+    if attempt is None or (primary := attempt.metadata.primary_skill) is None or derive_attempt_facts(attempt).completed:
         return None
     profile = build_learner_profile(evidence)
     rates: dict[str, Fraction] = {}
     for level in ("concept", "hint"):
-        item = profile.support.get((attempt.metadata.skills[0].key, level))
+        item = profile.support.get((primary.key, level))
         if item and item.follow_ups.eligible.count >= MIN_SUPPORT_EPISODES:
             rate = item.follow_ups.rate
             if rate is not None:
