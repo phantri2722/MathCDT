@@ -157,9 +157,9 @@ export function ExerciseCatalog() {
     {actionError && <p className="catalog-action-error" role="alert">{actionError} Bạn có thể nhấn lại để thử cùng yêu cầu.</p>}
     <div className="catalog-featured-grid">
       {continued ? <section className="catalog-featured-card" aria-labelledby="continue-title">
-        <div className="catalog-card-heading"><span className="catalog-eyebrow"><RotateCcw size={16} aria-hidden="true" />TIẾP TỤC LUYỆN TẬP</span><StatusTag status="in_progress" /></div>
+        <div className="catalog-card-heading"><span className="catalog-eyebrow"><RotateCcw size={16} aria-hidden="true" />TIẾP TỤC LUYỆN TẬP</span>{continued.completedAttemptId ? <Tag tone="info">Đang luyện lại</Tag> : <StatusTag status="in_progress" />}</div>
         <h2 id="continue-title">{continued.title}</h2><p className="catalog-featured-equation">{equation(continued.equation)}</p>
-        <div className="catalog-card-bottom"><p>Mở lại các bước đã lưu.<br />Tiếp tục từ phần bạn đang làm.</p><LinkButton className="catalog-primary-action" href={`/practice/${continued.openAttemptId}`}>Tiếp tục bài tập<ArrowRight size={16} aria-hidden="true" /></LinkButton></div>
+        <div className="catalog-card-bottom"><p>{continued.completedAttemptId ? <>Bạn đã hoàn thành bài này trước đó.<br />Tiếp tục lượt luyện lại đang mở.</> : <>Mở lại các bước đã lưu.<br />Tiếp tục từ phần bạn đang làm.</>}</p><LinkButton className="catalog-primary-action" href={`/practice/${continued.openAttemptId}`}>Tiếp tục bài tập<ArrowRight size={16} aria-hidden="true" /></LinkButton></div>
       </section> : <section className="catalog-featured-card catalog-no-resume" aria-labelledby="new-title">
         <span className="catalog-eyebrow"><BookOpen size={16} aria-hidden="true" />LUYỆN TẬP TỪNG BƯỚC</span><h2 id="new-title">Sẵn sàng cho một bài luyện mới?</h2><p>Nhập từng phương trình, xem phản hồi và chỉnh sửa lời giải bất cứ lúc nào.</p>
         {fresh && <Button size="md" disabled={!!pending} onClick={() => void begin(fresh.id)}>{pending ? "Đang mở bài…" : "Bắt đầu luyện tập"}<ArrowRight size={16} aria-hidden="true" /></Button>}
@@ -184,16 +184,16 @@ export function ExerciseCatalog() {
         {matching.map(item => <li key={item.id} className="exercise-tile">
           <div className="exercise-cover">{equation(item.equation)}</div>
           <div className="exercise-details">
-            <StatusTag status={item.status} />
+            <div className="exercise-status-row"><StatusTag status={item.status} />{item.status === "completed" && item.openAttemptId && <Tag tone="info">Đang luyện lại</Tag>}</div>
             <h3>{item.title}</h3>
             <p>{item.statement || item.kind}</p>
           </div>
-          <div className="catalog-actions">{item.openAttemptId && <LinkButton variant="text" size="sm" href={`/practice/${item.openAttemptId}`} aria-label={`Tiếp tục: ${item.title}`}>Tiếp tục<ArrowRight size={14} aria-hidden="true" /></LinkButton>}
-          {item.completedAttemptId && <LinkButton variant="text" size="sm" href={`/practice/${item.completedAttemptId}`} aria-label={`Xem lại: ${item.title}`}>Xem lại<ArrowRight size={14} aria-hidden="true" /></LinkButton>}
-          {!item.openAttemptId && !item.completedAttemptId && <Button variant="text" disabled={!!pending} aria-label={`Bắt đầu: ${item.title}`} onClick={() => void begin(item.id)}>{pending === item.id ? "Đang mở…" : "Bắt đầu"}<ArrowRight size={14} aria-hidden="true" /></Button>}
-          {(item.openAttemptId || item.completedAttemptId) && <Button variant="text" disabled={!!pending} onClick={() => void begin(item.id)} aria-label={`Luyện lại: ${item.title}`}>{pending === item.id ? "Đang mở…" : "Luyện lại"}</Button>}
-          {canManageExercise(item) && <Button variant="text" size="sm" onClick={() => openEditModal(item)} aria-label={`Sửa: ${item.title}`}><Pencil size={14} aria-hidden="true" />Sửa</Button>}
-          {canManageExercise(item) && <Button variant="text" size="sm" onClick={() => { setDeletingExercise(item); setDeleteError(null); }} aria-label={`Xóa: ${item.title}`}><Trash2 size={14} aria-hidden="true" />Xóa</Button>}</div>
+          <div className="catalog-actions">{item.openAttemptId && <LinkButton variant="text" size="sm" className="catalog-card-stretched-action" href={`/practice/${item.openAttemptId}`} aria-label={`Tiếp tục: ${item.title}`}>Tiếp tục<ArrowRight size={14} aria-hidden="true" /></LinkButton>}
+          {item.completedAttemptId && <LinkButton variant="text" size="sm" className={item.openAttemptId ? "catalog-secondary-link" : "catalog-card-stretched-action"} href={`/practice/${item.completedAttemptId}`} aria-label={`Xem lại: ${item.title}`}>Xem lại<ArrowRight size={14} aria-hidden="true" /></LinkButton>}
+          {!item.openAttemptId && !item.completedAttemptId && <Button variant="text" className="catalog-card-stretched-action" disabled={!!pending} aria-label={`Bắt đầu: ${item.title}`} onClick={() => void begin(item.id)}>{pending === item.id ? "Đang mở…" : "Bắt đầu"}<ArrowRight size={14} aria-hidden="true" /></Button>}
+          {(item.openAttemptId || item.completedAttemptId) && <Button variant="text" className="catalog-secondary-action-item" disabled={!!pending} onClick={() => void begin(item.id)} aria-label={`Luyện lại: ${item.title}`}>{pending === item.id ? "Đang mở…" : "Luyện lại"}</Button>}
+          {canManageExercise(item) && <Button variant="text" size="sm" className="catalog-secondary-action-item" onClick={() => openEditModal(item)} aria-label={`Sửa: ${item.title}`}><Pencil size={14} aria-hidden="true" />Sửa</Button>}
+          {canManageExercise(item) && <Button variant="text" size="sm" className="catalog-secondary-action-item" onClick={() => { setDeletingExercise(item); setDeleteError(null); }} aria-label={`Xóa: ${item.title}`}><Trash2 size={14} aria-hidden="true" />Xóa</Button>}</div>
         </li>)}
       </ul> : <div className="catalog-empty"><SearchX size={36} strokeWidth={1.25} aria-hidden="true" /><h3>{exercises.length ? "Không tìm thấy bài tập" : "Chưa có bài tập"}</h3><p>{exercises.length ? "Thử từ khóa khác hoặc đặt lại bộ lọc để xem các bài hiện có." : "Ngân hàng bài tập hiện đang trống. Hãy quay lại sau."}</p>{exercises.length > 0 && <Button variant="outline" size="md" onClick={resetFilters}>Đặt lại bộ lọc</Button>}</div>}</div>
       <div className="catalog-table-footer"><p>Hiển thị {matching.length} / {exercises.length} bài tập</p><div className="catalog-keyboard-tip"><Keyboard size={14} aria-hidden="true" /><span>Nhấn Enter để gửi từng bước giải khi luyện tập.</span></div></div>

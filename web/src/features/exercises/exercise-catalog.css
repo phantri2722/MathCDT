@@ -137,14 +137,27 @@
   padding: 0;
 }
 .exercise-tile {
+  position: relative;
   min-width: 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
   background: white;
-  border: 1px solid #e4e4e7;
+  border: 1px solid #d4d4d8;
   border-radius: 16px;
   box-shadow: 0 2px 5px #18181b08;
+  cursor: pointer;
+  transition: border-color 150ms, box-shadow 150ms, transform 150ms;
+}
+.exercise-tile:hover {
+  border-color: #232326;
+  box-shadow: 0 8px 20px #18181b12;
+  transform: translateY(-1px);
+}
+.exercise-tile:has(.catalog-card-stretched-action:focus-visible) {
+  outline: 2px solid #18181b;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px var(--primary-focus);
 }
 .exercise-cover {
   display: grid;
@@ -157,13 +170,19 @@
   color: #233d35;
   font-size: 26px;
   overflow-wrap: anywhere;
+  user-select: none;
 }
 .exercise-tile:nth-child(3n + 2) .exercise-cover { background-color: #e4e9f5; color: #303b56; }
 .exercise-tile:nth-child(3n) .exercise-cover { background-color: #f2e8d6; color: #50402a; }
 .exercise-details { padding: 17px 18px 12px; }
-.exercise-details h3 { font-size: 16px; font-weight: 600; margin: 10px 0 4px; }
-.exercise-details p { color: #626269; font-size: 12px; }
-.exercise-tile .catalog-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding: 10px 14px; border-top: 1px solid #eee; }
+.exercise-status-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.exercise-details h3 { font-size: 16px; font-weight: 600; margin: 10px 0 4px; user-select: none; }
+.exercise-details p { color: #52525b; font-size: 13px; margin: 0; }
+.exercise-tile .catalog-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding: 10px 14px; border-top: 1px solid #e4e4e7; }
+.catalog-card-stretched-action::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+.catalog-card-stretched-action:focus-visible { outline: none; box-shadow: none; }
+.catalog-secondary-link,
+.catalog-secondary-action-item { position: relative; z-index: 2; }
 .catalog-featured-card { border-radius: 18px; box-shadow: 0 2px 5px #18181b08; }
 .catalog-recommendation { background: #eff5f1; }
 .catalog-intro h1, .page-heading { font-weight: 600; letter-spacing: -.035em; }
