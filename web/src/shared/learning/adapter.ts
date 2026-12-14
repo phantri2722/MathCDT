@@ -9,8 +9,8 @@ export const PROBLEM_KIND_LABELS: Record<ProblemKind, string> = {
 };
 
 export const PROBLEM_KIND_HINTS: Record<ProblemKind, string> = {
-  equation: "Nhập từng bước biến đổi tương đương (hỗ trợ biến từ đề bài, căn, trị tuyệt đối, bất phương trình).",
-  evaluate: "Nhập từng bước rút gọn đến giá trị cuối cùng (hỗ trợ phân số, pi, gcd(a,b), lcm(a,b)).",
+  equation: "Nhập từng bước biến đổi tương đương (hỗ trợ biến từ đề bài, căn, trị tuyệt đối, bất phương trình, mũ, ln, lg, logbase).",
+  evaluate: "Nhập từng bước rút gọn đến giá trị cuối cùng (hỗ trợ phân số, căn thức, pi, gcd(a,b), lcm(a,b), C(n,k)/binomial(n,k), n!).",
   expand: "Nhập từng bước biến đổi cho đến khi đa thức được khai triển và rút gọn hoàn toàn.",
   factor: "Nhập từng bước biến đổi cho đến khi đa thức được phân tích thành tích các nhân tử.",
   prime_factor: "Viết tích các thừa số nguyên tố (vd: 2^3*3^2*5 hoặc 2*2*2*3*3*5; không viết dấu '=' ở đầu dòng).",
@@ -50,6 +50,7 @@ export function adaptExercise(response: ExerciseResponse, summaries: AttemptSumm
     problemKind,
     assumePos,
     statement,
+    authorId: response.author_id ?? null,
     status: response.completed ? "completed" : response.has_attempt ? "in_progress" : "not_started",
     hasAttempt: response.has_attempt,
     openAttemptId: summaries.find(attempt => attempt.exercise_id === response.id && !attempt.completed)?.id,

@@ -21,6 +21,7 @@ export interface ExerciseResponse {
   problem_kind?: ProblemKind;
   assume_pos?: boolean;
   statement?: string | null;
+  author_id?: Identifier | null;
   has_attempt: boolean;
   completed: boolean;
 }
@@ -85,6 +86,7 @@ export interface Exercise {
   problemKind: ProblemKind;
   assumePos: boolean;
   statement: string | null;
+  authorId: Identifier | null;
   topic: string;
   kind: string;
   description: string;

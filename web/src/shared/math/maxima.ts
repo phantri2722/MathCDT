@@ -5,6 +5,10 @@ const TEX_WORDS: Record<string, string> = {
   nounor: "\\ \\text{hoặc}\\ ",
   "%i": "i",
   "%pi": "\\pi ",
+  "%e": "e",
+  "e": "e",
+  ln: "\\ln",
+  lg: "\\lg",
   emptyset: "\\varnothing ",
   universalset: "\\mathbb{R}",
   inf: "\\infty ",
@@ -130,6 +134,6 @@ export function mathliveToMaxima(ascii: string): string {
   }
   const finalText = open ? text : out;
   return finalText
-    .replace(/\b(gcd|lcm|sqrt|abs)\s+\(/g, "$1(")
+    .replace(/\b(gcd|lcm|sqrt|abs|binomial|C|ln|lg|logbase)\s+\(/g, "$1(")
     .replace(/(?<![A-Za-z_])(\d+(?:\.\d+)?)(?=[A-Za-z])/g, "$1*");
 }

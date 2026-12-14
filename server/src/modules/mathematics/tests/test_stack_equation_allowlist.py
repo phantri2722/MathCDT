@@ -57,8 +57,9 @@ REJECTED = [
     ("nounand=1", "nounand"),
     ("x nounand y=1", "nounand"),
     ("xy=1", "'xy'"),
-    ("e=x", "'e'"),
+    ("e=1", "variable"),
     ("i=x", "'i'"),
+    ("log(x)=2", "logbase"),
     ("sin(x)=0", "'sin'"),
     ("x=" + "1" * 7, "6 digits"),
     ("x=1." + "1" * 7, "6 digits"),
@@ -145,8 +146,10 @@ class StackEquationAllowlistTests(unittest.TestCase):
         self.assertIn("ta:[x=1 nounor x=2];", definition)
         self.assertNotIn("SOL=", definition)
         solving = stack_v1._question_definition("x+y=3 and x-y=1", solve=True)
-        self.assertIn("fourier_elim([x+y=3,x-y=1],[x,y])", solving)
+        self.assertIn("radcan(solve([x+y=3,x-y=1],[x,y]))", solving)
         self.assertIn("SOL={#mcdt_sol#}@@", solving)
+        solving_ineq = stack_v1._question_definition("x^2 - 4 <= 0", solve=True)
+        self.assertIn("fourier_elim([x^2 - 4 <= 0],[x])", solving_ineq)
 
     def test_problem_kinds_and_assume_pos(self):
         # evaluate
@@ -159,14 +162,49 @@ class StackEquationAllowlistTests(unittest.TestCase):
             "gcd(24,36)",
             "lcm(12,18,24)",
             "2.5*pi",
+            "sqrt(8)",
+            "1/sqrt(2)",
+            "binomial(10,3)",
+            "C(10,3)",
+            "5!",
+            "20!",
         ):
             with self.subTest(kind="evaluate", expr=expr):
                 validate_stack_equation(expr, kind="evaluate")
 
-        for bad in ("sqrt(8)", "1,2", "gcd(1,2),3", "(1,2)", "gcd(1)", "gcd(1,2,3,4,5)", "x+1=2"):
+        for bad in (
+            "1,2",
+            "gcd(1,2),3",
+            "(1,2)",
+            "gcd(1)",
+            "gcd(1,2,3,4,5)",
+            "x+1=2",
+            "C(10)",
+            "C(10,3,1)",
+            "21!",
+            "x!",
+            "(5!)!",
+        ):
             with self.subTest(kind="evaluate_bad", expr=bad):
                 with self.assertRaises(StackConfigurationError):
                     validate_stack_equation(bad, kind="evaluate")
+
+        # equation exp/log
+        for expr in (
+            "2^x = 8",
+            "3^(2*x-1) = 27",
+            "e^x = 5",
+            "ln(x) = 2",
+            "lg(x) = 2",
+            "logbase(x, 2) = 3",
+        ):
+            with self.subTest(kind="equation_exp_log", expr=expr):
+                validate_stack_equation(expr, kind="equation")
+
+        for bad in ("x^x = 1", "2^(2^x) = 8", "log(x) = 2", "logbase(x) = 1", "5! = x"):
+            with self.subTest(kind="equation_exp_log_bad", expr=bad):
+                with self.assertRaises(StackConfigurationError):
+                    validate_stack_equation(bad, kind="equation")
 
         # expand & factor
         validate_stack_equation("(x+1)^2", kind="expand")

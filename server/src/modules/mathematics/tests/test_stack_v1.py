@@ -177,3 +177,27 @@ class StackV1Tests(unittest.TestCase):
             stack_v1._normalize_student_line("u_1+2.5d=9"),
             "u_1+(5/2)*d=9",
         )
+        self.assertEqual(
+            stack_v1._normalize_student_line("C (10,3)", kind="evaluate"),
+            "binomial(10,3)",
+        )
+
+    def test_phase2_question_definition_and_learner_cost(self):
+        self.assertIn("mcdt_ok_rad", stack_v1._question_definition("sqrt(8)", kind="evaluate"))
+        self.assertIn("binomial(10,3)", stack_v1._question_definition("C(10,3)", kind="evaluate"))
+        q_log = stack_v1._question_definition("lg(x) = 2", solve=True)
+        self.assertIn("radcan(solve(", q_log)
+        self.assertIn("log(10)", q_log)
+
+        # Factorial cost guard: <= 20 allowed in evaluate, > 20 or nested rejected
+        stack_v1._check_learner_cost("5! + 20!", "5!", kind="evaluate")
+        for bad in ("21!", "(5!)!", "x!"):
+            with self.assertRaises(stack_v1.StackStudentInputError):
+                stack_v1._check_learner_cost(bad, "5!", kind="evaluate")
+        with self.assertRaises(stack_v1.StackStudentInputError):
+            stack_v1._check_learner_cost("x = 5!", "x = 1", kind="equation")
+
+        # Variable exponent cost guard in equation: 2^x and 3^(2*x-1) allowed, 2^(2^x) rejected
+        stack_v1._check_learner_cost("3^(2*x-1) = 27", "2^x = 8", kind="equation")
+        with self.assertRaises(stack_v1.StackStudentInputError):
+            stack_v1._check_learner_cost("2^(2^x) = 8", "2^x = 8", kind="equation")
