@@ -1320,6 +1320,10 @@ components:
           - expand
           - factor
           - prime_factor
+          - derivative
+          - integral
+          - vector
+          - set
           title: Problem Kind
           default: equation
         assume_pos:
@@ -1378,6 +1382,10 @@ components:
           - expand
           - factor
           - prime_factor
+          - derivative
+          - integral
+          - vector
+          - set
           title: Problem Kind
           default: equation
         assume_pos:
@@ -1569,6 +1577,10 @@ components:
           - expand
           - factor
           - prime_factor
+          - derivative
+          - integral
+          - vector
+          - set
           title: Problem Kind
           default: equation
         assume_pos:
@@ -1841,6 +1853,10 @@ components:
           - expand
           - factor
           - prime_factor
+          - derivative
+          - integral
+          - vector
+          - set
           title: Problem Kind
           default: equation
         assume_pos:
@@ -2085,6 +2101,10 @@ components:
           - expand
           - factor
           - prime_factor
+          - derivative
+          - integral
+          - vector
+          - set
           title: Problem Kind
           default: equation
         assume_pos:
@@ -2210,6 +2230,10 @@ components:
           - expand
           - factor
           - prime_factor
+          - derivative
+          - integral
+          - vector
+          - set
           title: Problem Kind
           default: equation
         assume_pos:

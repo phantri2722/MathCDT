@@ -17,6 +17,10 @@ const problemKindPlaceholders: Record<ProblemKind, string> = {
   expand: "vd: (x + 1)^2",
   factor: "vd: x^2 - 4",
   prime_factor: "vd: 360",
+  derivative: "vd: x^2*sin(x)",
+  integral: "vd: x^2",
+  vector: "vd: [1, 2] + [3, 4] hoặc [1, 2] . [3, 4]",
+  set: "vd: union({1, 2}, {2, 3})",
 };
 
 type StatusFilter = "all" | ExerciseWithProgress["status"];

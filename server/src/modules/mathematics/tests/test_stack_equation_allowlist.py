@@ -206,6 +206,26 @@ class StackEquationAllowlistTests(unittest.TestCase):
                 with self.assertRaises(StackConfigurationError):
                     validate_stack_equation(bad, kind="equation")
 
+        # algebraic kinds: derivative, integral, vector, set
+        validate_stack_equation("x^2*sin(x) + sqrt(x)", kind="derivative")
+        validate_stack_equation("2*x + cos(x)", kind="integral")
+        validate_stack_equation("[1, 2] + [3, 4]", kind="vector")
+        validate_stack_equation("[1, 2] . [3, 4]", kind="vector")
+        validate_stack_equation("union({1, 2}, {2, 3})", kind="set")
+        validate_stack_equation("{}", kind="set")
+        for kind, bad in (
+            ("derivative", "x + y"),
+            ("derivative", "2*x = 4"),
+            ("integral", "5"),
+            ("vector", "1 + 2"),
+            ("vector", "[1, 2"),
+            ("set", "[1, 2]"),
+            ("set", "union({1, 2})"),
+        ):
+            with self.subTest(kind=kind, bad=bad):
+                with self.assertRaises(StackConfigurationError):
+                    validate_stack_equation(bad, kind=kind)
+
         # expand & factor
         validate_stack_equation("(x+1)^2", kind="expand")
         validate_stack_equation("x^2-4", kind="factor")

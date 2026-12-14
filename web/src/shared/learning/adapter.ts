@@ -6,6 +6,10 @@ export const PROBLEM_KIND_LABELS: Record<ProblemKind, string> = {
   expand: "Khai triển / rút gọn đa thức",
   factor: "Phân tích đa thức thành nhân tử",
   prime_factor: "Phân tích thừa số nguyên tố",
+  derivative: "Tính đạo hàm",
+  integral: "Tìm nguyên hàm",
+  vector: "Vectơ và tọa độ",
+  set: "Phép toán tập hợp",
 };
 
 export const PROBLEM_KIND_HINTS: Record<ProblemKind, string> = {
@@ -14,7 +18,15 @@ export const PROBLEM_KIND_HINTS: Record<ProblemKind, string> = {
   expand: "Nhập từng bước biến đổi cho đến khi đa thức được khai triển và rút gọn hoàn toàn.",
   factor: "Nhập từng bước biến đổi cho đến khi đa thức được phân tích thành tích các nhân tử.",
   prime_factor: "Viết tích các thừa số nguyên tố (vd: 2^3*3^2*5 hoặc 2*2*2*3*3*5; không viết dấu '=' ở đầu dòng).",
+  derivative: "Nhập đáp án đạo hàm cuối cùng (vd: 2*x*sin(x) + x^2*cos(x)).",
+  integral: "Nhập đáp án nguyên hàm cuối cùng và nhớ cộng hằng số c (vd: x^3/3 + c).",
+  vector: "Nhập kết quả cuối cùng dạng vectơ [a, b] hoặc một số (vd: [4, 6] hoặc 11).",
+  set: "Nhập kết quả cuối cùng dạng tập hợp {a, b, c} (vd: {1, 2, 3}).",
 };
+
+export function isFinalAnswerKind(kind: ProblemKind): boolean {
+  return kind === "derivative" || kind === "integral" || kind === "vector" || kind === "set";
+}
 
 /** The checker supports lower-case x. Only equation submission calls this helper. */
 export function canonicalizeEquationInput(equation: string): string {

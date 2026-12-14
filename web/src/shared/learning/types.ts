@@ -1,6 +1,15 @@
 /** PostgreSQL BIGINT identifiers and versions stay decimal strings in the browser. */
 export type Identifier = string;
-export type ProblemKind = "equation" | "evaluate" | "expand" | "factor" | "prime_factor";
+export type ProblemKind =
+  | "equation"
+  | "evaluate"
+  | "expand"
+  | "factor"
+  | "prime_factor"
+  | "derivative"
+  | "integral"
+  | "vector"
+  | "set";
 export type StepStatus = "valid" | "invalid" | "unsupported" | "check_failed" | "pending" | "outdated";
 export type HelpLevel = "concept" | "hint" | "worked_step" | "full_solution";
 export type Presentation = "standard" | "simpler" | "different_explanation" | "example";

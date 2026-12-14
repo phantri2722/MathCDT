@@ -201,3 +201,29 @@ class StackV1Tests(unittest.TestCase):
         stack_v1._check_learner_cost("3^(2*x-1) = 27", "2^x = 8", kind="equation")
         with self.assertRaises(stack_v1.StackStudentInputError):
             stack_v1._check_learner_cost("2^(2^x) = 8", "2^x = 8", kind="equation")
+
+    def test_algebraic_kinds_question_definition_and_solve(self):
+        q_diff = stack_v1._question_definition("x^2*sin(x)", kind="derivative", solve=True)
+        self.assertIn("type: algebraic", q_diff)
+        self.assertIn("answertest: Diff", q_diff)
+        q_int = stack_v1._question_definition("x^2", kind="integral", solve=True)
+        self.assertIn("answertest: Int", q_int)
+        self.assertIn("integrate(x^2,mcdt_v)", q_int)
+        q_vec = stack_v1._question_definition("[1,2]+[3,4]", kind="vector")
+        self.assertIn("answertest: EqualComAss", q_vec)
+        q_set = stack_v1._question_definition("union({1,2},{2,3})", kind="set")
+        self.assertIn("answertest: Sets", q_set)
+
+        def solve_handler(_request):
+            return httpx.Response(
+                200,
+                json=_stack_payload(
+                    ["chain-invalid"],
+                    prts={"prt1": "SOL=x^3/3+c@@"},
+                ),
+            )
+
+        with self._mock_client(solve_handler):
+            solved = stack_v1.solve_stack_equation("x^2", kind="integral")
+        self.assertEqual(solved.status, "ok")
+        self.assertEqual(solved.solution, "x^3/3+c")

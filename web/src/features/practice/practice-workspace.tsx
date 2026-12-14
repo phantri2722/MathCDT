@@ -12,7 +12,7 @@ import { Modal } from "@/shared/ui/dialog";
 import { displayMathVariables } from "@/shared/math/format";
 import { MathStepInput, MaximaMath } from "@/shared/math/math-step-input";
 import { ApiError } from "@/shared/api/client";
-import { PROBLEM_KIND_HINTS, PROBLEM_KIND_LABELS, useLearning } from "@/shared/learning";
+import { isFinalAnswerKind, PROBLEM_KIND_HINTS, PROBLEM_KIND_LABELS, useLearning } from "@/shared/learning";
 import type { HelpLevel, Presentation, StepStatus, TutorExchange, TutorRequestInput } from "@/shared/learning/types";
 import "./practice-workspace.css";
 
@@ -328,7 +328,7 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
 
   return <div className="practice-workspace">
     <nav className="practice-breadcrumb" aria-label="Đường dẫn"><Link href="/exercises">Thư viện bài tập</Link><ChevronRight size={12} /><span>{exercise?.topic ?? "Luyện tập toán"}</span><ChevronRight size={12} /><span>Bài làm #{attempt.id}</span></nav>
-    <div className="practice-page-heading"><div><h1>{exercise?.title ?? "Luyện tập từng bước"}</h1><p>Viết từng bước biến đổi. Hiểu rõ cách bạn đi đến đáp án.</p></div><div className="practice-heading-meta">{attempt.completed && <Tag tone="success">Đã hoàn thành</Tag>}<Tag tone="primary">{exercise?.kind ?? PROBLEM_KIND_LABELS[attempt.problemKind]}</Tag>{attempt.assumePos && <Tag tone="primary">Ẩn dương</Tag>}<Tag>Bài làm #{attempt.id}</Tag></div></div>
+    <div className="practice-page-heading"><div><h1>{exercise?.title ?? "Luyện tập từng bước"}</h1><p>Viết từng bước biến đổi. Hiểu rõ cách bạn đi đến đáp án.</p></div><div className="practice-heading-meta">{attempt.completed && <Tag tone="success">Đã hoàn thành</Tag>}<Tag tone="primary">{exercise?.kind ?? PROBLEM_KIND_LABELS[attempt.problemKind]}</Tag>{attempt.assumePos && <Tag tone="primary">Ẩn dương</Tag>}{isFinalAnswerKind(attempt.problemKind) && <Tag tone="neutral">Chấm đáp án cuối</Tag>}<Tag>Bài làm #{attempt.id}</Tag></div></div>
     {(loadIssue || conflictNeedsReload) && <div className={`practice-sync-error ${conflictNeedsReload ? "practice-conflict" : ""}`} role="alert"><div><p>{conflictNeedsReload ? "Bài làm đã thay đổi trên máy chủ. Bản nháp của bạn vẫn được giữ; hãy tải bản mới nhất và kiểm tra trước khi gửi lại." : loadIssue?.message}</p><Button size="sm" variant="outline" disabled={loading} onClick={() => void reloadCurrentAttempt()}><RefreshCw size={13} />{loading ? "Đang tải…" : "Tải bản mới nhất"}</Button></div></div>}
     <div className="practice-columns">
       <div className="practice-main-column">

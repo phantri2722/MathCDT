@@ -21,7 +21,7 @@ class ExerciseBankValidationTests(unittest.TestCase):
         rows = _ROW_PATTERN.findall(sql)
         phase1_rows = _PHASE1_ROW_PATTERN.findall(sql)
         self.assertEqual(len(rows), 45)
-        self.assertEqual(len(phase1_rows), 21)
+        self.assertEqual(len(phase1_rows), 29)
         seen_keys: set[str] = set()
         for key, equation in rows:
             with self.subTest(exercise=key):

@@ -65,15 +65,11 @@ Tất cả các dạng đều đi qua **Node 0 (`EquivFirst`)** với `questions
 
 ---
 
-## 4. Giới hạn đã biết & Lộ trình tiếp theo
+## 4. Giới hạn đã biết & Trạng thái lộ trình
 
-1. **Giới hạn hiện tại của Đợt 1:**
+1. **Giới hạn hiện tại:**
    - Ngữ cảnh văn bản (`statement`) chỉ để hiển thị; bước lập mô hình từ lời văn sang biểu thức chưa được chấm.
-   - Chưa hỗ trợ căn thức (`sqrt`) trong `evaluate`.
-   - Giao diện giáo viên mới có Tạo + Xem trước (chưa nối UI Sửa/Xóa dù backend đã có `PATCH`/`DELETE /exercises/{id}`).
-2. **Đợt 2 (giữ engine `EquivFirst`):**
-   - Tổ hợp & xác suất (`binomial(n,k)` / map `C(n,k)`, giai thừa `!` giới hạn cận trên chống DoS).
-   - Phương trình mũ & logarit (`ln`, `lg`, `logbase`, mở biến trên số mũ có kiểm soát chi phí).
    - *Không* đưa phương trình lượng giác vào `EquivFirst` vì STACK đánh dấu sai nghiệm tổng quát (`sin(x)=1/2 → x=pi/6` bị chấm đúng, còn họ nghiệm `+ 2*k*pi` bị chấm sai).
-3. **Đợt 3 (bổ sung chế độ `input: algebraic` chấm đáp án cuối):**
-   - Đạo hàm (`Diff`), Nguyên hàm (`Int`), Vectơ và Tập hợp (`AlgEquiv`).
+2. **Các hạng mục đã hoàn thành ở các đợt tiếp theo:**
+   - **Hoàn thiện Đợt 1 & Đợt 2 ([stack-phase2-spec.md](stack-phase2-spec.md)):** hỗ trợ căn thức rút gọn (`sqrt`) trong `evaluate`, giao diện Sửa/Xóa bài tập cho giáo viên, tổ hợp & xác suất (`binomial`/`C`, `!`), phương trình mũ & logarit (`ln`, `lg`, `logbase`).
+   - **Đợt 3 ([stack-phase3-spec.md](stack-phase3-spec.md)):** bổ sung chế độ `input: algebraic` chấm đáp án cuối cho Đạo hàm (`Diff`), Nguyên hàm (`Int`), Vectơ (`EqualComAss`) và Tập hợp (`Sets`).

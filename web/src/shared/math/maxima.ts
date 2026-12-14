@@ -9,6 +9,13 @@ const TEX_WORDS: Record<string, string> = {
   "e": "e",
   ln: "\\ln",
   lg: "\\lg",
+  sin: "\\sin",
+  cos: "\\cos",
+  tan: "\\tan",
+  exp: "\\exp",
+  union: "\\cup",
+  intersection: "\\cap",
+  setdifference: "\\setminus",
   emptyset: "\\varnothing ",
   universalset: "\\mathbb{R}",
   inf: "\\infty ",
@@ -19,12 +26,15 @@ const TEX_OPS: Record<string, string> = {
   ">=": "\\ge ",
   "#": "\\ne ",
   ",": ",\\ ",
+  "{": "\\{",
+  "}": "\\}",
+  ".": "\\cdot ",
 };
 
 /** TeX for a Maxima expression, or null when it contains unsupported tokens. */
 export function maximaToTex(src: string): string | null {
   const tokens: string[] = [];
-  const re = /\s*(\d+(?:\.\d+)?|%?[A-Za-z_]\w*|<=|>=|[-+*/^()=<>#,[\]])/y;
+  const re = /\s*(\d+(?:\.\d+)?|%?[A-Za-z_]\w*|<=|>=|[-+*/^()=<>#,[\]{}.])/y;
   const text = src.trim();
   while (re.lastIndex < text.length) {
     const m = re.exec(text);
@@ -134,6 +144,6 @@ export function mathliveToMaxima(ascii: string): string {
   }
   const finalText = open ? text : out;
   return finalText
-    .replace(/\b(gcd|lcm|sqrt|abs|binomial|C|ln|lg|logbase)\s+\(/g, "$1(")
+    .replace(/\b(gcd|lcm|sqrt|abs|binomial|C|ln|lg|logbase|sin|cos|tan|exp|union|intersection|setdifference)\s+\(/g, "$1(")
     .replace(/(?<![A-Za-z_])(\d+(?:\.\d+)?)(?=[A-Za-z])/g, "$1*");
 }

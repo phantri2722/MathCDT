@@ -95,7 +95,17 @@ values
     ('exp-linear-1', '3^(2*x - 1) = 27', 'equation', false, 'Giải phương trình mũ đưa về cùng cơ số.', now()),
     ('log-ln-1', 'ln(x) = 2', 'equation', false, 'Giải phương trình logarit tự nhiên.', now()),
     ('log-lg-1', 'lg(x) = 2', 'equation', false, 'Giải phương trình logarit thập phân.', now()),
-    ('log-base2-1', 'logbase(x, 2) = 3', 'equation', false, 'Giải phương trình logarit cơ số 2.', now())
+    ('log-base2-1', 'logbase(x, 2) = 3', 'equation', false, 'Giải phương trình logarit cơ số 2.', now()),
+
+    -- Category 12: Phase 3 algebraic final-answer kinds (derivative, integral, vector, set)
+    ('calc-diff-poly', 'x^3 + 3*x^2 - 5', 'derivative', false, 'Tính đạo hàm của đa thức theo biến x.', now()),
+    ('calc-diff-product', 'x^2*sin(x)', 'derivative', false, 'Tính đạo hàm của tích x^2*sin(x) theo biến x.', now()),
+    ('calc-int-poly', 'x^2', 'integral', false, 'Tìm nguyên hàm của x^2 (nhớ cộng hằng số c).', now()),
+    ('calc-int-trig', '2*x + cos(x)', 'integral', false, 'Tìm nguyên hàm của 2*x + cos(x) (nhớ cộng hằng số c).', now()),
+    ('vec-add-2d', '[1, 2] + [3, 4]', 'vector', false, 'Tính tổng hai vectơ [1, 2] và [3, 4].', now()),
+    ('vec-dot-2d', '[1, 2] . [3, 4]', 'vector', false, 'Tính tích vô hướng của hai vectơ [1, 2] và [3, 4].', now()),
+    ('set-union-basic', 'union({1, 2}, {2, 3})', 'set', false, 'Tìm hợp của hai tập hợp {1, 2} và {2, 3}.', now()),
+    ('set-intersection-basic', 'intersection({1, 2, 3}, {2, 3, 4})', 'set', false, 'Tìm giao của hai tập hợp {1, 2, 3} và {2, 3, 4}.', now())
 on conflict (exercise_key) do nothing;
 
 commit;
