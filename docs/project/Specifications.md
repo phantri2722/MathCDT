@@ -26,33 +26,33 @@ Exercise listing/selection requires verified-account login. Selection creates or
 
 ### SPEC02 — Input interpretation and supported domain
 
-**Input:** entered equation/step text.
+**Input:** a teacher-authored problem, or entered student step text.
 
-**Output:** preserve the original text and return either its interpreted equation plus exact affine representation, or `unsupported` with a reason and an input example. Show the interpretation with the submitted work so transcription can be corrected. Runtime failure produces `check_failed`, not a mathematical judgment.
+**Output:** preserve the original text. A problem is accepted only if it passes the allowlist below; otherwise authoring is rejected with a machine-readable reason (for example `implicit_multiplication`) and a message. A student step is checked as one bounded line; a step that fails the bounds below, or that STACK reports as not gradable, returns `unsupported` with its limitation. Show the interpretation with the submitted work (the web client renders Maxima syntax as KaTeX) so transcription can be corrected. A runtime failure (STACK unconfigured, unreachable, busy, timed out, or returning a malformed response) produces `check_failed`, not a mathematical judgment.
 
-**Proposed domain:** equations in one variable `x` over the real numbers whose sides are built from exact rational constants and `x`, using parentheses, addition, subtraction, multiplication with at least one constant operand, and division by a nonzero constant. Decimal literals, if supported, denote exact finite rationals; the accepted decimal notation must be documented. Common forms such as `2x` and `2(x + 3)` are interpreted as multiplication. Variable products, variable denominators, powers/functions, multiple variables, and undefined division are outside this default. Return a reason rather than attempting an unconstrained evaluation of input text.
+**Supported domain (`stack_v1`):** real-valued problems in `x` and optionally `y`: linear and quadratic equations, equations with `x` in a denominator, `sqrt` of constant expressions, `abs`, inequalities (`<`, `>`, `<=`, `>=`), and `and`/`or` combinations of relations such as a two-equation linear system. `server/src/modules/mathematics/stack_v1.py` is the authoritative definition; the limits below summarize it.
 
-For each accepted expression, normalization returns `(a, b)` denoting exactly `a*x + b`. Addition/subtraction combine coefficients; multiplication requires a constant operand; division requires a nonzero constant divisor. The parser/normalizer must preserve meaning under the adopted notation. This is an internal correctness obligation, not ASM01. ASM01 supplies the different bridge from entered notation to the student's intended work.
+- **Problem allowlist (teacher text):** at most 200 characters; numbers of at most 6 digits; only `x`, `y`, `sqrt`, `abs`, `and`, `or`, `+ - * / ^`, parentheses, and relations; multiplication must be written with `*` (`2x` and `2(x+3)` are rejected); integer exponents 0–10, no chained powers, at most 6 powers; no `sqrt` of an expression containing a variable; no division by a literal zero; exactly one relation per clause; at least one variable.
+- **Student step bounds:** one line of at most 1,024 characters; only `x`, `y`, `sqrt`, `abs`, `and`, `or`; no `%`, `!`, or `**`; powers at most 10 and nested at most 2 levels; numbers of at most 20 digits; at most 50 steps per check. STACK is configured with `insertstars`, so a missing `*` in a student line is inserted by the checker rather than rejected.
+- Floating-point approximation is not used for judgments; interpretation and comparison are performed by STACK/Maxima.
+
+Mapping the allowlist and the student bounds faithfully onto what STACK evaluates is an internal correctness obligation, not ASM01. ASM01 supplies the different bridge from entered notation to the student's intended work.
 
 ### SPEC03 — Mathematical checking
 
-**Input:** interpreted predecessor equation and proposed next equation from SPEC02.
+**Input:** the original problem, the prior steps, and the proposed current step. The chain from the original equation through the current step is sent to STACK in one request.
 
-For an equation normalized to `A*x + B = 0`, define its solution set over the reals:
+**Output:** STACK's `EquivFirst` answer test with `assume_real` decides whether every line of the chain is equivalent to its predecessor over the reals, that is, has the same solution set. `valid` means the chain is equivalent; `invalid` means it is not. An input outside the bounds of SPEC02, or one STACK reports as not gradable, returns `unsupported`. A technical failure returns `check_failed`. Neither is converted to `invalid` or `valid`. A `check_failed` step is kept and can be re-checked through the retry-check operation.
 
-- If `A` is nonzero: the singleton containing `-B/A`.
-- If `A = 0` and `B = 0`: all real numbers.
-- Otherwise: the empty set.
+The check also reports whether the last line is a terminal form (SPEC05). The result is stored per step with its predecessor step, so it still refers to an exact step/predecessor pair even though STACK evaluates the chain.
 
-**Output:** `valid` exactly when the two supported equations have equal solution sets; otherwise `invalid`. Use exact arithmetic. An unsupported operand returns `unsupported`; an execution failure returns `check_failed`. Neither is converted to `invalid` or `valid`.
-
-This contract accepts supported equivalent routes without requiring a predefined sequence. Equivalence does not establish that a student understands the operation or justify a specific claimed rule; SPEC04 and SPEC08 cover the explanation. Correctness across the domain requires review of parsing, normalization, and comparison, not just a few example tests.
+Solution-set semantics are delegated to the pinned STACK and Goemaxima images (`compose.yaml`, tag `2026062900-latest`); this repository does not re-prove them. Requests use an 8-second timeout and at most `STACK_MAX_CONCURRENCY` (default 10) concurrent checks; a busy or timed-out checker yields `check_failed`. Equivalence does not establish that a student understands the operation or justify a specific claimed rule; SPEC04 and SPEC08 cover the explanation. Correctness across the domain requires reviewed fixtures for each supported problem class and for the allowlist boundaries, not just a few example tests.
 
 ### SPEC04 — Checking feedback and recognized errors
 
 **Input:** checking outcome, its exact step/revision pair, and any matching reviewed transformation-error pattern.
 
-**Output:** a Vietnamese feedback item attached to that transition, with separate wording for mathematical validity, invalidity, unsupported input, and inability to check. Emit a specific error explanation only when a reviewed pattern applies; otherwise describe the failed equivalence without inventing a misconception. Examples and scope guidance come from the declared input policy. A pattern identifies an observed transformation issue, not a fixed student ability. Mathematics in reviewed patterns and explanations depends on ASM05.
+**Output:** a Vietnamese feedback item attached to that transition, with separate wording for mathematical validity, invalidity, unsupported input, and inability to check. Emit a specific error explanation only when a reviewed pattern applies; otherwise describe the failed equivalence without inventing a misconception. Examples and scope guidance come from the declared input policy. A pattern identifies an observed transformation issue, not a fixed student ability. Mathematics in reviewed patterns and explanations depends on ASM05. In the current implementation feedback is a fixed Vietnamese message per outcome (`stack_feedback`); no reviewed error-pattern catalogue exists, so no specific misconception explanation is emitted yet.
 
 ### SPEC05 — Revision, result freshness, and completion
 
@@ -60,7 +60,7 @@ This contract accepts supported equivalent routes without requiring a predefined
 
 **State/output:** retain the revision history, replace the current revision, and mark dependent checking results superseded until rechecked. Apply a returned result as current only if its predecessor and step revision still match. A locally valid step after an invalid step does not validate the entire path.
 
-Completion requires a current valid path from the original equation to a supported terminal form. For a singleton solution, the terminal form isolates `x` on one side and the matching constant on the other. If exercises with all-real or empty solution sets are admitted, terminal constant equality/contradiction must correspond to that solution-set class. Never infer completion from an answer-shaped string alone. Editing a completed path triggers reassessment and may remove current completion status; prior delivered assistance is retained.
+Completion requires a current path in which every check is `valid` and the last step is terminal (`practice_checks.is_terminal`, evaluated by `evaluate_path`). STACK decides terminal form only after the chain is valid: each clause of the last line, split on `and`/`or`, must be a relation with one variable alone on one side and a real constant on the other (no complex, infinite, or undefined value). This covers singleton solutions, inequality solutions such as `x <= 2`, and systems such as `x = 3 and y = 2`. In a teacher preview, a problem already in solved form or true for every value is reported as unsuitable (`already_solved`, `identity`). Never infer completion from an answer-shaped string alone. Editing a completed path triggers reassessment and may remove current completion status; prior delivered assistance is retained.
 
 ### SPEC06 — Tutoring context
 
@@ -325,7 +325,7 @@ For this case, these premises give a conditional argument for BR03, BR04, and th
 
 | ID | Decision | Current status |
 | --- | --- | --- |
-| **DEC01** | Supported notation, exact affine domain, terminal forms, and mathematical/error-pattern coverage | SPEC02–SPEC05 are proposed defaults; review against the actual exercise bank before baselining. |
+| **DEC01** | Supported notation, `stack_v1` domain, terminal forms, and mathematical/error-pattern coverage | SPEC02–SPEC05 now describe the implemented `stack_v1` allowlist and STACK checking (see `docs/math-checker/stack-migration.md`). Review of the allowlist and of teacher-authored content against the intended audience remains pending; no error-pattern coverage exists yet. |
 | **DEC02** | Permitted information for conceptual help, each hint level, worked current steps, full solutions, and analogous examples | Documented for the first slice as policy `tutoring-v1` in `docs/tutoring/assistance-policy.md`: four explicit levels, per-request permission, correction roots, and analogous-example rules. Runtime enforcement and expanded live evaluation remain pending; GAP03 is not closed. |
 | **DEC03** | Recommendation rules, reviewed metadata, tie order, and no-history fallback | SPEC13 is a proposed simple policy, not an agreed model of student ability. |
 | **DEC04** | Identity mechanism and shared-device/session behavior | Release scope: email/password registration, email verification, and login required before all learning activities; each attempt belongs to its authenticated account from creation. Keep retained history, email password recovery, active-browser-session login without "Remember me", and visible logout. Guest access, temporary guest history, and guest-to-account saving are outside release scope. SPEC16/SPEC21–SPEC23 define the active contracts. Detailed security/delivery parameters are DEC09; identity validation remains GAP05. |

@@ -8,7 +8,7 @@ Software inputs, outputs, representations, and state transitions are specified s
 
 Goal references use the IDs in the current Goals.md. In particular, PG4 concerns learner agency, PG5 concerns mathematical reliability and clear limitations, and PG6 concerns understandability and usability. PG1 includes personalization of tutoring and subsequent practice, as established in the scope.
 
-Student practice covers the reviewed one-variable linear-equation bank established in the project discussion and existing use-case specification. Tutoring uses Google's hosted Gemini API. Model goals guide the behavior of the tutoring component within the whole system.
+Student practice covers exercises in the supported `stack_v1` domain defined in SPEC02: linear and quadratic equations, rational and absolute-value equations, inequalities, and two-equation linear systems. Tutoring uses Google's hosted Gemini API. Model goals guide the behavior of the tutoring component within the whole system.
 
 Successful checking and tutoring behaviors apply within the supported scope when the corresponding assistance is available. BR04, BR16, and BR21 define the alternative behavior for unsupported mathematics or unavailable assistance. The requirements do not assume uninterrupted service or require a mathematical judgment when no supported judgment can be made.
 
