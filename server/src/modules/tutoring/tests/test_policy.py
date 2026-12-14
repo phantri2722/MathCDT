@@ -223,3 +223,27 @@ class PolicyTests(unittest.TestCase):
             ) as checker:
                 self.reject(reply("full_solution", root="2(x+3)=10", equations=("x+3=5", "x=2")), selected_context)
             self.assertEqual(checker.call_args_list[-1].args, ("2(x+3)=10", ["x+3=5"], "x=2"))
+
+    def test_prime_factor_intermediate_worked_step_validates_against_original_integer(self):
+        from server.src.modules.practice.model import AttemptState, PathCheck, PathEvaluation, StepRevision
+        step = StepRevision(101, 1, 1, "4*63")
+        check = PathCheck(201, 101, None, "valid", "ok", is_terminal=False)
+        state = AttemptState(
+            35, "252", 1, False, (step,), (check,), PathEvaluation((step,), (check,), False),
+            problem_kind="prime_factor",
+        )
+        pf_context = build(state, 101, help_level="worked_step").context
+        candidate = reply("worked_step", root="4*63", equations=("2^2*63",))
+        with (
+            patch("server.src.modules.tutoring.policy.validate_stack_equation") as validate_eq,
+            patch(
+                "server.src.modules.tutoring.policy.check_stack_step",
+                return_value=StackCheck("valid", terminal=False),
+            ) as checker,
+        ):
+            accepted = validate_candidate(candidate, pf_context)
+        self.assertEqual(accepted.worked_sequences[0].equations, ["2^2*63"])
+        validate_eq.assert_called_once_with("252", kind="prime_factor", assume_pos=False)
+        checker.assert_called_once_with(
+            "252", ["4*63"], "2^2*63", kind="prime_factor", assume_pos=False
+        )
