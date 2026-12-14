@@ -39,7 +39,7 @@ export function safeNextPath(value: string | null | undefined) {
   try {
     const url = new URL(value, "https://mathcdt.invalid");
     if (url.origin !== "https://mathcdt.invalid") return "/exercises";
-    if (url.pathname !== "/exercises" && url.pathname !== "/history" && !/^\/practice\/[A-Za-z0-9_-]+$/.test(url.pathname)) return "/exercises";
+    if (url.pathname !== "/exercises" && url.pathname !== "/history" && url.pathname !== "/teacher" && !url.pathname.startsWith("/teacher/") && !/^\/practice\/[A-Za-z0-9_-]+$/.test(url.pathname)) return "/exercises";
     return `${url.pathname}${url.search}${url.hash}`;
   } catch {
     return "/exercises";

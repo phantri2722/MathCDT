@@ -258,3 +258,20 @@ class StackV1Tests(unittest.TestCase):
             solved = stack_v1.solve_stack_equation("x^2", kind="integral")
         self.assertEqual(solved.status, "ok")
         self.assertEqual(solved.solution, "x^3/3+c")
+
+    def test_is_trivially_already_solved(self):
+        self.assertTrue(stack_v1.is_trivially_already_solved("x=4", kind="equation"))
+        self.assertTrue(stack_v1.is_trivially_already_solved("x >= -3/2", kind="equation"))
+        self.assertTrue(stack_v1.is_trivially_already_solved("4 = x", kind="equation"))
+        self.assertTrue(stack_v1.is_trivially_already_solved("x=1 or x=2", kind="equation"))
+        self.assertFalse(stack_v1.is_trivially_already_solved("3*x=9", kind="equation"))
+        self.assertFalse(stack_v1.is_trivially_already_solved("2*(x+3)=10", kind="equation"))
+        self.assertFalse(stack_v1.is_trivially_already_solved("x^2=4", kind="equation"))
+
+        self.assertTrue(stack_v1.is_trivially_already_solved("5/6", kind="evaluate"))
+        self.assertFalse(stack_v1.is_trivially_already_solved("1/2 + 1/3", kind="evaluate"))
+
+        self.assertTrue(stack_v1.is_trivially_already_solved("2^3*3^2*5", kind="prime_factor"))
+        self.assertTrue(stack_v1.is_trivially_already_solved("7", kind="prime_factor"))
+        self.assertFalse(stack_v1.is_trivially_already_solved("360", kind="prime_factor"))
+        self.assertFalse(stack_v1.is_trivially_already_solved("6*60", kind="prime_factor"))

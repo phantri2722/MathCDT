@@ -1,13 +1,21 @@
 """PostgreSQL persistence for practice attempts."""
 
 from contextlib import contextmanager
-from typing import Iterator
+from datetime import datetime
+from typing import Iterator, Sequence
 from uuid import UUID
 
 import psycopg
 from psycopg.rows import dict_row
 
-from .model import Exercise, PathCheck, PracticeAttempt, StepRevision
+from .model import (
+    Exercise,
+    ExerciseAssignment,
+    PathCheck,
+    PracticeAttempt,
+    SkillSummary,
+    StepRevision,
+)
 
 
 class PracticeRepository:
@@ -46,10 +54,34 @@ class PracticeTransaction:
         return _attempt(self.cursor.fetchone())
 
     def create_attempt(
-        self, owner_id: int, exercise_id: int, client_attempt_key: UUID
+        self,
+        owner_id: int,
+        exercise_id: int,
+        client_attempt_key: UUID,
+        *,
+        role: str = "student",
     ) -> PracticeAttempt | None:
+        if role == "admin":
+            visibility_sql = "true"
+            params: tuple = (owner_id, client_attempt_key, exercise_id)
+        elif role == "teacher":
+            visibility_sql = (
+                "(visibility = 'public' or author_id = %s or exists ("
+                "select 1 from exercise_assignments ea "
+                "where ea.exercise_id = exercises.id and ea.assigned_by = %s and ea.revoked_at is null"
+                "))"
+            )
+            params = (owner_id, client_attempt_key, exercise_id, owner_id, owner_id)
+        else:
+            visibility_sql = (
+                "(visibility = 'public' or exists ("
+                "select 1 from exercise_assignments ea "
+                "where ea.exercise_id = exercises.id and ea.student_id = %s and ea.revoked_at is null"
+                "))"
+            )
+            params = (owner_id, client_attempt_key, exercise_id, owner_id)
         self.cursor.execute(
-            """
+            f"""
             insert into practice_attempts (
                 owner_id, exercise_id, original_equation, client_attempt_key,
                 problem_kind, assume_pos, statement
@@ -57,11 +89,12 @@ class PracticeTransaction:
             select %s, id, equation_text, %s, problem_kind, assume_pos, statement
             from exercises
             where id = %s and reviewed_at is not null and retired_at is null
+              and {visibility_sql}
             on conflict (owner_id, client_attempt_key) do nothing
             returning id, exercise_id, original_equation, state_version, completed,
                       problem_kind, assume_pos, statement
             """,
-            (owner_id, client_attempt_key, exercise_id),
+            params,
         )
         return _attempt(self.cursor.fetchone())
 
@@ -242,11 +275,33 @@ class PracticeTransaction:
             for row in self.cursor.fetchall()
         )
     
-    def list_exercises(self, owner_id: int) -> tuple[Exercise, ...]:
+    def list_exercises(self, owner_id: int, *, role: str = "student") -> tuple[Exercise, ...]:
+        if role == "admin":
+            visibility_sql = "true"
+            params: tuple = (owner_id, owner_id)
+        elif role == "teacher":
+            visibility_sql = (
+                "(e.visibility = 'public' or e.author_id = %s or exists ("
+                "select 1 from exercise_assignments ea "
+                "where ea.exercise_id = e.id and ea.assigned_by = %s and ea.revoked_at is null"
+                "))"
+            )
+            params = (owner_id, owner_id, owner_id, owner_id)
+        else:
+            visibility_sql = (
+                "(e.visibility = 'public' or exists ("
+                "select 1 from exercise_assignments ea "
+                "where ea.exercise_id = e.id and ea.student_id = %s and ea.revoked_at is null"
+                "))"
+            )
+            params = (owner_id, owner_id, owner_id)
         self.cursor.execute(
-            """
+            f"""
             select e.id, e.exercise_key, e.equation_text, e.author_id,
                    e.problem_kind, e.assume_pos, e.statement,
+                   e.visibility, e.difficulty_rank,
+                   skill_info.skill_key as primary_skill_key,
+                   skill_info.name_vi as primary_skill_name,
                 exists (
                     select 1
                     from practice_attempts a
@@ -261,13 +316,53 @@ class PracticeTransaction:
                       and a.completed
                 ) as completed
             from exercises e
+            left join lateral (
+                select s.skill_key, s.name_vi
+                from exercise_skills es
+                join skills s on s.id = es.skill_id and s.retired_at is null
+                where es.exercise_id = e.id
+                order by es.is_primary desc, s.skill_key
+                limit 1
+            ) skill_info on true
             where e.reviewed_at is not null
               and e.retired_at is null
+              and {visibility_sql}
             order by e.id
             """,
-            (owner_id, owner_id),
+            params,
         )
         return tuple(Exercise(**row) for row in self.cursor.fetchall())
+
+    def _resolve_active_skill(self, skill_key: str) -> tuple[int, str, str] | None:
+        self.cursor.execute(
+            """
+            select id, skill_key, name_vi
+            from skills
+            where skill_key = %s and retired_at is null
+            """,
+            (skill_key,),
+        )
+        row = self.cursor.fetchone()
+        if row is None:
+            return None
+        return row["id"], row["skill_key"], row["name_vi"]
+
+    def set_exercise_primary_skill(
+        self, exercise_id: int, skill_id: int, reviewer_id: int
+    ) -> None:
+        self.cursor.execute(
+            "delete from exercise_skills where exercise_id = %s",
+            (exercise_id,),
+        )
+        self.cursor.execute(
+            """
+            insert into exercise_skills (
+                exercise_id, skill_id, reviewed_by_account_id, reviewed_at, is_primary
+            )
+            values (%s, %s, %s, now(), true)
+            """,
+            (exercise_id, skill_id, reviewer_id),
+        )
 
     def create_exercise(
         self,
@@ -278,20 +373,39 @@ class PracticeTransaction:
         problem_kind: str = "equation",
         assume_pos: bool = False,
         statement: str | None = None,
+        visibility: str = "public",
+        difficulty_rank: int | None = None,
+        primary_skill_key: str | None = None,
     ) -> Exercise:
+        skill_info: tuple[int, str, str] | None = None
+        if primary_skill_key is not None:
+            skill_info = self._resolve_active_skill(primary_skill_key)
+            if skill_info is None:
+                raise LookupError(f"unknown skill_key: {primary_skill_key}")
         self.cursor.execute(
             """
             insert into exercises (
                 exercise_key, equation_text, reviewed_at, author_id,
-                problem_kind, assume_pos, statement
+                problem_kind, assume_pos, statement, visibility, difficulty_rank
             )
-            values (%s, %s, now(), %s, %s, %s, %s)
+            values (%s, %s, now(), %s, %s, %s, %s, %s, %s)
             returning id, exercise_key, equation_text, author_id,
-                      problem_kind, assume_pos, statement
+                      problem_kind, assume_pos, statement, visibility, difficulty_rank
             """,
-            (exercise_key, equation_text, author_id, problem_kind, assume_pos, statement),
+            (
+                exercise_key,
+                equation_text,
+                author_id,
+                problem_kind,
+                assume_pos,
+                statement,
+                visibility,
+                difficulty_rank,
+            ),
         )
         row = self.cursor.fetchone()
+        if skill_info is not None:
+            self.set_exercise_primary_skill(row["id"], skill_info[0], author_id)
         return Exercise(
             id=row["id"],
             exercise_key=row["exercise_key"],
@@ -302,13 +416,17 @@ class PracticeTransaction:
             problem_kind=row["problem_kind"],
             assume_pos=row["assume_pos"],
             statement=row["statement"],
+            visibility=row["visibility"],
+            difficulty_rank=row["difficulty_rank"],
+            primary_skill_key=skill_info[1] if skill_info else None,
+            primary_skill_name=skill_info[2] if skill_info else None,
         )
 
     def get_exercise_for_update(self, exercise_id: int) -> dict | None:
         self.cursor.execute(
             """
             select id, exercise_key, equation_text, author_id, reviewed_at, retired_at,
-                   problem_kind, assume_pos, statement
+                   problem_kind, assume_pos, statement, visibility, difficulty_rank
             from exercises
             where id = %s
             for update
@@ -330,10 +448,22 @@ class PracticeTransaction:
         exercise_id: int,
         equation_text: str,
         *,
+        actor_id: int | None = None,
         problem_kind: str = "equation",
         assume_pos: bool = False,
         statement: str | None = None,
-    ) -> None:
+        visibility: str | None = None,
+        difficulty_rank: int | None = None,
+        difficulty_rank_provided: bool = False,
+        primary_skill_key: str | None = None,
+        primary_skill_provided: bool = False,
+    ) -> tuple[str, int | None, str | None, str | None]:
+        skill_info: tuple[int, str, str] | None = None
+        if primary_skill_provided and primary_skill_key is not None:
+            skill_info = self._resolve_active_skill(primary_skill_key)
+            if skill_info is None:
+                raise LookupError(f"unknown skill_key: {primary_skill_key}")
+
         self.cursor.execute(
             """
             with changed as (
@@ -349,11 +479,246 @@ class PracticeTransaction:
             (equation_text, problem_kind, assume_pos, statement, exercise_id,
              equation_text, problem_kind, assume_pos, statement),
         )
+        if visibility is not None:
+            self.cursor.execute(
+                "update exercises set visibility = %s where id = %s",
+                (visibility, exercise_id),
+            )
+        if difficulty_rank_provided:
+            self.cursor.execute(
+                "update exercises set difficulty_rank = %s where id = %s",
+                (difficulty_rank, exercise_id),
+            )
+        if primary_skill_provided:
+            if skill_info is not None:
+                self.set_exercise_primary_skill(exercise_id, skill_info[0], actor_id or 0)
+            else:
+                self.cursor.execute(
+                    "delete from exercise_skills where exercise_id = %s",
+                    (exercise_id,),
+                )
+
+        self.cursor.execute(
+            """
+            select e.visibility, e.difficulty_rank,
+                   s.skill_key as primary_skill_key,
+                   s.name_vi as primary_skill_name
+            from exercises e
+            left join lateral (
+                select sk.skill_key, sk.name_vi
+                from exercise_skills es
+                join skills sk on sk.id = es.skill_id and sk.retired_at is null
+                where es.exercise_id = e.id
+                order by es.is_primary desc, sk.skill_key
+                limit 1
+            ) s on true
+            where e.id = %s
+            """,
+            (exercise_id,),
+        )
+        row = self.cursor.fetchone()
+        return (
+            row["visibility"],
+            row["difficulty_rank"],
+            row["primary_skill_key"],
+            row["primary_skill_name"],
+        )
 
     def retire_exercise(self, exercise_id: int) -> None:
         self.cursor.execute(
             "update exercises set retired_at = now() where id = %s",
             (exercise_id,),
+        )
+
+    def list_active_skills(self) -> tuple[SkillSummary, ...]:
+        self.cursor.execute(
+            """
+            select id, skill_key, name_vi, description_vi
+            from skills
+            where retired_at is null
+            order by name_vi, skill_key
+            """
+        )
+        return tuple(SkillSummary(**row) for row in self.cursor.fetchall())
+
+    def get_account_role(self, account_id: int) -> str | None:
+        self.cursor.execute(
+            "select role from accounts where id = %s",
+            (account_id,),
+        )
+        row = self.cursor.fetchone()
+        return row["role"] if row else None
+
+    def find_verified_student_ids(self, student_ids: Sequence[int]) -> set[int]:
+        if not student_ids:
+            return set()
+        self.cursor.execute(
+            """
+            select id
+            from accounts
+            where id = any(%s) and role = 'student' and verified_at is not null
+            """,
+            (list(student_ids),),
+        )
+        return {row["id"] for row in self.cursor.fetchall()}
+
+    def get_exercise_for_assignment(self, exercise_id: int) -> dict | None:
+        self.cursor.execute(
+            """
+            select id, exercise_key, author_id, visibility, reviewed_at, retired_at
+            from exercises
+            where id = %s
+            for share
+            """,
+            (exercise_id,),
+        )
+        return self.cursor.fetchone()
+
+    def create_assignments(
+        self,
+        exercise_id: int,
+        student_ids: Sequence[int],
+        assigned_by: int,
+        *,
+        note: str | None,
+        due_at: datetime | None,
+    ) -> list[int]:
+        created_ids: list[int] = []
+        for student_id in student_ids:
+            self.cursor.execute(
+                """
+                insert into exercise_assignments (
+                    exercise_id, student_id, assigned_by, note, due_at
+                )
+                values (%s, %s, %s, %s, %s)
+                returning id
+                """,
+                (exercise_id, student_id, assigned_by, note, due_at),
+            )
+            created_ids.append(self.cursor.fetchone()["id"])
+        return created_ids
+
+    def list_assignments(
+        self,
+        *,
+        viewer_id: int,
+        viewer_role: str,
+        student_id: int | None = None,
+        exercise_id: int | None = None,
+        assignment_ids: Sequence[int] | None = None,
+    ) -> tuple[ExerciseAssignment, ...]:
+        clauses = ["ea.revoked_at is null", "e.retired_at is null"]
+        params: list = []
+        if viewer_role == "student":
+            clauses.append("ea.student_id = %s")
+            params.append(viewer_id)
+        elif viewer_role == "teacher":
+            clauses.append("ea.assigned_by = %s")
+            params.append(viewer_id)
+        if student_id is not None:
+            clauses.append("ea.student_id = %s")
+            params.append(student_id)
+        if exercise_id is not None:
+            clauses.append("ea.exercise_id = %s")
+            params.append(exercise_id)
+        if assignment_ids is not None:
+            if not assignment_ids:
+                return ()
+            clauses.append("ea.id = any(%s)")
+            params.append(list(assignment_ids))
+
+        where_sql = " and ".join(clauses)
+        self.cursor.execute(
+            f"""
+            select ea.id,
+                   ea.exercise_id,
+                   e.exercise_key,
+                   e.equation_text,
+                   e.problem_kind,
+                   e.assume_pos,
+                   e.statement,
+                   e.visibility,
+                   ea.student_id,
+                   stu.email as student_email,
+                   ea.assigned_by,
+                   assigner.email as assigned_by_email,
+                   ea.note,
+                   ea.due_at,
+                   ea.assigned_at,
+                   exists (
+                       select 1 from practice_attempts a
+                       where a.exercise_id = ea.exercise_id
+                         and a.owner_id = ea.student_id
+                         and a.hidden_at is null
+                   ) as has_attempt,
+                   exists (
+                       select 1 from practice_attempts a
+                       where a.exercise_id = ea.exercise_id
+                         and a.owner_id = ea.student_id
+                         and a.hidden_at is null
+                         and a.completed
+                   ) as completed,
+                   (
+                       select a.id from practice_attempts a
+                       where a.exercise_id = ea.exercise_id
+                         and a.owner_id = ea.student_id
+                         and a.hidden_at is null
+                         and not a.completed
+                       order by a.updated_at desc, a.id desc
+                       limit 1
+                   ) as open_attempt_id,
+                   (
+                       select a.id from practice_attempts a
+                       where a.exercise_id = ea.exercise_id
+                         and a.owner_id = ea.student_id
+                         and a.hidden_at is null
+                         and a.completed
+                       order by a.updated_at desc, a.id desc
+                       limit 1
+                   ) as completed_attempt_id
+            from exercise_assignments ea
+            join exercises e on e.id = ea.exercise_id
+            join accounts stu on stu.id = ea.student_id
+            left join accounts assigner on assigner.id = ea.assigned_by
+            where {where_sql}
+            order by ea.assigned_at desc, ea.id desc
+            """,
+            tuple(params),
+        )
+        return tuple(ExerciseAssignment(**row) for row in self.cursor.fetchall())
+
+    def get_assignment_for_update(self, assignment_id: int) -> dict | None:
+        self.cursor.execute(
+            """
+            select id, exercise_id, student_id, assigned_by, note, due_at, revoked_at
+            from exercise_assignments
+            where id = %s
+            for update
+            """,
+            (assignment_id,),
+        )
+        return self.cursor.fetchone()
+
+    def update_assignment(
+        self,
+        assignment_id: int,
+        *,
+        note: str | None,
+        due_at: datetime | None,
+    ) -> None:
+        self.cursor.execute(
+            """
+            update exercise_assignments
+            set note = %s, due_at = %s
+            where id = %s
+            """,
+            (note, due_at, assignment_id),
+        )
+
+    def revoke_assignment(self, assignment_id: int) -> None:
+        self.cursor.execute(
+            "update exercise_assignments set revoked_at = now() where id = %s",
+            (assignment_id,),
         )
 
     def list_attempts(self, owner_id: int) -> tuple[PracticeAttempt, ...]:

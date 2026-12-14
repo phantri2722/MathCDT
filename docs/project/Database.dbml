@@ -1,18 +1,19 @@
 Project MathCDT {
   database_type: 'PostgreSQL'
   Note: '''
-    Current MathCDT database schema, derived from migrations 001 through 009 in
-    server/migrations/. Applying them in numeric order yields these ten tables.
+    Current MathCDT database schema, derived from migrations 001 through 011 in
+    server/migrations/. Applying them in numeric order yields these eleven tables.
     Two files carry the number 002: 002_add_account_credentials.sql (accounts
     credentials) runs before 002_create_tutoring_exchanges.sql.
-      001 practice schema           006 adaptation metadata (difficulty_rank, skills,
-      002 account credentials           exercise_skills, error_patterns, error_observations)
-      002 tutoring exchanges        007 practice_checks.recorded_state_version
-      003 attempt hiding, step      008 exercises/practice_attempts problem_kind,
-          removal                       assume_pos, statement
-      004 roles and authorship      009 algebraic problem kinds (derivative, integral,
-      005 practice_checks.              vector, set)
-          is_terminal
+      001 practice schema           007 practice_checks.recorded_state_version
+      002 account credentials       008 exercises/practice_attempts problem_kind,
+      002 tutoring exchanges            assume_pos, statement
+      003 attempt hiding, step      009 algebraic problem kinds (derivative, integral,
+          removal                       vector, set)
+      004 roles and authorship      010 primary exercise skill tag
+      005 practice_checks.          011 exercise visibility and targeted
+          is_terminal                   exercise_assignments
+      006 adaptation metadata
     Closed value sets are stored as text with CHECK constraints, not PostgreSQL
     enums. Allowed values appear in the column notes. Primary keys are identity
     columns. Staff authorization under DEC11 remains a release gate and is
@@ -43,6 +44,7 @@ Table exercises {
   problem_kind text [not null, default: 'equation', note: 'One of equation, evaluate, expand, factor, prime_factor, derivative, integral, vector, set (exercises_problem_kind_allowed). The first five use STACK equiv input and EquivFirst per step. The last four use algebraic input and grade the final answer only.']
   assume_pos boolean [not null, default: false, note: 'Positive-variable assumption. Allowed only when problem_kind is equation.']
   statement text [note: 'Display-only problem statement text. STACK does not parse or grade text context yet. Null or non-blank.']
+  visibility text [not null, default: 'public', note: 'One of public, assigned (exercises_visibility_allowed).']
 
   checks {
     `btrim(exercise_key) <> ''` [name: 'exercises_key_not_blank']
@@ -50,6 +52,7 @@ Table exercises {
     `difficulty_rank > 0` [name: 'exercises_positive_difficulty_rank']
     `not assume_pos or problem_kind = 'equation'` [name: 'exercises_assume_pos_only_equation']
     `statement is null or btrim(statement) <> ''` [name: 'exercises_statement_not_blank']
+    `visibility in ('public', 'assigned')` [name: 'exercises_visibility_allowed']
   }
 
   Note: 'The service validates the equation with the STACK allowlist for its problem_kind. It rejects edits after an attempt exists (409) and serializes edits with attempt creation. Deleting an exercise sets retired_at, so past attempts remain. Editing the equation of an unused tagged exercise clears its skill tags and difficulty_rank. exercises_problem_kind_allowed lists the nine kinds after migration 009.'
@@ -248,6 +251,33 @@ Table tutoring_exchanges {
 
   Note: 'Table checks also fix the allowed value sets, the lifecycle (pending rows have no response or finish time; published rows have a response, assistance, and published_at equal to finished_at; failed, rejected, and stale rows have a failure_code), and published_response.assistance_type matching published_assistance. Follow-ups refer to a published exchange in the same attempt. Only published teaching assistance counts as help received. Clarifications, failures, and stale responses do not.'
 }
+
+Table exercise_assignments {
+  id bigint [pk, increment]
+  exercise_id bigint [not null]
+  student_id bigint [not null]
+  assigned_by bigint
+  note text [note: 'Optional teacher note or instruction for the student. Null or non-blank.']
+  due_at timestamptz
+  assigned_at timestamptz [not null, default: `now()`]
+  revoked_at timestamptz [note: 'Soft revocation timestamp; preserves historical practice_attempts.']
+
+  indexes {
+    (exercise_id, student_id) [unique, name: 'exercise_assignments_active_unique_idx', note: 'Partial unique index where revoked_at is null.']
+    (student_id, assigned_at, id) [name: 'exercise_assignments_student_idx']
+    (assigned_by, assigned_at, id) [name: 'exercise_assignments_assigner_idx']
+  }
+
+  checks {
+    `note is null or btrim(note) <> ''` [name: 'exercise_assignments_note_not_blank']
+  }
+
+  Note: 'Targeted exercise assignments from teachers/admins to verified student accounts. Private (assigned) exercises become visible only to students with an active row.'
+}
+
+Ref: exercise_assignments.exercise_id > exercises.id [delete: restrict]
+Ref: exercise_assignments.student_id > accounts.id [delete: cascade]
+Ref: exercise_assignments.assigned_by > accounts.id [delete: set null]
 
 Ref: exercises.author_id > accounts.id [delete: set null]
 Ref: exercise_skills.exercise_id > exercises.id [delete: restrict]

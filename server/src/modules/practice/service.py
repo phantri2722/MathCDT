@@ -1,6 +1,10 @@
 """Practice workflows and business rules."""
 
-from uuid import UUID
+from datetime import datetime
+import logging
+import os
+from typing import Sequence
+from uuid import UUID, uuid4
 
 import psycopg.errors
 
@@ -12,14 +16,25 @@ from server.src.modules.mathematics import (
     StackConfigurationError,
     StackTechnicalError,
     check_stack_step,
+    is_trivially_already_solved,
     solve_stack_equation,
     stack_feedback,
     validate_stack_equation,
 )
 
-from .model import AttemptState, Exercise, PracticeAttempt, StepRevision
+from .model import (
+    AttemptState,
+    Exercise,
+    ExerciseAssignment,
+    ExerciseVisibility,
+    PracticeAttempt,
+    SkillSummary,
+    StepRevision,
+)
 from .path import evaluate_path
 from .repository import PracticeRepository, PracticeTransaction
+
+_LOGGER = logging.getLogger(__name__)
 
 
 class PracticeNotFound(Exception):
@@ -55,6 +70,50 @@ def _normalize_statement(statement: str | None) -> str | None:
         return None
     stripped = statement.strip()
     return stripped or None
+
+
+def _validate_publishable(
+    equation_text: str,
+    *,
+    kind: ProblemKind = "equation",
+    assume_pos: bool = False,
+) -> None:
+    _validate_equation(equation_text, kind=kind, assume_pos=assume_pos)
+    if is_trivially_already_solved(equation_text, kind=kind):
+        raise PracticeValidationError(
+            "Bài tập đã ở dạng đáp án/nghiệm cuối cùng. Hãy nhập đề bài chưa giải."
+        )
+    if os.environ.get("STACK_API_URL"):
+        try:
+            res = solve_stack_equation(equation_text, kind=kind, assume_pos=assume_pos)
+        except StackTechnicalError as error:
+            _LOGGER.warning("STACK preview check skipped during publish: %s", error)
+            return
+        if res.reason == "already_solved":
+            raise PracticeValidationError(
+                "Bài tập đã ở dạng đáp án/nghiệm cuối cùng. Hãy nhập đề bài chưa giải."
+            )
+
+
+def _validate_visibility(visibility: str) -> ExerciseVisibility:
+    if visibility not in ("public", "assigned"):
+        raise PracticeValidationError("visibility must be 'public' or 'assigned'")
+    return visibility  # type: ignore[return-value]
+
+
+def _validate_difficulty_rank(difficulty_rank: int | None) -> int | None:
+    if difficulty_rank is not None and not (1 <= difficulty_rank <= 10):
+        raise PracticeValidationError("difficulty_rank must be between 1 and 10")
+    return difficulty_rank
+
+
+def _resolve_exercise_key(exercise_key: str | None, problem_kind: ProblemKind) -> str:
+    if exercise_key is None:
+        return f"custom-{problem_kind.replace('_', '-')}-{uuid4().hex[:8]}"
+    stripped = exercise_key.strip()
+    if not stripped:
+        raise PracticeValidationError("exercise_key cannot be blank")
+    return stripped
 
 
 def _run_check(
@@ -113,13 +172,18 @@ class PracticeService:
         self.repository = repository
 
     def create_attempt(
-        self, owner_id: int, exercise_id: int, client_attempt_key: str | UUID
+        self,
+        owner_id: int,
+        exercise_id: int,
+        client_attempt_key: str | UUID,
+        *,
+        role: str = "student",
     ) -> AttemptState:
         key = _uuid(client_attempt_key)
         with self.repository.transaction() as transaction:
             attempt = transaction.find_attempt_by_key(owner_id, key)
             if attempt is None:
-                attempt = transaction.create_attempt(owner_id, exercise_id, key)
+                attempt = transaction.create_attempt(owner_id, exercise_id, key, role=role)
             if attempt is None:
                 attempt = transaction.find_attempt_by_key(owner_id, key)
             if attempt is None:
@@ -263,42 +327,61 @@ class PracticeService:
                 raise PracticeConflict("a tutoring request is still pending")
             transaction.hide_attempt(attempt_id)
 
-    def list_exercises(self, owner_id: int) -> tuple[Exercise, ...]:
+    def list_exercises(self, owner_id: int, *, role: str = "student") -> tuple[Exercise, ...]:
         with self.repository.transaction() as transaction:
-            return transaction.list_exercises(owner_id)
+            return transaction.list_exercises(owner_id, role=role)
 
     def list_attempts(self, owner_id: int) -> tuple[PracticeAttempt, ...]:
         with self.repository.transaction() as transaction:
             return transaction.list_attempts(owner_id)
 
+    def verify_staff_read_target(self, caller: VerifiedAccount, target_owner_id: int) -> None:
+        if caller.role == "admin" or target_owner_id == caller.id:
+            return
+        if caller.role != "teacher":
+            raise PracticeForbidden("Role not permitted")
+        with self.repository.transaction() as transaction:
+            target_role = transaction.get_account_role(target_owner_id)
+        if target_role != "student":
+            raise PracticeNotFound("student account not found")
+
     def create_exercise(
         self,
         actor: VerifiedAccount,
-        exercise_key: str,
+        exercise_key: str | None,
         equation_text: str,
         *,
         problem_kind: ProblemKind = "equation",
         assume_pos: bool = False,
         statement: str | None = None,
+        visibility: ExerciseVisibility = "public",
+        difficulty_rank: int | None = None,
+        primary_skill_key: str | None = None,
     ) -> Exercise:
         if actor.role not in ("teacher", "admin"):
             raise PracticeForbidden("Role not permitted")
-        if not exercise_key or not exercise_key.strip():
-            raise PracticeValidationError("exercise_key cannot be blank")
-        _validate_equation(
-            equation_text.strip(), kind=problem_kind, assume_pos=assume_pos
-        )
+        resolved_key = _resolve_exercise_key(exercise_key, problem_kind)
+        resolved_visibility = _validate_visibility(visibility)
+        resolved_difficulty = _validate_difficulty_rank(difficulty_rank)
+        resolved_skill = _normalize_statement(primary_skill_key)
+        equation = equation_text.strip()
+        _validate_publishable(equation, kind=problem_kind, assume_pos=assume_pos)
         normalized_statement = _normalize_statement(statement)
         try:
             with self.repository.transaction() as transaction:
                 return transaction.create_exercise(
-                    exercise_key.strip(),
-                    equation_text.strip(),
+                    resolved_key,
+                    equation,
                     actor.id,
                     problem_kind=problem_kind,
                     assume_pos=assume_pos,
                     statement=normalized_statement,
+                    visibility=resolved_visibility,
+                    difficulty_rank=resolved_difficulty,
+                    primary_skill_key=resolved_skill,
                 )
+        except LookupError as error:
+            raise PracticeValidationError(str(error)) from error
         except psycopg.errors.UniqueViolation as error:
             raise PracticeConflict("exercise_key is already in use") from error
 
@@ -311,9 +394,17 @@ class PracticeService:
         problem_kind: ProblemKind = "equation",
         assume_pos: bool = False,
         statement: str | None = None,
+        visibility: ExerciseVisibility | None = None,
+        difficulty_rank: int | None = None,
+        difficulty_rank_provided: bool = False,
+        primary_skill_key: str | None = None,
+        primary_skill_provided: bool = False,
     ) -> Exercise:
         if actor.role not in ("teacher", "admin"):
             raise PracticeForbidden("Role not permitted")
+        resolved_visibility = _validate_visibility(visibility) if visibility is not None else None
+        resolved_difficulty = _validate_difficulty_rank(difficulty_rank) if difficulty_rank_provided else None
+        resolved_skill = _normalize_statement(primary_skill_key) if primary_skill_provided else None
         with self.repository.transaction() as transaction:
             row = transaction.get_exercise_for_update(exercise_id)
             if row is None or row["retired_at"] is not None:
@@ -322,27 +413,41 @@ class PracticeService:
                 raise PracticeForbidden("Role not permitted")
             if transaction.has_any_attempts(exercise_id):
                 raise PracticeConflict("Cannot edit exercise after attempts exist")
-            _validate_equation(
-                equation_text.strip(), kind=problem_kind, assume_pos=assume_pos
-            )
+            equation = equation_text.strip()
+            _validate_publishable(equation, kind=problem_kind, assume_pos=assume_pos)
             normalized_statement = _normalize_statement(statement)
-            transaction.update_exercise_equation(
-                exercise_id,
-                equation_text.strip(),
-                problem_kind=problem_kind,
-                assume_pos=assume_pos,
-                statement=normalized_statement,
-            )
+            try:
+                final_vis, final_diff, final_skill_key, final_skill_name = (
+                    transaction.update_exercise_equation(
+                        exercise_id,
+                        equation,
+                        actor_id=actor.id,
+                        problem_kind=problem_kind,
+                        assume_pos=assume_pos,
+                        statement=normalized_statement,
+                        visibility=resolved_visibility,
+                        difficulty_rank=resolved_difficulty,
+                        difficulty_rank_provided=difficulty_rank_provided,
+                        primary_skill_key=resolved_skill,
+                        primary_skill_provided=primary_skill_provided,
+                    )
+                )
+            except LookupError as error:
+                raise PracticeValidationError(str(error)) from error
             return Exercise(
                 id=row["id"],
                 exercise_key=row["exercise_key"],
-                equation_text=equation_text.strip(),
+                equation_text=equation,
                 has_attempt=False,
                 completed=False,
                 author_id=row["author_id"],
                 problem_kind=problem_kind,
                 assume_pos=assume_pos,
                 statement=normalized_statement,
+                visibility=final_vis,
+                difficulty_rank=final_diff,
+                primary_skill_key=final_skill_key,
+                primary_skill_name=final_skill_name,
             )
 
     def preview_exercise(
@@ -397,6 +502,149 @@ class PracticeService:
             if actor.role != "admin" and row["author_id"] != actor.id:
                 raise PracticeForbidden("Role not permitted")
             transaction.retire_exercise(exercise_id)
+
+    def list_skills(self, actor: VerifiedAccount) -> tuple[SkillSummary, ...]:
+        if actor.role not in ("teacher", "admin"):
+            raise PracticeForbidden("Role not permitted")
+        with self.repository.transaction() as transaction:
+            return transaction.list_active_skills()
+
+    def create_assignments(
+        self,
+        actor: VerifiedAccount,
+        student_ids: Sequence[int],
+        *,
+        exercise_id: int | None = None,
+        new_exercise: dict | None = None,
+        note: str | None = None,
+        due_at: datetime | None = None,
+    ) -> tuple[ExerciseAssignment, ...]:
+        if actor.role not in ("teacher", "admin"):
+            raise PracticeForbidden("Role not permitted")
+        unique_students = list(dict.fromkeys(student_ids))
+        if not unique_students or len(unique_students) > 100:
+            raise PracticeValidationError("Chọn từ 1 đến 100 học sinh để giao bài.")
+        if (exercise_id is None) == (new_exercise is None):
+            raise PracticeValidationError("Chỉ định đúng một bài tập có sẵn hoặc tạo bài tập mới.")
+        normalized_note = _normalize_statement(note)
+
+        if new_exercise is not None:
+            kind: ProblemKind = new_exercise.get("problem_kind", "equation")
+            assume_pos = bool(new_exercise.get("assume_pos", False))
+            equation = str(new_exercise.get("equation_text", "")).strip()
+            resolved_key = _resolve_exercise_key(new_exercise.get("exercise_key"), kind)
+            resolved_visibility = _validate_visibility(new_exercise.get("visibility", "assigned"))
+            resolved_difficulty = _validate_difficulty_rank(new_exercise.get("difficulty_rank"))
+            resolved_skill = _normalize_statement(new_exercise.get("primary_skill_key"))
+            normalized_statement = _normalize_statement(new_exercise.get("statement"))
+            _validate_publishable(equation, kind=kind, assume_pos=assume_pos)
+
+        try:
+            with self.repository.transaction() as transaction:
+                verified_students = transaction.find_verified_student_ids(unique_students)
+                if len(verified_students) != len(unique_students):
+                    raise PracticeValidationError(
+                        "Một hoặc nhiều học sinh không hợp lệ hoặc chưa xác thực email."
+                    )
+
+                target_exercise_id: int
+                if new_exercise is not None:
+                    created = transaction.create_exercise(
+                        resolved_key,
+                        equation,
+                        actor.id,
+                        problem_kind=kind,
+                        assume_pos=assume_pos,
+                        statement=normalized_statement,
+                        visibility=resolved_visibility,
+                        difficulty_rank=resolved_difficulty,
+                        primary_skill_key=resolved_skill,
+                    )
+                    target_exercise_id = created.id
+                else:
+                    assert exercise_id is not None
+                    row = transaction.get_exercise_for_assignment(exercise_id)
+                    if row is None or row["retired_at"] is not None or row["reviewed_at"] is None:
+                        raise PracticeNotFound("exercise not found")
+                    if (
+                        row["visibility"] == "assigned"
+                        and actor.role != "admin"
+                        and row["author_id"] != actor.id
+                    ):
+                        raise PracticeForbidden("Role not permitted")
+                    target_exercise_id = row["id"]
+
+                created_ids = transaction.create_assignments(
+                    target_exercise_id,
+                    unique_students,
+                    actor.id,
+                    note=normalized_note,
+                    due_at=due_at,
+                )
+                return transaction.list_assignments(
+                    viewer_id=actor.id,
+                    viewer_role=actor.role,
+                    assignment_ids=created_ids,
+                )
+        except LookupError as error:
+            raise PracticeValidationError(str(error)) from error
+        except psycopg.errors.UniqueViolation as error:
+            if "exercise_assignments" in str(error):
+                raise PracticeConflict("Bài tập này đã được giao cho học sinh đã chọn.") from error
+            raise PracticeConflict("exercise_key is already in use") from error
+
+    def list_assignments(
+        self,
+        actor: VerifiedAccount,
+        *,
+        student_id: int | None = None,
+        exercise_id: int | None = None,
+    ) -> tuple[ExerciseAssignment, ...]:
+        with self.repository.transaction() as transaction:
+            return transaction.list_assignments(
+                viewer_id=actor.id,
+                viewer_role=actor.role,
+                student_id=student_id,
+                exercise_id=exercise_id,
+            )
+
+    def update_assignment(
+        self,
+        actor: VerifiedAccount,
+        assignment_id: int,
+        *,
+        note: str | None,
+        due_at: datetime | None,
+    ) -> ExerciseAssignment:
+        if actor.role not in ("teacher", "admin"):
+            raise PracticeForbidden("Role not permitted")
+        normalized_note = _normalize_statement(note)
+        with self.repository.transaction() as transaction:
+            row = transaction.get_assignment_for_update(assignment_id)
+            if row is None or row["revoked_at"] is not None:
+                raise PracticeNotFound("assignment not found")
+            if actor.role != "admin" and row["assigned_by"] != actor.id:
+                raise PracticeForbidden("Role not permitted")
+            transaction.update_assignment(assignment_id, note=normalized_note, due_at=due_at)
+            items = transaction.list_assignments(
+                viewer_id=actor.id,
+                viewer_role=actor.role,
+                assignment_ids=[assignment_id],
+            )
+            if not items:
+                raise PracticeNotFound("assignment not found")
+            return items[0]
+
+    def revoke_assignment(self, actor: VerifiedAccount, assignment_id: int) -> None:
+        if actor.role not in ("teacher", "admin"):
+            raise PracticeForbidden("Role not permitted")
+        with self.repository.transaction() as transaction:
+            row = transaction.get_assignment_for_update(assignment_id)
+            if row is None or row["revoked_at"] is not None:
+                raise PracticeNotFound("assignment not found")
+            if actor.role != "admin" and row["assigned_by"] != actor.id:
+                raise PracticeForbidden("Role not permitted")
+            transaction.revoke_assignment(assignment_id)
 
 
 def _owned_attempt(

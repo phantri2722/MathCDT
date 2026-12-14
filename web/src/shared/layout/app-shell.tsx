@@ -3,12 +3,12 @@
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, ChevronRight, CircleHelp, History, LogOut, Menu, Sigma } from "lucide-react";
+import { BookOpen, ChevronRight, CircleHelp, GraduationCap, History, LogOut, Menu, Sigma } from "lucide-react";
 import { useAuth } from "@/features/accounts/auth-context";
 import { Button } from "@/shared/ui/primitives";
 import { Modal } from "@/shared/ui/dialog";
 
-const links = [ { href: "/exercises", label: "Bài tập", icon: BookOpen }, { href: "/history", label: "Lịch sử luyện tập", icon: History } ];
+const baseLinks = [ { href: "/exercises", label: "Bài tập", icon: BookOpen }, { href: "/history", label: "Lịch sử luyện tập", icon: History } ];
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { user, logout } = useAuth();
@@ -16,7 +16,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [helpOpen, setHelpOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState<string | null>(null);
-  const currentPage = pathname.startsWith("/practice/") ? "Luyện tập" : pathname === "/history" ? "Lịch sử luyện tập" : "Bài tập";
+  const isStaff = user?.role === "teacher" || user?.role === "admin";
+  const links = isStaff ? [...baseLinks, { href: "/teacher", label: "Giảng viên", icon: GraduationCap }] : baseLinks;
+  const roleLabel = user?.role === "admin" ? "Quản trị viên" : user?.role === "teacher" ? "Giảng viên" : "Tài khoản học tập";
+  const currentPage = pathname.startsWith("/practice/") ? "Luyện tập" : pathname === "/history" ? "Lịch sử luyện tập" : pathname.startsWith("/teacher") ? "Giảng viên" : "Bài tập";
   async function signOut() {
     setLoggingOut(true); setLogoutError(null);
     try { await logout(); window.location.assign("/login"); }
@@ -29,7 +32,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     })}</nav>;
   }
   return <div className="app-shell">
-    <div className="app-content"><header className="app-topbar"><Link href="/exercises" className="app-brand" aria-label="MathCDT — Bài tập"><span className="app-brand-icon"><Sigma size={26} strokeWidth={1.75} aria-hidden="true" /></span><span><strong>MathCDT</strong></span></Link><div className="app-desktop-links"><Navigation /></div><div className="app-topbar-start"><button type="button" className="icon-button app-mobile-menu" onClick={() => setMenuOpen(true)} aria-label="Mở menu điều hướng"><Menu size={22} /></button></div><div className="app-topbar-end"><div className="app-user"><span className="app-avatar" aria-hidden="true">{user?.email.slice(0, 2).toUpperCase()}</span><span className="app-user-details"><strong title={user?.email}>{user?.email}</strong><small>Tài khoản học tập</small></span></div><Button variant="text" className="app-logout" disabled={loggingOut} aria-label="Đăng xuất" onClick={() => void signOut()}><LogOut size={17} aria-hidden="true" /><span>{loggingOut ? "Đang thoát…" : "Đăng xuất"}</span></Button></div></header>
+    <div className="app-content"><header className="app-topbar"><Link href="/exercises" className="app-brand" aria-label="MathCDT — Bài tập"><span className="app-brand-icon"><Sigma size={26} strokeWidth={1.75} aria-hidden="true" /></span><span><strong>MathCDT</strong></span></Link><div className="app-desktop-links"><Navigation /></div><div className="app-topbar-start"><button type="button" className="icon-button app-mobile-menu" onClick={() => setMenuOpen(true)} aria-label="Mở menu điều hướng"><Menu size={22} /></button></div><div className="app-topbar-end"><div className="app-user"><span className="app-avatar" aria-hidden="true">{user?.email.slice(0, 2).toUpperCase()}</span><span className="app-user-details"><strong title={user?.email}>{user?.email}</strong><small>{roleLabel}</small></span></div><Button variant="text" className="app-logout" disabled={loggingOut} aria-label="Đăng xuất" onClick={() => void signOut()}><LogOut size={17} aria-hidden="true" /><span>{loggingOut ? "Đang thoát…" : "Đăng xuất"}</span></Button></div></header>
       {logoutError && <p role="alert" className="app-logout-error">{logoutError}</p>}
       <main id="main-content" className="app-main" tabIndex={-1}><nav aria-label="Đường dẫn" className="app-breadcrumb"><a href="/exercises">Học tập</a><ChevronRight size={14} aria-hidden="true" /><span aria-current="page">{currentPage}</span></nav>{children}</main><footer className="app-footer"><span>MathCDT — Từng bước hiểu, từng bước tiến bộ.</span><button type="button" onClick={() => setHelpOpen(true)}>Hướng dẫn sử dụng<CircleHelp size={14} aria-hidden="true" /></button></footer>
     </div>

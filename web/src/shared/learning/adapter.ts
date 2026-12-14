@@ -1,4 +1,4 @@
-import type { Attempt, AttemptResponse, AttemptSummary, AttemptSummaryResponse, CheckResponse, Exercise, ExerciseResponse, ExerciseWithProgress, ProblemKind, StepRevision, StepStatus } from "./types";
+import type { Assignment, AssignmentResponse, Attempt, AttemptResponse, AttemptSummary, AttemptSummaryResponse, CheckResponse, Exercise, ExerciseResponse, ExerciseWithProgress, ProblemKind, StepRevision, StepStatus } from "./types";
 
 export const PROBLEM_KIND_LABELS: Record<ProblemKind, string> = {
   equation: "Giải phương trình",
@@ -63,10 +63,39 @@ export function adaptExercise(response: ExerciseResponse, summaries: AttemptSumm
     assumePos,
     statement,
     authorId: response.author_id ?? null,
+    visibility: response.visibility ?? "public",
+    difficultyRank: response.difficulty_rank ?? null,
+    primarySkillKey: response.primary_skill_key ?? null,
+    primarySkillName: response.primary_skill_name ?? null,
     status: response.completed ? "completed" : response.has_attempt ? "in_progress" : "not_started",
     hasAttempt: response.has_attempt,
     openAttemptId: summaries.find(attempt => attempt.exercise_id === response.id && !attempt.completed)?.id,
     completedAttemptId: summaries.find(attempt => attempt.exercise_id === response.id && attempt.completed)?.id,
+  };
+}
+
+export function adaptAssignment(response: AssignmentResponse): Assignment {
+  return {
+    id: response.id,
+    exerciseId: response.exercise_id,
+    exerciseKey: response.exercise_key,
+    equation: response.equation_text,
+    problemKind: response.problem_kind ?? "equation",
+    assumePos: response.assume_pos ?? false,
+    statement: response.statement ?? null,
+    visibility: response.visibility ?? "assigned",
+    studentId: response.student_id,
+    studentEmail: response.student_email,
+    assignedBy: response.assigned_by ?? null,
+    assignedByEmail: response.assigned_by_email ?? null,
+    note: response.note ?? null,
+    dueAt: response.due_at ?? null,
+    assignedAt: response.assigned_at,
+    status: response.completed ? "completed" : response.has_attempt ? "in_progress" : "not_started",
+    hasAttempt: response.has_attempt,
+    completed: response.completed,
+    openAttemptId: response.open_attempt_id ?? null,
+    completedAttemptId: response.completed_attempt_id ?? null,
   };
 }
 

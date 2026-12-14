@@ -79,7 +79,7 @@ def create_app(
     async def prevent_private_caching(request: Request, call_next):
         response = await call_next(request)
         path = request.url.path
-        if path.startswith((f"{API_V1_PREFIX}/", "/attempts", "/exercises", "/practice/", "/auth", "/recommendations", "/accounts")):
+        if path.startswith((f"{API_V1_PREFIX}/", "/attempts", "/exercises", "/practice/", "/auth", "/recommendations", "/accounts", "/assignments", "/skills")):
             response.headers["Cache-Control"] = "no-store"
         return response
 

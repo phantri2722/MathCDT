@@ -1024,6 +1024,56 @@ def _format_ifactors(solution: str) -> str | None:
     return " * ".join(parts)
 
 
+def _is_prime_int(n: int) -> bool:
+    if n < 2:
+        return False
+    if n % 2 == 0:
+        return n == 2
+    d = 3
+    while d * d <= n:
+        if n % d == 0:
+            return False
+        d += 2
+    return True
+
+
+_TRIVIAL_VAR = r"(?:[A-Za-z](?:_[A-Za-z0-9]{1,3})?)"
+_TRIVIAL_CONST = r"(?:[+-]?\d+(?:/\d+)?)"
+_TRIVIAL_OP = r"(?:<=|>=|=|<|>)"
+_TRIVIAL_EQ_LEFT = re.compile(rf"^{_TRIVIAL_VAR}\s*{_TRIVIAL_OP}\s*{_TRIVIAL_CONST}$")
+_TRIVIAL_EQ_RIGHT = re.compile(rf"^{_TRIVIAL_CONST}\s*{_TRIVIAL_OP}\s*{_TRIVIAL_VAR}$")
+
+
+def is_trivially_already_solved(problem: str, *, kind: ProblemKind = "equation") -> bool:
+    """Fast local check for expressions already in terminal/solved form."""
+    text = problem.strip()
+    if not text:
+        return False
+    if kind == "equation":
+        pieces = [p.strip() for p in re.split(r"\b(?:and|or)\b", text) if p.strip()]
+        if not pieces:
+            return False
+        for piece in pieces:
+            if not (_TRIVIAL_EQ_LEFT.match(piece) or _TRIVIAL_EQ_RIGHT.match(piece)):
+                return False
+        return True
+    if kind == "evaluate":
+        return bool(re.fullmatch(_TRIVIAL_CONST, text.replace(" ", "")))
+    if kind == "prime_factor":
+        compact = text.replace(" ", "")
+        if re.fullmatch(r"\d+", compact):
+            return _is_prime_int(int(compact))
+        factors = compact.split("*")
+        for factor in factors:
+            m = re.fullmatch(r"(\d+)(?:\^(\d+))?", factor)
+            if not m or not _is_prime_int(int(m.group(1))):
+                return False
+            if m.group(2) is not None and int(m.group(2)) < 2:
+                return False
+        return True
+    return False
+
+
 def solve_stack_equation(
     problem: str, *, kind: ProblemKind = "equation", assume_pos: bool = False
 ) -> StackSolve:
