@@ -92,9 +92,8 @@
 .auth-form-heading h1 { font-weight: 600; letter-spacing: -.04em; }
 @media (min-width: 768px) {
   .auth-page { grid-template-columns: 1fr 1fr; padding: 16px; }
-  .auth-main { grid-column: 1; grid-row: 1; }
   .auth-brand-panel {
-    grid-column: 2; grid-row: 1; min-height: calc(100svh - 32px);
+    min-height: calc(100svh - 32px);
     border: 1px solid #d3e2dc; border-radius: 24px;
     background-color: #deeae4;
     background-image: radial-gradient(#33415525 1px, transparent 1px);

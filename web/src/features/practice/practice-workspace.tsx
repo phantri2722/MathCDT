@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import {
-  ArrowRight, BookOpen, CheckCircle2, ChevronRight, CircleHelp, Clock3,
+  ArrowRight, BookOpen, CheckCircle2, CircleHelp, Clock3,
   CornerDownLeft, History, Info, LoaderCircle, MessageCircle, Pencil,
   RefreshCw, Reply, Send, ShieldCheck, Sparkles, Trash2, Trophy, TriangleAlert, X,
 } from "lucide-react";
@@ -43,8 +43,13 @@ const exchangeLabels = {
 };
 
 function issueFrom(error: unknown): RequestIssue {
-  if (error instanceof ApiError) return { message: error.message, status: error.status, code: error.code };
-  return { message: "Chưa thể kết nối với máy chủ. Hãy thử lại." };
+  if (error instanceof ApiError) {
+    if (error.status >= 500 && (!error.message || error.message === "Đã có lỗi xảy ra. Vui lòng thử lại.")) {
+      return { message: "Máy chủ gặp sự cố tạm thời khi xử lý. Bản nháp của bạn vẫn được giữ nguyên.", status: error.status, code: error.code };
+    }
+    return { message: error.message, status: error.status, code: error.code };
+  }
+  return { message: "Không thể kết nối tới máy chủ chấm bài. Kiểm tra kết nối rồi thử lại." };
 }
 function isAccessIssue(issue: RequestIssue) { return issue.status === 401 || issue.status === 403; }
 function textLength(value: string) { return Array.from(value).length; }
@@ -338,8 +343,7 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
   if (!attempt) return <section className="practice-session-state" aria-labelledby="practice-load-title"><BookOpen size={30} className="text-primary" /><h1 id="practice-load-title">{loadIssue?.status === 404 ? "Bài làm không khả dụng" : "Chưa mở được bài làm"}</h1><p>{loadIssue?.status === 404 ? "Bài làm không tồn tại hoặc không thuộc tài khoản đang đăng nhập." : loadIssue?.message ?? "Hãy thử kết nối lại với máy chủ."}</p><div className="practice-session-actions"><Button size="md" onClick={() => void reloadCurrentAttempt()}><RefreshCw size={14} />Thử lại</Button><Link href="/exercises" className="ui-button" data-variant="secondary" data-size="md">Đến thư viện bài tập</Link></div></section>;
 
   return <div className="practice-workspace">
-    <nav className="practice-breadcrumb" aria-label="Đường dẫn"><Link href="/exercises">Thư viện bài tập</Link><ChevronRight size={12} /><span>{exercise?.topic ?? "Luyện tập toán"}</span><ChevronRight size={12} /><span>Bài làm #{attempt.id}</span></nav>
-    <div className="practice-page-heading"><div><h1>{exercise?.title ?? "Luyện tập từng bước"}</h1><p>Viết từng bước biến đổi. Hiểu rõ cách bạn đi đến đáp án.</p></div><div className="practice-heading-meta">{attempt.completed && <Tag tone="success">Đã hoàn thành</Tag>}<Tag tone="primary">{exercise?.kind ?? PROBLEM_KIND_LABELS[attempt.problemKind]}</Tag>{attempt.assumePos && <Tag tone="primary">Ẩn dương</Tag>}{isFinalAnswerKind(attempt.problemKind) && <Tag tone="neutral">Chấm đáp án cuối</Tag>}<Tag>Bài làm #{attempt.id}</Tag></div></div>
+    <div className="practice-page-heading"><div><h1>{exercise?.title ?? "Luyện tập từng bước"}</h1><p>Viết từng bước biến đổi. Hiểu rõ cách bạn đi đến đáp án.</p></div><div className="practice-heading-meta">{attempt.completed && <Tag tone="success">Đã hoàn thành</Tag>}<Tag tone="primary">{exercise?.kind ?? PROBLEM_KIND_LABELS[attempt.problemKind]}</Tag>{exercise?.topic && exercise.topic !== (exercise?.kind ?? PROBLEM_KIND_LABELS[attempt.problemKind]) && <Tag tone="neutral">{exercise.topic}</Tag>}{attempt.assumePos && <Tag tone="primary">Ẩn dương</Tag>}{isFinalAnswerKind(attempt.problemKind) && <Tag tone="neutral">Chấm đáp án cuối</Tag>}<Tag>Bài làm #{attempt.id}</Tag></div></div>
     {(loadIssue || conflictNeedsReload) && <div className={`practice-sync-error ${conflictNeedsReload ? "practice-conflict" : ""}`} role="alert"><div><p>{conflictNeedsReload ? "Bài làm đã thay đổi trên máy chủ. Bản nháp của bạn vẫn được giữ; hãy tải bản mới nhất và kiểm tra trước khi gửi lại." : loadIssue?.message}</p><Button size="sm" variant="outline" disabled={loading} onClick={() => void reloadCurrentAttempt()}><RefreshCw size={13} />{loading ? "Đang tải…" : "Tải bản mới nhất"}</Button></div></div>}
     <div className="practice-columns">
       <div className="practice-main-column">
@@ -420,7 +424,7 @@ export function PracticeWorkspace({ attemptId }: { attemptId: string }) {
         {pendingExchangeIds && pollPaused && <div className="practice-tutor-error"><p>Yêu cầu vẫn đang được xử lý hoặc kết nối đã gián đoạn. Kiểm tra trạng thái để tiếp tục nhận phản hồi.</p><Button variant="outline" size="sm" disabled={tutorLoading} onClick={() => void reloadTutorHistory()}><RefreshCw size={12} />Kiểm tra trạng thái</Button></div>}
         <form className="practice-chat-composer" onSubmit={event => { event.preventDefault(); void sendQuestion(); }}>
           {parentExchange && <div className="practice-followup"><Reply size={13} /><span>Hỏi tiếp yêu cầu #{parentExchange.exchange_id}{isHistorical(parentExchange) ? " · Hội thoại trước khi sửa bài" : ""}</span><button type="button" aria-label="Bắt đầu trao đổi mới" disabled={asking} onClick={() => setParentExchangeId(null)}><X size={13} /></button></div>}
-          <label className="sr-only" htmlFor="practice-parent-exchange">Tiếp nối phản hồi</label><select id="practice-parent-exchange" className="practice-select mb-3" disabled={asking} value={parentExchangeId ?? ""} onChange={event => setParentExchangeId(event.target.value || null)}><option value="">Trao đổi mới</option>{publishedExchanges.map(exchange => <option key={exchange.exchange_id} value={exchange.exchange_id}>Hỏi tiếp #{exchange.exchange_id}{isHistorical(exchange) ? " · Lịch sử" : ""}</option>)}</select>
+          {(publishedExchanges.length > 0 || parentExchangeId !== null) && <div className="practice-followup-picker"><label className="sr-only" htmlFor="practice-parent-exchange">Tiếp nối phản hồi</label><select id="practice-parent-exchange" className="practice-select" disabled={asking} value={parentExchangeId ?? ""} onChange={event => setParentExchangeId(event.target.value || null)}><option value="">Trao đổi mới</option>{publishedExchanges.map(exchange => <option key={exchange.exchange_id} value={exchange.exchange_id}>Hỏi tiếp #{exchange.exchange_id}{isHistorical(exchange) ? " · Lịch sử" : ""}</option>)}</select></div>}
           <label className="sr-only" htmlFor="practice-tutor-question">Câu hỏi cho trợ giảng</label><textarea ref={questionInput} id="practice-tutor-question" className="practice-textarea" rows={2} placeholder="Bạn đang băn khoăn ở đâu?" value={question} disabled={asking} onChange={event => setQuestion(boundedText(event.target.value, 2000))} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void sendQuestion(); } }} />
           <details className="practice-tutor-extra"><summary>Thêm suy nghĩ của bạn (không bắt buộc)</summary><label className="sr-only" htmlFor="practice-reasoning">Suy nghĩ hoặc cách làm của bạn</label><textarea id="practice-reasoning" className="practice-textarea" rows={2} placeholder="Mình đã thử cách này vì…" value={reasoning} disabled={asking} onChange={event => setReasoning(boundedText(event.target.value, 2000))} /><p className="practice-privacy-note">{textLength(reasoning)}/2000 ký tự</p></details>
           <div className="practice-chat-composer-bottom"><span>{textLength(question)}/2000 · Enter để gửi</span><Button type="submit" size="sm" disabled={asking || inputBlocked || !question.trim()} aria-label="Gửi câu hỏi cho trợ giảng"><Send size={13} />{asking ? "Đang gửi…" : "Gửi"}</Button></div><p className="practice-tutor-disclaimer">Mức trợ giúp chỉ áp dụng cho yêu cầu hiện tại. Bạn có thể chọn lại cho mỗi câu hỏi.</p>

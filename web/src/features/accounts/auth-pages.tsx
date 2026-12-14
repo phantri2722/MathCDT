@@ -23,16 +23,16 @@ function requestError(error: unknown) {
 function AuthFrame({ title, description, children, footer }: { title: string; description: string; children: ReactNode; footer?: ReactNode }) {
   return (
     <div className="auth-page">
-      <aside className="auth-brand-panel" aria-label="Giới thiệu MathCDT">
-        <Link href="/login" className="auth-brand" aria-label="MathCDT — Đăng nhập"><span className="auth-logo"><Sigma size={27} strokeWidth={1.75} aria-hidden="true" /></span><strong>MathCDT</strong></Link>
-        <div className="auth-brand-content"><span className="auth-brand-eyebrow">KHÔNG GIAN LUYỆN TẬP CỦA BẠN</span><h2>Hiểu cách giải.<br />Từng bước một.</h2><p>Viết lời giải của riêng bạn, xem phản hồi và chọn sự trợ giúp khi cần.</p><div className="auth-illustration" aria-hidden="true"><div className="auth-illustration-heading"><span><Sigma size={18} />Một lời giải, nhiều bước nhỏ</span><span>•••</span></div><div className="auth-illustration-row"><span className="auth-step-number">1</span><span>Nhập bước giải của bạn</span><Check size={16} /></div><div className="auth-illustration-row"><span className="auth-step-number">2</span><span>Xem phản hồi và chỉnh sửa</span><Check size={16} /></div><div className="auth-illustration-row auth-illustration-current"><span className="auth-step-number">3</span><span>Tiếp tục theo cách của bạn</span><ArrowRight size={16} /></div><div className="auth-illustration-tutor"><MessageCircle size={18} /><span>Hỏi về bước bạn đang làm.</span></div></div></div>
-        <p className="auth-brand-footer"><ShieldCheck size={15} aria-hidden="true" />Bài làm được lưu trong tài khoản của bạn.</p>
-      </aside>
       <main className="auth-main" id="main-content" tabIndex={-1}>
         <Link href="/login" className="auth-mobile-brand"><span className="auth-logo"><Sigma size={24} aria-hidden="true" /></span><strong>MathCDT</strong></Link>
         <div className="auth-form-container"><header className="auth-form-heading"><h1>{title}</h1><p>{description}</p></header>{children}{footer && <div className="auth-form-footer">{footer}</div>}</div>
         <p className="auth-bottom-note">Luyện tập toán, với sự trợ giúp bạn chủ động lựa chọn.</p>
       </main>
+      <aside className="auth-brand-panel" aria-label="Giới thiệu MathCDT">
+        <Link href="/login" className="auth-brand" aria-label="MathCDT — Đăng nhập"><span className="auth-logo"><Sigma size={27} strokeWidth={1.75} aria-hidden="true" /></span><strong>MathCDT</strong></Link>
+        <div className="auth-brand-content"><span className="auth-brand-eyebrow">KHÔNG GIAN LUYỆN TẬP CỦA BẠN</span><h2>Hiểu cách giải.<br />Từng bước một.</h2><p>Viết lời giải của riêng bạn, xem phản hồi và chọn sự trợ giúp khi cần.</p><div className="auth-illustration" aria-hidden="true"><div className="auth-illustration-heading"><span><Sigma size={18} />Một lời giải, nhiều bước nhỏ</span><span>•••</span></div><div className="auth-illustration-row"><span className="auth-step-number">1</span><span>Nhập bước giải của bạn</span><Check size={16} /></div><div className="auth-illustration-row"><span className="auth-step-number">2</span><span>Xem phản hồi và chỉnh sửa</span><Check size={16} /></div><div className="auth-illustration-row auth-illustration-current"><span className="auth-step-number">3</span><span>Tiếp tục theo cách của bạn</span><ArrowRight size={16} /></div><div className="auth-illustration-tutor"><MessageCircle size={18} /><span>Hỏi về bước bạn đang làm.</span></div></div></div>
+        <p className="auth-brand-footer"><ShieldCheck size={15} aria-hidden="true" />Bài làm được lưu trong tài khoản của bạn.</p>
+      </aside>
     </div>
   );
 }
