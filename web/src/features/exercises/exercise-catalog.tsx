@@ -165,7 +165,7 @@ export function ExerciseCatalog() {
         </div>
         <div className="mt-4 grid gap-3 md:grid-cols-2">
           {assignments.map(item => (
-            <article key={item.id} className="flex flex-col justify-between gap-3 rounded-xl border border-neutral-20 bg-white p-4">
+            <article key={item.id} className="catalog-assigned-card flex flex-col justify-between gap-3 rounded-xl border border-neutral-40 bg-white p-4">
               <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2">
                   <StatusTag status={item.status} />
@@ -177,18 +177,18 @@ export function ExerciseCatalog() {
                     </span>
                   )}
                 </div>
-                <div className="text-lg text-neutral-90">{equation(item.equation)}</div>
+                <div className="select-none text-lg text-neutral-90">{equation(item.equation)}</div>
                 {item.statement && <p className="text-xs text-neutral-70">{item.statement}</p>}
                 {item.note && <p className="rounded-lg bg-primary-bg/60 px-2.5 py-1.5 text-xs text-neutral-80">Lời nhắn giảng viên: {item.note}</p>}
               </div>
-              <div className="flex items-center justify-between gap-2 border-t border-neutral-20 pt-2.5 text-xs text-neutral-60">
+              <div className="flex items-center justify-between gap-2 border-t border-neutral-40 pt-2.5 text-xs text-neutral-60">
                 <span>{item.assignedByEmail ? `Giao bởi ${item.assignedByEmail}` : "Giảng viên giao"}</span>
                 {item.openAttemptId ? (
-                  <LinkButton size="sm" href={`/practice/${item.openAttemptId}`}>Tiếp tục<ArrowRight size={14} aria-hidden="true" /></LinkButton>
+                  <LinkButton size="sm" className="catalog-card-stretched-action" href={`/practice/${item.openAttemptId}`}>Tiếp tục<ArrowRight size={14} aria-hidden="true" /></LinkButton>
                 ) : item.completedAttemptId ? (
-                  <LinkButton size="sm" variant="outline" href={`/practice/${item.completedAttemptId}`}>Xem lại<ArrowRight size={14} aria-hidden="true" /></LinkButton>
+                  <LinkButton size="sm" variant="outline" className="catalog-card-stretched-action" href={`/practice/${item.completedAttemptId}`}>Xem lại<ArrowRight size={14} aria-hidden="true" /></LinkButton>
                 ) : (
-                  <Button size="sm" disabled={!!pending} onClick={() => void begin(item.exerciseId)}>
+                  <Button size="sm" className="catalog-card-stretched-action" disabled={!!pending} onClick={() => void begin(item.exerciseId)}>
                     {pending === item.exerciseId ? "Đang mở…" : "Bắt đầu"}<ArrowRight size={14} aria-hidden="true" />
                   </Button>
                 )}

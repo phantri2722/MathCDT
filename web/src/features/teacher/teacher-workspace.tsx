@@ -449,6 +449,7 @@ export function TeacherWorkspace() {
                     >
                       <input
                         type="checkbox"
+                        className="ui-checkbox"
                         checked={checked}
                         disabled={!verified}
                         onChange={() => toggleStudent(student)}
@@ -521,6 +522,7 @@ export function TeacherWorkspace() {
                       >
                         <input
                           type="radio"
+                          className="ui-radio"
                           name="bank-exercise"
                           checked={selectedExerciseId === item.id}
                           onChange={() => { setSelectedExerciseId(item.id); setAssignError(null); }}

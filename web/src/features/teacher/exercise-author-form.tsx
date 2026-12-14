@@ -158,6 +158,7 @@ export function ExerciseAuthorForm({
         <label className="flex items-center gap-2 text-xs text-neutral-70">
           <input
             type="checkbox"
+            className="ui-checkbox"
             checked={value.assumePos}
             onChange={(event) => patch({ assumePos: event.target.checked }, true)}
           />
@@ -326,6 +327,7 @@ export function ExerciseAuthorForm({
         <label className="flex items-center gap-2 rounded-lg border border-neutral-40 bg-neutral-20/60 px-3 py-2 text-xs text-neutral-80">
           <input
             type="checkbox"
+            className="ui-checkbox"
             checked={value.visibility === "public"}
             onChange={(event) => patch({ visibility: event.target.checked ? "public" : "assigned" })}
           />
