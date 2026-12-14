@@ -76,6 +76,25 @@ def select_next_exercise(inputs: RecommendationInputs, practice_order: tuple[str
                 "Bài này giúp bạn luyện lại kỹ năng đó.",
             )
     primary = source.primary_skill
+    if (
+        latest
+        and not latest.completed
+        and latest.blocking is not None
+        and latest.blocking.check.outcome == "invalid"
+        and primary is not None
+    ):
+        matches = comparable(primary.key, latest.attempt)
+        if matches:
+            selected = min(
+                matches,
+                key=lambda item: (_distance(metadata(item).difficulty, source.difficulty), stable(item)),
+            )
+            return ExerciseDecision(
+                selected,
+                "invalid_attempt_practice",
+                f"Bước biến đổi trong bài gần nhất ở kỹ năng «{primary.name_vi}» chưa đúng. "
+                "Bài này giúp bạn luyện lại kỹ năng đó.",
+            )
     if latest and latest.completed and latest.attempt.help and primary and source.difficulty is not None:
         matches = [item for item in comparable(primary.key, latest.attempt) if metadata(item).difficulty == source.difficulty]
         if matches:

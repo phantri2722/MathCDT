@@ -15,7 +15,7 @@
   },
   "heldout_diagnosis": {
     "confirmed_invalid": 37,
-    "recognized": 1,
+    "recognized": 13,
     "correct_diagnosed": 0,
     "verified_terminal": 37
   },
@@ -35,17 +35,17 @@
       },
       "targeted": {
         "total": 37,
-        "same_skill": 1,
-        "comparable": 1,
-        "recognized_error": 1,
-        "not_attempted": 36
+        "same_skill": 37,
+        "comparable": 37,
+        "recognized_error": 13,
+        "invalid_attempt_practice": 24
       },
       "profile": {
         "total": 37,
-        "same_skill": 1,
-        "comparable": 1,
-        "recognized_error": 1,
-        "not_attempted": 36
+        "same_skill": 37,
+        "comparable": 37,
+        "recognized_error": 13,
+        "invalid_attempt_practice": 24
       },
       "last_skill": {
         "total": 37,
@@ -293,7 +293,7 @@
             "comparable": true
           },
           "last_skill": {
-            "exercise": "linear-distribute-neg",
+            "exercise": "linear-distribute",
             "reason": "repeat_last_skill",
             "same_skill": false,
             "comparable": false
@@ -358,7 +358,7 @@
       "wrong_status": "invalid",
       "correct_status": "valid",
       "correct_terminal": true,
-      "wrong_diagnosis": null,
+      "wrong_diagnosis": "linear-equation-distribution-reviewed-error",
       "correct_diagnosed": false,
       "recommendations": {
         "first_invalid": {
@@ -369,19 +369,19 @@
             "comparable": false
           },
           "targeted": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "linear-distribute",
+            "reason": "recognized_error",
+            "same_skill": true,
+            "comparable": true
           },
           "profile": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "linear-distribute",
+            "reason": "recognized_error",
+            "same_skill": true,
+            "comparable": true
           },
           "last_skill": {
-            "exercise": "linear-distribute-neg",
+            "exercise": "linear-distribute",
             "reason": "repeat_last_skill",
             "same_skill": true,
             "comparable": true
@@ -395,19 +395,19 @@
             "comparable": false
           },
           "targeted": {
-            "exercise": "linear-distribute-neg",
+            "exercise": "linear-distribute",
             "reason": "follow_up_after_help",
             "same_skill": true,
             "comparable": true
           },
           "profile": {
-            "exercise": "linear-distribute-neg",
+            "exercise": "linear-distribute",
             "reason": "follow_up_after_help",
             "same_skill": true,
             "comparable": true
           },
           "last_skill": {
-            "exercise": "linear-distribute-neg",
+            "exercise": "linear-distribute",
             "reason": "repeat_last_skill",
             "same_skill": true,
             "comparable": true
@@ -427,13 +427,13 @@
             "comparable": false
           },
           "profile": {
-            "exercise": "linear-distribute-neg",
+            "exercise": "linear-distribute",
             "reason": "skill_practice",
             "same_skill": true,
             "comparable": true
           },
           "last_skill": {
-            "exercise": "linear-distribute-neg",
+            "exercise": "linear-distribute",
             "reason": "repeat_last_skill",
             "same_skill": true,
             "comparable": true
@@ -453,13 +453,13 @@
             "comparable": false
           },
           "profile": {
-            "exercise": "linear-distribute-neg",
+            "exercise": "linear-distribute",
             "reason": "skill_practice",
             "same_skill": true,
             "comparable": true
           },
           "last_skill": {
-            "exercise": "linear-both-sides-neg",
+            "exercise": "linear-both-sides",
             "reason": "repeat_last_skill",
             "same_skill": false,
             "comparable": false
@@ -485,7 +485,7 @@
             "comparable": false
           },
           "last_skill": {
-            "exercise": "linear-distribute-neg",
+            "exercise": "linear-distribute",
             "reason": "repeat_last_skill",
             "same_skill": true,
             "comparable": true
@@ -524,7 +524,7 @@
       "wrong_status": "invalid",
       "correct_status": "valid",
       "correct_terminal": true,
-      "wrong_diagnosis": null,
+      "wrong_diagnosis": "linear-equation-both-sides-reviewed-error",
       "correct_diagnosed": false,
       "recommendations": {
         "first_invalid": {
@@ -535,19 +535,19 @@
             "comparable": false
           },
           "targeted": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "linear-both-sides",
+            "reason": "recognized_error",
+            "same_skill": true,
+            "comparable": true
           },
           "profile": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "linear-both-sides",
+            "reason": "recognized_error",
+            "same_skill": true,
+            "comparable": true
           },
           "last_skill": {
-            "exercise": "linear-both-sides-neg",
+            "exercise": "linear-both-sides",
             "reason": "repeat_last_skill",
             "same_skill": true,
             "comparable": true
@@ -561,19 +561,19 @@
             "comparable": false
           },
           "targeted": {
-            "exercise": "linear-both-sides-neg",
+            "exercise": "linear-both-sides",
             "reason": "follow_up_after_help",
             "same_skill": true,
             "comparable": true
           },
           "profile": {
-            "exercise": "linear-both-sides-neg",
+            "exercise": "linear-both-sides",
             "reason": "follow_up_after_help",
             "same_skill": true,
             "comparable": true
           },
           "last_skill": {
-            "exercise": "linear-both-sides-neg",
+            "exercise": "linear-both-sides",
             "reason": "repeat_last_skill",
             "same_skill": true,
             "comparable": true
@@ -593,13 +593,13 @@
             "comparable": false
           },
           "profile": {
-            "exercise": "linear-both-sides-neg",
+            "exercise": "linear-both-sides",
             "reason": "skill_practice",
             "same_skill": true,
             "comparable": true
           },
           "last_skill": {
-            "exercise": "linear-both-sides-neg",
+            "exercise": "linear-both-sides",
             "reason": "repeat_last_skill",
             "same_skill": true,
             "comparable": true
@@ -619,7 +619,7 @@
             "comparable": false
           },
           "profile": {
-            "exercise": "linear-both-sides-neg",
+            "exercise": "linear-both-sides",
             "reason": "skill_practice",
             "same_skill": true,
             "comparable": true
@@ -651,7 +651,7 @@
             "comparable": false
           },
           "last_skill": {
-            "exercise": "linear-both-sides-neg",
+            "exercise": "linear-both-sides",
             "reason": "repeat_last_skill",
             "same_skill": true,
             "comparable": true
@@ -701,16 +701,16 @@
             "comparable": false
           },
           "targeted": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "linear-fraction",
+            "reason": "invalid_attempt_practice",
+            "same_skill": true,
+            "comparable": true
           },
           "profile": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "linear-fraction",
+            "reason": "invalid_attempt_practice",
+            "same_skill": true,
+            "comparable": true
           },
           "last_skill": {
             "exercise": "linear-fraction",
@@ -867,16 +867,16 @@
             "comparable": false
           },
           "targeted": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "linear-decimal-simple",
+            "reason": "invalid_attempt_practice",
+            "same_skill": true,
+            "comparable": true
           },
           "profile": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "linear-decimal-simple",
+            "reason": "invalid_attempt_practice",
+            "same_skill": true,
+            "comparable": true
           },
           "last_skill": {
             "exercise": "linear-decimal-simple",
@@ -1033,16 +1033,16 @@
             "comparable": false
           },
           "targeted": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "linear-special-empty-simple",
+            "reason": "invalid_attempt_practice",
+            "same_skill": true,
+            "comparable": true
           },
           "profile": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "linear-special-empty-simple",
+            "reason": "invalid_attempt_practice",
+            "same_skill": true,
+            "comparable": true
           },
           "last_skill": {
             "exercise": "linear-special-empty-simple",
@@ -1188,7 +1188,7 @@
       "wrong_status": "invalid",
       "correct_status": "valid",
       "correct_terminal": true,
-      "wrong_diagnosis": null,
+      "wrong_diagnosis": "quadratic-equation-reviewed-error",
       "correct_diagnosed": false,
       "recommendations": {
         "first_invalid": {
@@ -1199,16 +1199,16 @@
             "comparable": false
           },
           "targeted": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "stack-quad-irrational",
+            "reason": "recognized_error",
+            "same_skill": true,
+            "comparable": true
           },
           "profile": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "stack-quad-irrational",
+            "reason": "recognized_error",
+            "same_skill": true,
+            "comparable": true
           },
           "last_skill": {
             "exercise": "stack-quad-irrational",
@@ -1365,16 +1365,16 @@
             "comparable": false
           },
           "targeted": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "stack-rational-1",
+            "reason": "invalid_attempt_practice",
+            "same_skill": true,
+            "comparable": true
           },
           "profile": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "stack-rational-1",
+            "reason": "invalid_attempt_practice",
+            "same_skill": true,
+            "comparable": true
           },
           "last_skill": {
             "exercise": "stack-rational-1",
@@ -1531,16 +1531,16 @@
             "comparable": false
           },
           "targeted": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "stack-abs-1",
+            "reason": "invalid_attempt_practice",
+            "same_skill": true,
+            "comparable": true
           },
           "profile": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "stack-abs-1",
+            "reason": "invalid_attempt_practice",
+            "same_skill": true,
+            "comparable": true
           },
           "last_skill": {
             "exercise": "stack-abs-1",
@@ -1697,16 +1697,16 @@
             "comparable": false
           },
           "targeted": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "stack-ineq-quad",
+            "reason": "invalid_attempt_practice",
+            "same_skill": true,
+            "comparable": true
           },
           "profile": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "stack-ineq-quad",
+            "reason": "invalid_attempt_practice",
+            "same_skill": true,
+            "comparable": true
           },
           "last_skill": {
             "exercise": "stack-ineq-quad",
@@ -1863,16 +1863,16 @@
             "comparable": false
           },
           "targeted": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "stack-system-2",
+            "reason": "invalid_attempt_practice",
+            "same_skill": true,
+            "comparable": true
           },
           "profile": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "stack-system-2",
+            "reason": "invalid_attempt_practice",
+            "same_skill": true,
+            "comparable": true
           },
           "last_skill": {
             "exercise": "stack-system-2",
@@ -2029,16 +2029,16 @@
             "comparable": false
           },
           "targeted": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "geom-pythagoras-pos",
+            "reason": "invalid_attempt_practice",
+            "same_skill": true,
+            "comparable": true
           },
           "profile": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "geom-pythagoras-pos",
+            "reason": "invalid_attempt_practice",
+            "same_skill": true,
+            "comparable": true
           },
           "last_skill": {
             "exercise": "geom-pythagoras-pos",
@@ -2195,16 +2195,16 @@
             "comparable": false
           },
           "targeted": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "seq-arithmetic-system",
+            "reason": "invalid_attempt_practice",
+            "same_skill": true,
+            "comparable": true
           },
           "profile": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "seq-arithmetic-system",
+            "reason": "invalid_attempt_practice",
+            "same_skill": true,
+            "comparable": true
           },
           "last_skill": {
             "exercise": "seq-arithmetic-system",
@@ -2361,16 +2361,16 @@
             "comparable": false
           },
           "targeted": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "exp-basic-1",
+            "reason": "invalid_attempt_practice",
+            "same_skill": true,
+            "comparable": true
           },
           "profile": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "exp-basic-1",
+            "reason": "invalid_attempt_practice",
+            "same_skill": true,
+            "comparable": true
           },
           "last_skill": {
             "exercise": "exp-basic-1",
@@ -2527,16 +2527,16 @@
             "comparable": false
           },
           "targeted": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "log-ln-1",
+            "reason": "invalid_attempt_practice",
+            "same_skill": true,
+            "comparable": true
           },
           "profile": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "log-ln-1",
+            "reason": "invalid_attempt_practice",
+            "same_skill": true,
+            "comparable": true
           },
           "last_skill": {
             "exercise": "log-ln-1",
@@ -2693,16 +2693,16 @@
             "comparable": false
           },
           "targeted": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "geom-circle-area",
+            "reason": "invalid_attempt_practice",
+            "same_skill": true,
+            "comparable": true
           },
           "profile": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "geom-circle-area",
+            "reason": "invalid_attempt_practice",
+            "same_skill": true,
+            "comparable": true
           },
           "last_skill": {
             "exercise": "geom-circle-area",
@@ -2859,16 +2859,16 @@
             "comparable": false
           },
           "targeted": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "seq-arithmetic-term",
+            "reason": "invalid_attempt_practice",
+            "same_skill": true,
+            "comparable": true
           },
           "profile": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "seq-arithmetic-term",
+            "reason": "invalid_attempt_practice",
+            "same_skill": true,
+            "comparable": true
           },
           "last_skill": {
             "exercise": "seq-arithmetic-term",
@@ -3014,7 +3014,7 @@
       "wrong_status": "invalid",
       "correct_status": "valid",
       "correct_terminal": true,
-      "wrong_diagnosis": null,
+      "wrong_diagnosis": "fraction-arithmetic-reviewed-error",
       "correct_diagnosed": false,
       "recommendations": {
         "first_invalid": {
@@ -3025,16 +3025,16 @@
             "comparable": false
           },
           "targeted": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "num-fraction-add",
+            "reason": "recognized_error",
+            "same_skill": true,
+            "comparable": true
           },
           "profile": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "num-fraction-add",
+            "reason": "recognized_error",
+            "same_skill": true,
+            "comparable": true
           },
           "last_skill": {
             "exercise": "num-fraction-add",
@@ -3191,16 +3191,16 @@
             "comparable": false
           },
           "targeted": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "num-gcd-basic",
+            "reason": "invalid_attempt_practice",
+            "same_skill": true,
+            "comparable": true
           },
           "profile": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "num-gcd-basic",
+            "reason": "invalid_attempt_practice",
+            "same_skill": true,
+            "comparable": true
           },
           "last_skill": {
             "exercise": "num-gcd-basic",
@@ -3357,16 +3357,16 @@
             "comparable": false
           },
           "targeted": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "num-lcm-basic",
+            "reason": "invalid_attempt_practice",
+            "same_skill": true,
+            "comparable": true
           },
           "profile": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "num-lcm-basic",
+            "reason": "invalid_attempt_practice",
+            "same_skill": true,
+            "comparable": true
           },
           "last_skill": {
             "exercise": "num-lcm-basic",
@@ -3523,16 +3523,16 @@
             "comparable": false
           },
           "targeted": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "rad-simplify-8",
+            "reason": "invalid_attempt_practice",
+            "same_skill": true,
+            "comparable": true
           },
           "profile": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "rad-simplify-8",
+            "reason": "invalid_attempt_practice",
+            "same_skill": true,
+            "comparable": true
           },
           "last_skill": {
             "exercise": "rad-simplify-8",
@@ -3689,16 +3689,16 @@
             "comparable": false
           },
           "targeted": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "rad-rationalize-2",
+            "reason": "invalid_attempt_practice",
+            "same_skill": true,
+            "comparable": true
           },
           "profile": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "rad-rationalize-2",
+            "reason": "invalid_attempt_practice",
+            "same_skill": true,
+            "comparable": true
           },
           "last_skill": {
             "exercise": "rad-rationalize-2",
@@ -3844,7 +3844,7 @@
       "wrong_status": "invalid",
       "correct_status": "valid",
       "correct_terminal": true,
-      "wrong_diagnosis": null,
+      "wrong_diagnosis": "radical-combination-reviewed-error",
       "correct_diagnosed": false,
       "recommendations": {
         "first_invalid": {
@@ -3855,16 +3855,16 @@
             "comparable": false
           },
           "targeted": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "rad-combine-basic",
+            "reason": "recognized_error",
+            "same_skill": true,
+            "comparable": true
           },
           "profile": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "rad-combine-basic",
+            "reason": "recognized_error",
+            "same_skill": true,
+            "comparable": true
           },
           "last_skill": {
             "exercise": "rad-combine-basic",
@@ -4021,16 +4021,16 @@
             "comparable": false
           },
           "targeted": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "comb-choose-10-3",
+            "reason": "invalid_attempt_practice",
+            "same_skill": true,
+            "comparable": true
           },
           "profile": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "comb-choose-10-3",
+            "reason": "invalid_attempt_practice",
+            "same_skill": true,
+            "comparable": true
           },
           "last_skill": {
             "exercise": "comb-choose-10-3",
@@ -4187,16 +4187,16 @@
             "comparable": false
           },
           "targeted": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "comb-factorial-5",
+            "reason": "invalid_attempt_practice",
+            "same_skill": true,
+            "comparable": true
           },
           "profile": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "comb-factorial-5",
+            "reason": "invalid_attempt_practice",
+            "same_skill": true,
+            "comparable": true
           },
           "last_skill": {
             "exercise": "comb-factorial-5",
@@ -4353,16 +4353,16 @@
             "comparable": false
           },
           "targeted": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "comb-prob-basic",
+            "reason": "invalid_attempt_practice",
+            "same_skill": true,
+            "comparable": true
           },
           "profile": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "comb-prob-basic",
+            "reason": "invalid_attempt_practice",
+            "same_skill": true,
+            "comparable": true
           },
           "last_skill": {
             "exercise": "comb-prob-basic",
@@ -4508,7 +4508,7 @@
       "wrong_status": "invalid",
       "correct_status": "valid",
       "correct_terminal": true,
-      "wrong_diagnosis": null,
+      "wrong_diagnosis": "expand-square-missing-cross-term",
       "correct_diagnosed": false,
       "recommendations": {
         "first_invalid": {
@@ -4519,16 +4519,16 @@
             "comparable": false
           },
           "targeted": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "poly-expand-square",
+            "reason": "recognized_error",
+            "same_skill": true,
+            "comparable": true
           },
           "profile": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "poly-expand-square",
+            "reason": "recognized_error",
+            "same_skill": true,
+            "comparable": true
           },
           "last_skill": {
             "exercise": "poly-expand-square",
@@ -4674,7 +4674,7 @@
       "wrong_status": "invalid",
       "correct_status": "valid",
       "correct_terminal": true,
-      "wrong_diagnosis": null,
+      "wrong_diagnosis": "factor-difference-as-square",
       "correct_diagnosed": false,
       "recommendations": {
         "first_invalid": {
@@ -4685,16 +4685,16 @@
             "comparable": false
           },
           "targeted": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "poly-factor-diff-squares",
+            "reason": "recognized_error",
+            "same_skill": true,
+            "comparable": true
           },
           "profile": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "poly-factor-diff-squares",
+            "reason": "recognized_error",
+            "same_skill": true,
+            "comparable": true
           },
           "last_skill": {
             "exercise": "poly-factor-diff-squares",
@@ -4851,16 +4851,16 @@
             "comparable": false
           },
           "targeted": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "num-prime-factor-360",
+            "reason": "invalid_attempt_practice",
+            "same_skill": true,
+            "comparable": true
           },
           "profile": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "num-prime-factor-360",
+            "reason": "invalid_attempt_practice",
+            "same_skill": true,
+            "comparable": true
           },
           "last_skill": {
             "exercise": "num-prime-factor-360",
@@ -5006,7 +5006,7 @@
       "wrong_status": "invalid",
       "correct_status": "valid",
       "correct_terminal": true,
-      "wrong_diagnosis": null,
+      "wrong_diagnosis": "polynomial-derivative-reviewed-error",
       "correct_diagnosed": false,
       "recommendations": {
         "first_invalid": {
@@ -5017,16 +5017,16 @@
             "comparable": false
           },
           "targeted": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "calc-diff-poly",
+            "reason": "recognized_error",
+            "same_skill": true,
+            "comparable": true
           },
           "profile": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "calc-diff-poly",
+            "reason": "recognized_error",
+            "same_skill": true,
+            "comparable": true
           },
           "last_skill": {
             "exercise": "calc-diff-poly",
@@ -5183,16 +5183,16 @@
             "comparable": false
           },
           "targeted": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "calc-diff-product",
+            "reason": "invalid_attempt_practice",
+            "same_skill": true,
+            "comparable": true
           },
           "profile": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "calc-diff-product",
+            "reason": "invalid_attempt_practice",
+            "same_skill": true,
+            "comparable": true
           },
           "last_skill": {
             "exercise": "calc-diff-product",
@@ -5338,7 +5338,7 @@
       "wrong_status": "invalid",
       "correct_status": "valid",
       "correct_terminal": true,
-      "wrong_diagnosis": null,
+      "wrong_diagnosis": "polynomial-antiderivative-reviewed-error",
       "correct_diagnosed": false,
       "recommendations": {
         "first_invalid": {
@@ -5349,16 +5349,16 @@
             "comparable": false
           },
           "targeted": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "calc-int-poly",
+            "reason": "recognized_error",
+            "same_skill": true,
+            "comparable": true
           },
           "profile": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "calc-int-poly",
+            "reason": "recognized_error",
+            "same_skill": true,
+            "comparable": true
           },
           "last_skill": {
             "exercise": "calc-int-poly",
@@ -5515,16 +5515,16 @@
             "comparable": false
           },
           "targeted": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "calc-int-trig",
+            "reason": "invalid_attempt_practice",
+            "same_skill": true,
+            "comparable": true
           },
           "profile": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "calc-int-trig",
+            "reason": "invalid_attempt_practice",
+            "same_skill": true,
+            "comparable": true
           },
           "last_skill": {
             "exercise": "calc-int-trig",
@@ -5670,7 +5670,7 @@
       "wrong_status": "invalid",
       "correct_status": "valid",
       "correct_terminal": true,
-      "wrong_diagnosis": null,
+      "wrong_diagnosis": "vector-addition-reviewed-error",
       "correct_diagnosed": false,
       "recommendations": {
         "first_invalid": {
@@ -5681,16 +5681,16 @@
             "comparable": false
           },
           "targeted": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "vec-add-2d",
+            "reason": "recognized_error",
+            "same_skill": true,
+            "comparable": true
           },
           "profile": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "vec-add-2d",
+            "reason": "recognized_error",
+            "same_skill": true,
+            "comparable": true
           },
           "last_skill": {
             "exercise": "vec-add-2d",
@@ -5847,16 +5847,16 @@
             "comparable": false
           },
           "targeted": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "vec-dot-2d",
+            "reason": "invalid_attempt_practice",
+            "same_skill": true,
+            "comparable": true
           },
           "profile": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "vec-dot-2d",
+            "reason": "invalid_attempt_practice",
+            "same_skill": true,
+            "comparable": true
           },
           "last_skill": {
             "exercise": "vec-dot-2d",
@@ -6002,7 +6002,7 @@
       "wrong_status": "invalid",
       "correct_status": "valid",
       "correct_terminal": true,
-      "wrong_diagnosis": null,
+      "wrong_diagnosis": "set-union-reviewed-error",
       "correct_diagnosed": false,
       "recommendations": {
         "first_invalid": {
@@ -6013,16 +6013,16 @@
             "comparable": false
           },
           "targeted": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "set-union-basic",
+            "reason": "recognized_error",
+            "same_skill": true,
+            "comparable": true
           },
           "profile": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "set-union-basic",
+            "reason": "recognized_error",
+            "same_skill": true,
+            "comparable": true
           },
           "last_skill": {
             "exercise": "set-union-basic",
@@ -6168,7 +6168,7 @@
       "wrong_status": "invalid",
       "correct_status": "valid",
       "correct_terminal": true,
-      "wrong_diagnosis": null,
+      "wrong_diagnosis": "set-intersection-reviewed-error",
       "correct_diagnosed": false,
       "recommendations": {
         "first_invalid": {
@@ -6179,16 +6179,16 @@
             "comparable": false
           },
           "targeted": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "set-intersection-basic",
+            "reason": "recognized_error",
+            "same_skill": true,
+            "comparable": true
           },
           "profile": {
-            "exercise": "linear-two-step",
-            "reason": "not_attempted",
-            "same_skill": false,
-            "comparable": false
+            "exercise": "set-intersection-basic",
+            "reason": "recognized_error",
+            "same_skill": true,
+            "comparable": true
           },
           "last_skill": {
             "exercise": "set-intersection-basic",

@@ -35,3 +35,25 @@ def test_registry_requires_matching_context_outcome_and_version(signature):
     for outcome in ("valid", "unsupported", "check_failed"):
         assert diagnose_transition(replace(case, outcome=outcome), {signature.identity}) is None
     assert diagnose_transition(replace(case, submitted=signature.valid_answer), {signature.identity}) is None
+
+
+@pytest.mark.parametrize(("kind", "orig", "wrong", "correct", "expected_identity"), [
+    ("equation", "5*(x+4)=30", "5*x+4=30", "x=2", ("linear-equation-distribution", "linear-equation-distribution-reviewed-error", 1)),
+    ("equation", "-4*(x-2)=12", "-4*x-2=12", "x=-1", ("linear-equation-distribution", "negative-distribution-unscaled-constant", 1)),
+    ("equation", "6*x+3=2*x+19", "8*x=16", "x=4", ("linear-equation-both-sides", "linear-equation-both-sides-reviewed-error", 1)),
+    ("equation", "x^2-7=0", "x=sqrt(7)", "x=sqrt(7) or x=-sqrt(7)", ("quadratic-equation", "quadratic-equation-reviewed-error", 1)),
+    ("evaluate", "1/4+1/7", "2/11", "11/28", ("fraction-arithmetic", "fraction-arithmetic-reviewed-error", 1)),
+    ("evaluate", "sqrt(12)+sqrt(3)", "sqrt(15)", "3*sqrt(3)", ("radical-combination", "radical-combination-reviewed-error", 1)),
+    ("expand", "(x+4)^2", "x^2+16", "x^2+8*x+16", ("polynomial-expansion", "expand-square-missing-cross-term", 1)),
+    ("factor", "x^2-49", "(x-7)^2", "(x-7)*(x+7)", ("polynomial-factorization", "factor-difference-as-square", 1)),
+    ("derivative", "x^4+5*x^2", "x^3+10*x", "4*x^3+10*x", ("polynomial-derivative", "polynomial-derivative-reviewed-error", 1)),
+    ("integral", "x^4", "x^5+c", "x^5/5+c", ("polynomial-antiderivative", "polynomial-antiderivative-reviewed-error", 1)),
+    ("vector", "[3,-4]+[2,9]", "[5,13]", "[5,5]", ("vector-addition", "vector-addition-reviewed-error", 1)),
+    ("set", "union({2,4},{4,6})", "{4}", "{2,4,6}", ("set-union", "set-union-reviewed-error", 1)),
+    ("set", "intersection({1,3,5},{3,5,7})", "{1,3,5,7}", "{3,5}", ("set-intersection", "set-intersection-reviewed-error", 1)),
+])
+def test_structural_detectors_generalize_to_unseen_prompts(kind, orig, wrong, correct, expected_identity):
+    active = {row.identity for row in signatures()}
+    assert diagnose_transition(CheckedTransition(kind, False, orig, (), wrong, "invalid"), active) == expected_identity
+    assert diagnose_transition(CheckedTransition(kind, False, orig, (), correct, "valid"), active) is None
+    assert diagnose_transition(CheckedTransition(kind, False, orig, (), correct, "invalid"), active) is None
