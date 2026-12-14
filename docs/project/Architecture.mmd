@@ -52,7 +52,7 @@ flowchart LR
 
     subgraph CAS[Mathematical verification services]
         direction TB
-        Stack["STACK REST API<br/>Equivalence and solved-form checks"]
+        Stack["STACK REST API<br/>Step equivalence, solved-form, and final-answer checks"]
         Maxima["Goemaxima<br/>Computer algebra execution"]
         Stack -->|CAS evaluation| Maxima
     end

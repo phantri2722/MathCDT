@@ -7,9 +7,9 @@ MathCDT provides Vietnamese step-by-step practice, contextual tutoring, and save
 | Area | Behavior on `main` |
 | --- | --- |
 | Student practice | Verified students select reviewed exercises, enter and revise steps, and resume saved attempts. MathLive handles entry, and KaTeX renders formulas. |
-| Mathematics | STACK/Goemaxima checks supported solution paths over the reals. The reviewed families include one-variable linear equations, quadratics with irrational roots, equations with variable denominators, absolute-value equations, linear and quadratic inequalities, and two-variable linear systems. Completion requires a valid path and STACK's terminal-form result. [Checker contract](Specifications.md#spec02--input-interpretation-and-supported-domain) |
+| Mathematics | STACK/Goemaxima checks supported solution paths over the reals for nine `problem_kind` values. Five check every step as an equivalence chain: `equation` (with optional `assume_pos`), `evaluate`, `expand`, `factor`, and `prime_factor`. Four check only the final answer: `derivative`, `integral`, `vector`, and `set`. Completion requires a valid path and STACK's terminal-form result. The exercise `statement` is display-only and trigonometric equations are unsupported. [Checker contract](Specifications.md#spec02--input-interpretation-and-supported-domain) |
 | Tutoring | Gemini uses the selected work and saved checks to explain it. STACK verifies declared worked transformations before publication. |
-| Follow-up practice | The recommender offers the first unattempted exercise in its configured order, with an unattempted fallback from the bank. Error-aware selection under SPEC13 remains a release objective. |
+| Follow-up practice | The recommender defaults to the first unattempted exercise in its configured order. Targeted and profile modes under SPEC13 use reviewed error, skill, and difficulty metadata and derive the learner model on read. Learner rollout awaits DEC03 review ([Adaptation](Adaptation.md)). |
 | Teacher | Can preview and publish exercises and maintain exercises they authored. The API also supports listing student accounts and reading attempts by owner. |
 | Admin | Has staff exercise capabilities and API access to account views, Teacher role assignment and removal, and deletion of eligible accounts. |
 

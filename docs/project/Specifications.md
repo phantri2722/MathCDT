@@ -22,7 +22,7 @@ Names in backticks are logical fields or events, not a database schema or a sele
 
 **Input:** request to list or select a reviewed `exercise_key` under the current `learner_key`.
 
-**Output/state:** return selectable reviewed exercises with their statements; selection creates or opens an attempt containing that exercise's original equation. Selection offers reviewed, non-retired exercises. The current authoring endpoint enforces the STACK syntax allowlist. The separate preview can report mathematical warnings, and release-level publication validation remains open under SPEC26. Reject missing or unreviewed keys with an explanatory result. Selection does not depend on accepting a recommendation or using tutoring. Content review status is enforced by software; source mathematics and metadata have the external dependencies in ASM05 and ASM06.
+**Output/state:** return selectable reviewed exercises with their statements; selection creates or opens an attempt containing that exercise's original equation. Selection offers reviewed, non-retired exercises. Each exercise reports its `problem_kind`, `assume_pos`, and optional display-only `statement`, which selection copies into the attempt. The current authoring endpoint enforces the STACK syntax allowlist for the exercise's `problem_kind`. The separate preview can report mathematical warnings, and release-level publication validation remains open under SPEC26. Reject missing or unreviewed keys with an explanatory result. Selection does not depend on accepting a recommendation or using tutoring. Content review status is enforced by software; source mathematics and metadata have the external dependencies in ASM05 and ASM06.
 
 Exercise listing/selection requires verified-account login. Selection creates or opens only an account-owned attempt; a missing, expired, or unverified session returns an access limitation with the applicable login/verification action under SPEC16/SPEC22.
 
@@ -30,9 +30,30 @@ Exercise listing/selection requires verified-account login. Selection creates or
 
 **Input:** the stored exercise and student step text in Maxima-compatible notation. The browser uses MathLive for entry, converts to Maxima notation for submission, and uses KaTeX for display.
 
-**Implemented exercise families:** one-variable linear equations, quadratics (including irrational real roots), equations with a variable in the denominator, absolute-value equations, linear and quadratic inequalities, and systems of two linear equations. Checking uses the real-number context. The families describe the reviewed content and intended use of the adapter. Passing its authoring allowlist alone does not establish that CAS solving or completion is supported for every expression it admits.
+**Implemented exercise families:** every exercise has a `problem_kind` (`exercises.problem_kind`, default `equation`), copied to the attempt when it is created. The nine kinds use two grading modes. Checking uses the real-number context. The kinds describe the reviewed content and intended use of the adapter. Passing the authoring allowlist alone does not establish that CAS solving or completion is supported for every expression it admits.
 
-**Authoring:** the allowlist accepts only its declared variables, functions, relations, and arithmetic syntax. Write multiplication explicitly, for example `2*(x+3)=10`, and use the documented notation for `sqrt`, `abs`, `and`, and `or`. Authoring and student inputs have separate validation rules and bounds. The student path is limited to 50 steps and a bounded request size. Preserve the submitted step text with its revision.
+| `problem_kind` | Mode | Domain | Notation beyond numbers, variables, and `+ - * / ^ ( )` |
+| --- | --- | --- | --- |
+| `equation` | step chain | Linear and quadratic equations (including irrational real roots), variable denominators, absolute value, linear and quadratic inequalities, systems joined by `and`/`or`, exponential and logarithmic equations. The optional `assume_pos` flag treats the variables as positive. | `=`, `<`, `>`, `<=`, `>=`, `sqrt`, `abs`, `pi`, `e`, `ln`, `lg`, `logbase(x, b)`, `and`, `or`. `log` is rejected to avoid confusing base 10 with the natural logarithm. |
+| `evaluate` | step chain | Numeric values: fractions, powers, geometric formulas, sequence terms, GCD/LCM, combinations, factorials, simplified radicals. | `sqrt` of integers only, `abs`, `pi`, `gcd`, `lcm`, `binomial(n, k)` or `C(n, k)`, `n!` for an integer `n` from 0 to 20. |
+| `expand` | step chain | Expanding and simplifying a polynomial. | `abs`, `pi` |
+| `factor` | step chain | Factoring a polynomial in one variable. | `abs`, `pi` |
+| `prime_factor` | step chain | Prime factorization of an integer of at least 2. Steps use integers, `*`, `^`, and parentheses only. | none |
+| `derivative` | final answer | Derivative of an expression in one variable. | `sin`, `cos`, `tan`, `exp`, `ln`, `sqrt`, `abs`, `pi`, `e` |
+| `integral` | final answer | Antiderivative of an expression in one variable. The answer must include the constant `c` (`c` or `C` is accepted). | same as `derivative` |
+| `vector` | final answer | Vector addition, subtraction, and dot product (`.`) on lists of 1 to 6 components. | `[...]`, `.`, `sqrt`, `abs`, `pi` |
+| `set` | final answer | `union`, `intersection`, and `setdifference` on finite sets of at most 20 elements. | `{...}`, `union`, `intersection`, `setdifference` |
+
+`assume_pos` is valid only for `equation` and is rejected for every other kind (database constraint and service validation). In step-chain mode the student writes successive equivalent steps. In final-answer mode (`derivative`, `integral`, `vector`, `set`) STACK compares only the submitted line with the computed answer. Earlier steps are validated for syntax but do not contribute to the verdict, and a line that is not the final answer is `invalid`.
+
+**Authoring:** the allowlist accepts only the variables, functions, relations, and arithmetic syntax declared for the exercise's `problem_kind`. Write multiplication explicitly, for example `2*(x+3)=10`. A variable is a single letter other than `e` and `i`, or a letter with a short subscript such as `u_n`. Exponents are whole numbers from 0 to 10 (20 for `prime_factor` learner input). A constant base (a number or `e`) can take a variable or parenthesized exponent in `equation`, as in `2^x` or `e^(x+1)`. Authoring and student inputs have separate validation rules and bounds. The student path is limited to 50 steps and a bounded request size, and a student step may use only variables that appear in the exercise. The server converts finite decimals such as `0.4` to exact fractions and inserts `*` between a number and a following letter, so MathLive output like `3d=9` reaches STACK as `3*d=9`. Preserve the submitted step text with its revision.
+
+**Exercise statement:** an exercise may carry an optional `statement` (`exercises.statement`, copied to `practice_attempts.statement`) with the problem in words. See the limitations below.
+
+**Known limitations:**
+
+1. The `statement` text is display-only. STACK does not parse or grade it, so a step that translates the words into an expression is not checked against the text. Every check starts from `equation_text` (the attempt's `original_equation`).
+2. Trigonometric equations are not part of `equation` and are not sent through `EquivFirst`. STACK grades their general solution incorrectly (`sin(x)=1/2` followed by `x=pi/6` is accepted, but the solution family with `+ 2*k*pi` is rejected). `sin`, `cos`, and `tan` appear only in `derivative` and `integral` expressions.
 
 **Outcomes:** input outside checking limits or rejected by STACK input validation is `unsupported`. A technical checker failure is `check_failed`. The active adapter and supported examples are in the [STACK migration notes](../math-checker/stack-migration.md).
 
@@ -40,7 +61,7 @@ Exercise listing/selection requires verified-account login. Selection creates or
 
 **Input:** the original exercise, the ordered current steps that precede the proposed step, and the proposed step.
 
-**Current check:** send the chain to STACK/Goemaxima. STACK uses `EquivFirst` with `assume_real` to check it relative to the original exercise. Return `valid` or `invalid` when a supported mathematical verdict is available, `unsupported` on rejected student input, and `check_failed` on a technical failure. A chain failure does not necessarily isolate the last step as the first mathematical error.
+**Current check:** send the chain to STACK/Goemaxima. For the step-chain kinds (`equation`, `evaluate`, `expand`, `factor`, `prime_factor`), STACK uses `EquivFirst` with `assume_real` (`assume_pos` when the exercise sets that flag) to check the chain relative to the original exercise. For the final-answer kinds (`derivative`, `integral`, `vector`, `set`), STACK uses `input: algebraic` and compares only the submitted line with the computed answer using `Diff`, `Int`, `EqualComAss`, or `Sets`; an earlier step does not affect the verdict. Return `valid` or `invalid` when a supported mathematical verdict is available, `unsupported` on rejected student input, and `check_failed` on a technical failure. A chain failure does not necessarily isolate the last step as the first mathematical error.
 
 Preserve support for alternative valid paths. Verify behavior with reviewed cases for each declared family, including domain restrictions and transformations that add or remove solutions. A successful verdict establishes the result of the configured chain check. It does not on its own explain the student's method or establish learner understanding.
 
@@ -58,7 +79,15 @@ Preserve support for alternative valid paths. Verify behavior with reviewed case
 
 **State/output:** retain revisions and checks. A step submission checks its current prefix. An edit also rechecks affected later prefixes in order. The active path derives results from current step and predecessor references. Retry is available for a current `check_failed` step and records a fresh checking result. A technical failure preserves the submitted work.
 
-**Completion:** require a contiguous current path with a `valid` check for every step and true `is_terminal` on the final check. STACK's solved-form predicate checks supported equality or inequality clauses, including conjunctions or disjunctions of clauses, that compare a variable from the problem with a finite real constant. Equality requires the variable on the left. This predicate and the equivalence verdict both matter. A final answer-shaped entry does not repair an invalid earlier path. Teacher preview can identify identities and no-real-solution cases. Its preview status does not guarantee those cases have a recognized student terminal form.
+**Completion:** require a contiguous current path with a `valid` check for every step and true `is_terminal` on the final check. `is_terminal` depends on the `problem_kind`:
+
+- `equation`: STACK's solved-form predicate accepts equality or inequality clauses, including conjunctions or disjunctions of clauses, that compare a variable from the problem with a finite real constant. Equality requires the variable on the left.
+- `evaluate`: the last line equals the computed value (`EqualComAss`). When the problem contains `sqrt`, the radical must also be simplified: square-free radicands, no radical in a denominator, a reduced fraction, and combined like radicals. A last line that still contains `gcd(...)`, `lcm(...)`, `binomial(...)`, `C(...)`, or `!` is never terminal.
+- `expand`: the last line is the expanded form (`Expanded`). `factor`: the last line is the factored form (`FacForm`).
+- `prime_factor`: every factor of the last line is a prime or a prime power `p^k` with `k >= 2`. Both `2*2*2*3*3*5` and `2^3*3^2*5` are accepted. `5^1`, `6*60`, and the original number are not.
+- `derivative`, `integral`, `vector`, `set`: the submitted line matches the computed answer, so a valid step is terminal.
+
+The terminal predicate and the equivalence verdict both matter. A final answer-shaped entry does not repair an invalid earlier path. Teacher preview can identify identities and no-real-solution cases. Its preview status does not guarantee those cases have a recognized student terminal form.
 
 ### SPEC06 — Tutoring context
 
@@ -327,7 +356,7 @@ For this case, these premises give a conditional argument for BR03, BR04, and th
 
 | ID | Decision | Current status |
 | --- | --- | --- |
-| **DEC01** | STACK notation, supported exercise families, solved forms, and error-pattern coverage | SPEC02 through SPEC05 describe the current checker. Confirm release coverage with reviewed cases and live STACK verification. Structured error-pattern feedback remains open. |
+| **DEC01** | STACK notation, supported exercise families, solved forms, and error-pattern coverage | SPEC02 through SPEC05 describe the current checker: nine `problem_kind` values in step-chain and final-answer modes. Confirm release coverage with reviewed cases and live STACK verification. Trigonometric equations stay excluded and the `statement` text is not graded (SPEC02 limitations). Reviewed error patterns cover one two-step linear family only. |
 | **DEC02** | Permitted information for conceptual help, each hint level, worked current steps, full solutions, and analogous examples | Documented as policy `tutoring-v1` in `docs/tutoring/assistance-policy.md`: four explicit levels, per-request permission, correction roots, and analogous-example rules. Runtime enforcement and expanded live evaluation remain pending; GAP03 is not closed. |
 | **DEC03** | Recommendation rules, reviewed metadata, tie order, and no-history fallback | SPEC13 is a proposed simple policy, not an agreed model of student ability. |
 | **DEC04** | Identity mechanism and shared-device/session behavior | Release scope: email/password registration, email verification, and login required before all learning activities; each attempt belongs to its authenticated account from creation. Keep retained history, email password recovery, active-browser-session login without "Remember me", and visible logout. Guest access, temporary guest history, and guest-to-account saving are outside release scope. SPEC16/SPEC21–SPEC23 define the active contracts. Detailed security/delivery parameters are DEC09; identity validation remains GAP05. |

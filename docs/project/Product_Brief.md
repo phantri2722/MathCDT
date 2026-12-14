@@ -5,7 +5,7 @@
 Students solving the same equation can struggle for different reasons: misunderstanding a rule, applying it incorrectly, or not knowing what to do next. A worked solution may be correct yet fail to address the particular difficulty. Even a relevant explanation may need several follow-up conversations before the student understand it
 
 ## The intended value
-MathCDT checks students' solution steps, provides contextual help in Vietnamese, and retains work for future practice. The checker handles the reviewed equations, inequalities, and systems described in the [release scope](Scope.md). The tutor uses checking results to explain the work.
+MathCDT checks students' solution steps, provides contextual help in Vietnamese, and retains work for future practice. The checker handles the reviewed exercise kinds described in the [release scope](Scope.md): equations, inequalities, and systems, numeric evaluation, expansion, factoring, prime factorization, and final answers for derivatives, antiderivatives, vectors, and sets. The tutor uses checking results to explain the work.
 
 ## Why LLM?
 | Benefit |	What it enables | Value for the student	|

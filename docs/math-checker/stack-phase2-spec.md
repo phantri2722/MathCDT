@@ -49,5 +49,5 @@ Tài liệu này bổ sung cho [stack-phase1-spec.md](stack-phase1-spec.md), mô
 
 ## 3. Dữ liệu mẫu & Kiểm thử
 
-- Bổ sung 11 bài mẫu Category 11 vào [dev_exercises.sql](file:///Users/qu4ll12/Projects/MATHCDT/server/seeds/dev_exercises.sql) (nâng tổng số bài seed lên **66 bài**).
-- Cập nhật [maxima.ts](file:///Users/qu4ll12/Projects/MATHCDT/web/src/shared/math/maxima.ts) (hiển thị `e`, `\ln`, `\lg`; bỏ khoảng trắng trước `(` cho `binomial`, `C`, `ln`, `lg`, `logbase`) và [system_prompt.txt](file:///Users/qu4ll12/Projects/MATHCDT/server/src/modules/tutoring/prompts/system_prompt.txt).
+- Bổ sung 11 bài mẫu Category 11 vào [dev_exercises.sql](../../server/seeds/dev_exercises.sql) (nâng tổng số bài seed lên **66 bài**).
+- Cập nhật [maxima.ts](../../web/src/shared/math/maxima.ts) (hiển thị `e`, `\ln`, `\lg`; bỏ khoảng trắng trước `(` cho `binomial`, `C`, `ln`, `lg`, `logbase`) và [system_prompt.txt](../../server/src/modules/tutoring/prompts/system_prompt.txt).

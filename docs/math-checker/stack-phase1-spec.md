@@ -40,8 +40,8 @@ Tất cả các dạng đều đi qua **Node 0 (`EquivFirst`)** với `questions
 
 - **Tên biến hợp lệ:** Chữ cái đơn `[A-Za-z]` (cấm `e` và `i` vì trùng hằng số Euler và đơn vị ảo `%i` trong STACK) hoặc biến có chỉ số ngắn khớp `^[A-Za-z]_[A-Za-z0-9]{1,3}$` (hỗ trợ `u_n`, `u_1`, `S_5`). Ở bước làm học sinh (`_validate_line`), chỉ cho phép các biến đã xuất hiện trong đề bài gốc.
 - **Hàm & hằng số theo `kind`:**
-  - `equation`: `sqrt`, `abs`, `pi`, `and`, `or`.
-  - `evaluate`: `abs`, `pi`, `gcd`, `lcm` (**cấm `sqrt`** ở Đợt 1 vì Maxima chuyển `sqrt(8)` thành `2^(3/2)` và không trục căn thức `1/sqrt(2)`, gây âm tính giả ở `EqualComAss`). Dấu `,` chỉ được phép bên trong cặp ngoặc của `gcd(...)`/`lcm(...)` (từ 2 đến 4 đối số).
+  - `equation`: `sqrt`, `abs`, `pi`, `and`, `or` (Đợt 2 bổ sung `e`, `ln`, `lg`, `logbase`; xem [stack-phase2-spec.md](stack-phase2-spec.md)).
+  - `evaluate`: `abs`, `pi`, `gcd`, `lcm` (Đợt 2 mở lại `sqrt` và thêm `binomial`/`C`, `!`; **cấm `sqrt`** ở Đợt 1 vì Maxima chuyển `sqrt(8)` thành `2^(3/2)` và không trục căn thức `1/sqrt(2)`, gây âm tính giả ở `EqualComAss`). Dấu `,` chỉ được phép bên trong cặp ngoặc của `gcd(...)`/`lcm(...)` (từ 2 đến 4 đối số).
   - `expand`, `factor`: `abs`, `pi` (`factor` yêu cầu đúng 1 biến duy nhất).
   - `prime_factor`: không cho biến, hàm, hằng số hay dấu quan hệ; đề bài phải là số nguyên $\ge 2$; giới hạn số mũ tăng từ `10` lên `20` (`MAX_LEARNER_PRIME_POWER = 20`).
 - **Số thập phân (`_rewrite_decimals`):** Input `equiv` của STACK từ chối số thực dấu phẩy động (`forbidfloat` mặc định). Hệ thống tự động quy đổi số thập phân hữu hạn sang phân số chính xác bằng `fractions.Fraction` (ví dụ `0.4` → `(2/5)`) trước khi gửi sang STACK.
@@ -54,14 +54,14 @@ Tất cả các dạng đều đi qua **Node 0 (`EquivFirst`)** với `questions
 
 ## 3. Database, API, Tutoring & Frontend
 
-- **Database ([006_add_exercise_problem_kind.sql](file:///Users/qu4ll12/Projects/MATHCDT/server/migrations/006_add_exercise_problem_kind.sql)):**
+- **Database ([008_add_exercise_problem_kind.sql](../../server/migrations/008_add_exercise_problem_kind.sql)):**
   - Thêm `problem_kind` (`not null default 'equation'`), `assume_pos` (`not null default false`, check constraint chỉ bật khi `problem_kind = 'equation'`), và `statement` (`text`, check constraint không rỗng nếu khác `null`) vào `exercises` và snapshot vào `practice_attempts`.
-- **Practice API ([api.py](file:///Users/qu4ll12/Projects/MATHCDT/server/src/modules/practice/api.py) & [openapi.yaml](file:///Users/qu4ll12/Projects/MATHCDT/openapi.yaml)):**
+- **Practice API ([api.py](../../server/src/modules/practice/api.py) & [openapi.yaml](../../openapi.yaml)):**
   - Bổ sung `problem_kind`, `assume_pos`, `statement` trên `CreateExerciseRequest`, `UpdateExerciseRequest`, `ExerciseResponse`, `AttemptResponse`, `AttemptSummaryResponse` và `problem_kind`, `assume_pos` trên `PreviewExerciseRequest`.
-- **Tutoring ([context.py](file:///Users/qu4ll12/Projects/MATHCDT/server/src/modules/tutoring/context.py), [policy.py](file:///Users/qu4ll12/Projects/MATHCDT/server/src/modules/tutoring/policy.py), [system_prompt.txt](file:///Users/qu4ll12/Projects/MATHCDT/server/src/modules/tutoring/prompts/system_prompt.txt)):**
+- **Tutoring ([context.py](../../server/src/modules/tutoring/context.py), [policy.py](../../server/src/modules/tutoring/policy.py), [system_prompt.txt](../../server/src/modules/tutoring/prompts/system_prompt.txt)):**
   - Truyền `problem_kind`, `assume_pos`, `statement` vào `TutoringContext` và `provider_context["work"]`; `validate_candidate` kiểm chứng `worked_sequences` bằng đúng `kind` và `assume_pos` của bài làm.
-- **Frontend (`web/src/`) & Seeds ([dev_exercises.sql](file:///Users/qu4ll12/Projects/MATHCDT/server/seeds/dev_exercises.sql)):**
-  - Cập nhật types/adapter/provider (`web/src/shared/learning/*`), modal tạo bài tập ([exercise-catalog.tsx](file:///Users/qu4ll12/Projects/MATHCDT/web/src/features/exercises/exercise-catalog.tsx)), và giao diện luyện tập ([practice-workspace.tsx](file:///Users/qu4ll12/Projects/MATHCDT/web/src/features/practice/practice-workspace.tsx)) kèm 10 bài tập mẫu phủ đủ 5 dạng.
+- **Frontend (`web/src/`) & Seeds ([dev_exercises.sql](../../server/seeds/dev_exercises.sql)):**
+  - Cập nhật types/adapter/provider (`web/src/shared/learning/*`), modal tạo bài tập ([exercise-catalog.tsx](../../web/src/features/exercises/exercise-catalog.tsx)), và giao diện luyện tập ([practice-workspace.tsx](../../web/src/features/practice/practice-workspace.tsx)) kèm 10 bài tập mẫu phủ đủ 5 dạng.
 
 ---
 

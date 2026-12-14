@@ -1,5 +1,7 @@
 # Tổng kết nâng cấp `feat/stack-checker` (STACK CAS + MathLive/KaTeX + Phân quyền tạo đề)
 
+> **Trạng thái hiện tại trên `main`.** Tài liệu này mô tả đợt chuyển sang STACK ban đầu. Engine `stack_v1` hiện hỗ trợ **9 `problem_kind`**: 5 dạng chấm chuỗi tương đương (`equation` [+ cờ `assume_pos`], `evaluate`, `expand`, `factor`, `prime_factor`) và 4 dạng chấm đáp án cuối (`derivative`, `integral`, `vector`, `set`). Chi tiết ở [Đợt 1](stack-phase1-spec.md), [Đợt 2](stack-phase2-spec.md) và [Đợt 3](stack-phase3-spec.md). Allowlist ở mục 3.2 bên dưới là bản gốc và nay được áp theo từng `problem_kind`. Schema đầy đủ gồm các migration `001`–`009` (xem mục 3.1). Hai giới hạn hiện tại: trường `statement` chỉ để hiển thị (STACK không phân tích hay chấm văn bản), và phương trình lượng giác không được đưa vào `EquivFirst` vì STACK chấm sai nghiệm tổng quát.
+
 ## 1. Mục tiêu & Tóm tắt thay đổi
 
 Bản cập nhật này đưa toàn bộ bài toán kiểm tra từng bước của **MathCDT** sang **1 engine duy nhất là STACK CAS (`stack_v1`)**, loại bỏ engine bậc nhất cục bộ (`v1_checker`), đồng thời bổ sung phân quyền tài khoản, chức năng tạo/xem trước đề bài cho giáo viên và thống nhất giao diện nhập/hiển thị toán bằng **MathLive + KaTeX** trên nền `origin/main` (giữ nguyên API versioning `/api/v1` và `pyproject.toml`).
@@ -43,7 +45,12 @@ FastAPI Backend (server/src/app/main.py — /api/v1)
 - **Migrations mới**:
   - `server/migrations/004_add_roles_and_authorship.sql`: thêm cột `accounts.role` (`student` | `teacher` | `admin`), `exercises.author_id`, và `ON DELETE CASCADE` cho các bảng liên quan.
   - `server/migrations/005_add_check_is_terminal.sql`: thêm `practice_checks.is_terminal boolean not null default false` để lưu kết quả đáp án cuối từ STACK.
-- **Seed (`server/seeds/dev_exercises.sql`)**: chuẩn hóa toàn bộ 40 bài bậc nhất sang cú pháp STACK (dấu `*` tường minh, ví dụ `2*(x+3)=10`) + bổ sung 5 bài mẫu nâng cao (tổng **45 bài**, toàn bộ đều vượt qua allowlist).
+  - Các migration bổ sung sau đó (thứ tự áp dụng `001` → `009`; số `002` dùng cho 2 file là `002_add_account_credentials.sql` và `002_create_tutoring_exchanges.sql`, áp dụng theo thứ tự này):
+    - `006_add_adaptation_metadata.sql` (nhánh `feat/adaptive-engine`): `exercises.difficulty_rank` và các bảng `skills`, `exercise_skills`, `error_patterns`, `error_observations`.
+    - `007_add_check_evidence_order.sql` (nhánh `feat/adaptive-engine`): `practice_checks.recorded_state_version`.
+    - `008_add_exercise_problem_kind.sql`: `problem_kind`, `assume_pos`, `statement` trên `exercises` và `practice_attempts` ([Đợt 1](stack-phase1-spec.md)).
+    - `009_add_algebraic_problem_kinds.sql`: mở rộng check constraint `problem_kind` lên 9 giá trị ([Đợt 3](stack-phase3-spec.md)).
+- **Seed (`server/seeds/dev_exercises.sql`)**: chuẩn hóa toàn bộ 40 bài bậc nhất sang cú pháp STACK (dấu `*` tường minh, ví dụ `2*(x+3)=10`) + bổ sung 5 bài mẫu nâng cao (tổng **45 bài** ở đợt này, toàn bộ đều vượt qua allowlist). Sau Đợt 1–3 file seed có **74 bài** phủ đủ 9 `problem_kind`.
 
 ### 3.2. Backend (`server/src/modules/`)
 - **`mathematics/`**:
@@ -92,10 +99,15 @@ FastAPI Backend (server/src/app/main.py — /api/v1)
 docker compose --profile stack up -d
 
 # 2. Thêm vào .env: STACK_API_URL=http://127.0.0.1:3080/grade
-#    Chạy migration (004 & 005) và nạp ngân hàng đề mẫu
-docker compose exec -T postgres-dev psql -U mathcdt -d mathcdt_dev < server/migrations/004_add_roles_and_authorship.sql
-docker compose exec -T postgres-dev psql -U mathcdt -d mathcdt_dev < server/migrations/005_add_check_is_terminal.sql
+#    Với DB dev mới: chạy toàn bộ migration 001–009 theo thứ tự tên file
+#    (hai file 002 theo thứ tự add_account_credentials rồi create_tutoring_exchanges)
+for f in server/migrations/*.sql; do
+  docker compose exec -T postgres-dev psql -U mathcdt -d mathcdt_dev < "$f"
+done
+#    Với DB dev đã có: chỉ chạy các migration còn thiếu (ví dụ 008 và 009)
+#    Nạp ngân hàng đề mẫu (74 bài) và metadata thích ứng tùy chọn
 docker compose exec -T postgres-dev psql -U mathcdt -d mathcdt_dev < server/seeds/dev_exercises.sql
+docker compose exec -T postgres-dev psql -U mathcdt -d mathcdt_dev < server/seeds/dev_adaptation_metadata.sql
 
 # 3. Backend (port 8000)
 uv run uvicorn server.src.app.dev:app --reload --port 8000

@@ -1,6 +1,7 @@
 # Practice database design — v1
 
 > Historical component reference. For current checking, completion, and schema changes, see the [STACK migration notes](../math-checker/stack-migration.md) and [release scope](../project/Scope.md).
+> The current schema, including migrations `002` through `009`, is in [Database.dbml](../project/Database.dbml).
 
 Practice saves automatically in five tables: `accounts`, `exercises`,
 `practice_attempts`, `practice_steps`, and `practice_checks`. There is no
