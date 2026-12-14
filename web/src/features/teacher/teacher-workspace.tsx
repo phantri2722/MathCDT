@@ -24,6 +24,7 @@ import {
   PROBLEM_KIND_LABELS,
   adaptAttempt,
   adaptSummary,
+  resolveExerciseTitle,
   useLearning,
   type Assignment,
   type Attempt,
@@ -176,11 +177,14 @@ export function TeacherWorkspace() {
     return assignments.filter((item) => {
       if (listStatus !== "all" && item.status !== listStatus) return false;
       if (!q) return true;
-      return `${item.studentEmail} ${item.exerciseKey} ${item.equation} ${item.note ?? ""}`
+      const title =
+        exercises.find((ex) => ex.id === item.exerciseId)?.title ??
+        resolveExerciseTitle(item.exerciseKey, item.problemKind, item.assumePos);
+      return `${item.studentEmail} ${title} ${item.exerciseKey} ${item.equation} ${item.note ?? ""}`
         .toLowerCase()
         .includes(q);
     });
-  }, [assignments, listQuery, listStatus]);
+  }, [assignments, exercises, listQuery, listStatus]);
 
   function toggleStudent(student: StudentAccount) {
     setAssignError(null);
@@ -529,7 +533,7 @@ export function TeacherWorkspace() {
                         />
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-medium text-neutral-90">{item.key}</span>
+                            <span className="font-medium text-neutral-90">{item.title}</span>
                             <Tag tone="neutral">{PROBLEM_KIND_LABELS[item.problemKind]}</Tag>
                             {item.visibility === "assigned" && <Tag tone="warning">Riêng tư</Tag>}
                           </div>
@@ -631,6 +635,10 @@ export function TeacherWorkspace() {
                       </Tag>
                       <span className="text-xs text-neutral-60">{PROBLEM_KIND_LABELS[item.problemKind]}</span>
                     </div>
+                    <p className="text-sm font-medium text-neutral-80">
+                      {exercises.find((ex) => ex.id === item.exerciseId)?.title ??
+                        resolveExerciseTitle(item.exerciseKey, item.problemKind, item.assumePos)}
+                    </p>
                     <div className="text-lg text-neutral-90">
                       <MaximaMath value={item.equation} />
                     </div>
@@ -743,6 +751,11 @@ export function TeacherWorkspace() {
                             </Tag>
                             <span className="text-xs text-neutral-60">{PROBLEM_KIND_LABELS[attempt.problemKind]}</span>
                           </div>
+                          {exercises.find((ex) => ex.id === attempt.exerciseId)?.title && (
+                            <p className="mt-1 text-sm font-medium text-neutral-80">
+                              {exercises.find((ex) => ex.id === attempt.exerciseId)?.title}
+                            </p>
+                          )}
                           <div className="mt-1 text-base text-neutral-90">
                             <MaximaMath value={attempt.originalEquation} />
                           </div>

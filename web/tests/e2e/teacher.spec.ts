@@ -82,6 +82,10 @@ test("teacher workspace detects verified students, translates backend errors, an
   await page.getByRole("button", { name: "Giao bài cho 1 học sinh" }).click();
   await expect(page.locator(".teacher-workspace").getByRole("alert")).toContainText("Hãy viết dấu * giữa các thừa số");
 
+  await page.getByRole("button", { name: "Chọn từ ngân hàng" }).click();
+  await expect(page.getByText("Phương trình có dấu ngoặc")).toBeVisible();
+  await expect(page.getByText("linear-distribute")).toHaveCount(0);
+
   for (const width of [1320, 768, 390]) {
     await page.setViewportSize({ width, height: 908 });
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
@@ -131,6 +135,8 @@ test("student assignment cards on /exercises support full-card click", async ({ 
   await page.goto("/exercises");
   const assignedCard = page.locator(".catalog-assigned-card").first();
   await expect(assignedCard).toBeVisible();
+  await expect(assignedCard).toContainText("Phương trình có dấu ngoặc");
+  await expect(assignedCard).not.toContainText("linear-distribute");
   await expect(assignedCard).toContainText("Ôn lại quy tắc phân phối");
   await assignedCard.click({ position: { x: 40, y: 40 } });
   await expect(page).toHaveURL(/\/practice\/11$/);

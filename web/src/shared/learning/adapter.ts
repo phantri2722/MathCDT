@@ -114,14 +114,28 @@ const seededTitlePrefixes: [string, string][] = [
   ["adaptive-set-intersection", "Luyện tập: Giao hai tập hợp"],
 ];
 
-function formatExerciseTitle(exerciseKey: string): string {
+/** Resolves a human-readable Vietnamese title for a seeded, custom, or arbitrary exercise key. */
+export function resolveExerciseTitle(exerciseKey: string, problemKind?: ProblemKind, assumePos?: boolean): string {
+  if (Object.hasOwn(metadata, exerciseKey)) {
+    return metadata[exerciseKey].title;
+  }
   const match = seededTitlePrefixes.find(([prefix]) =>
     exerciseKey === prefix || exerciseKey.startsWith(`${prefix}-`) || exerciseKey.startsWith(prefix)
   );
-  if (!match) return `Bài tập ${exerciseKey}`;
-  const suffix = exerciseKey.slice(match[0].length).replace(/^-/, "");
-  const numeric = /^\d+$/.test(suffix) ? ` #${suffix}` : "";
-  return `${match[1]}${numeric}`;
+  if (match) {
+    const suffix = exerciseKey.slice(match[0].length).replace(/^-/, "");
+    const numeric = /^\d+$/.test(suffix) ? ` #${suffix}` : "";
+    return `${match[1]}${numeric}`;
+  }
+  if (/^custom-[a-z0-9_-]+-[0-9a-f]{6,}$/i.test(exerciseKey)) {
+    const kindTitle = problemKind === "equation" && assumePos
+      ? "Giải phương trình (ẩn dương)"
+      : problemKind
+        ? PROBLEM_KIND_LABELS[problemKind]
+        : null;
+    return kindTitle ? `Bài tập tự tạo · ${kindTitle}` : "Bài tập tự tạo";
+  }
+  return `Bài tập ${exerciseKey}`;
 }
 
 export function adaptExercise(response: ExerciseResponse, summaries: AttemptSummaryResponse[] = []): ExerciseWithProgress {
@@ -133,7 +147,7 @@ export function adaptExercise(response: ExerciseResponse, summaries: AttemptSumm
     : PROBLEM_KIND_LABELS[problemKind];
   const info = Object.hasOwn(metadata, response.exercise_key) ? metadata[response.exercise_key] : {
     code: response.exercise_key,
-    title: formatExerciseTitle(response.exercise_key),
+    title: resolveExerciseTitle(response.exercise_key, problemKind, assumePos),
     topic: kindLabel,
     kind: kindLabel,
     description: statement || PROBLEM_KIND_HINTS[problemKind],

@@ -9,7 +9,7 @@ import { Modal } from "@/shared/ui/dialog";
 import { PageState } from "@/shared/ui/page-state";
 import { useAuth } from "@/features/accounts/auth-context";
 import { ExerciseAuthorForm, emptyAuthorForm, type AuthorFormValue } from "@/features/teacher/exercise-author-form";
-import { PROBLEM_KIND_LABELS, useLearning, type ExerciseWithProgress, type SkillSummary } from "@/shared/learning";
+import { PROBLEM_KIND_LABELS, resolveExerciseTitle, useLearning, type ExerciseWithProgress, type SkillSummary } from "@/shared/learning";
 import { MaximaMath } from "@/shared/math/math-step-input";
 import "./exercise-catalog.css";
 
@@ -177,6 +177,10 @@ export function ExerciseCatalog() {
                     </span>
                   )}
                 </div>
+                <p className="text-sm font-medium text-neutral-80">
+                  {exercises.find((ex) => ex.id === item.exerciseId)?.title ??
+                    resolveExerciseTitle(item.exerciseKey, item.problemKind, item.assumePos)}
+                </p>
                 <div className="select-none text-lg text-neutral-90">{equation(item.equation)}</div>
                 {item.statement && <p className="text-xs text-neutral-70">{item.statement}</p>}
                 {item.note && <p className="rounded-lg bg-primary-bg/60 px-2.5 py-1.5 text-xs text-neutral-80">Lời nhắn giảng viên: {item.note}</p>}

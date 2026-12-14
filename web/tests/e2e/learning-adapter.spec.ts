@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { adaptAttempt, adaptExercise, adaptSummary, canonicalizeEquationInput } from "../../src/shared/learning/adapter";
+import { adaptAttempt, adaptExercise, adaptSummary, canonicalizeEquationInput, resolveExerciseTitle } from "../../src/shared/learning/adapter";
 import type { AttemptResponse, CheckResponse } from "../../src/shared/learning/types";
 
 const exerciseId = "9223372036854775806";
@@ -149,6 +149,11 @@ test("exercise metadata uses the reviewed server equation and supports unknown b
   ]);
   expect(multiple.openAttemptId).toBe("30");
   expect(multiple.completedAttemptId).toBe("20");
+  expect(resolveExerciseTitle("linear-distribute")).toBe("Phương trình có dấu ngoặc");
+  expect(resolveExerciseTitle("adaptive-quadratic-equation-3")).toBe("Luyện tập: Phương trình bậc hai #3");
+  expect(resolveExerciseTitle("custom-equation-abcd1234", "equation")).toBe("Bài tập tự tạo · Giải phương trình");
+  expect(resolveExerciseTitle("custom-prime_factor-00ff1122", "prime_factor")).toBe("Bài tập tự tạo · Phân tích thừa số nguyên tố");
+  expect(resolveExerciseTitle("constructor")).toBe("Bài tập constructor");
 });
 
 test("equation input accepts capital X without lowercasing other identifiers or rewriting mathematics", () => {
