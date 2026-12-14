@@ -126,3 +126,104 @@ class StackV1Tests(unittest.TestCase):
             solved = stack_v1.solve_stack_equation("x + 1 = x + 1")
         self.assertEqual(solved.status, "invalid")
         self.assertEqual(solved.reason, "identity")
+
+    def test_problem_kinds_question_definition_and_solve(self):
+        # prime_factor allows exponent up to 20 and formats ifactors output
+        self.assertIn("mcdt_pf", stack_v1._question_definition("360", kind="prime_factor"))
+        self.assertIn("assume_pos", stack_v1._question_definition("c^2=25", assume_pos=True))
+        self.assertIn("EqualComAss", stack_v1._question_definition("1/2+1/3", kind="evaluate"))
+        self.assertIn("Expanded", stack_v1._question_definition("(x+1)^2", kind="expand"))
+        self.assertIn("FacForm", stack_v1._question_definition("x^2-4", kind="factor"))
+
+        def prime_step_handler(_request):
+            return httpx.Response(200, json=_stack_payload(["chain-valid", "final-answer"]))
+
+        with self._mock_client(prime_step_handler):
+            res = stack_v1.check_stack_step("524288", [], "2^19", kind="prime_factor")
+        self.assertEqual(res.status, "valid")
+        self.assertTrue(res.terminal)
+
+        # Learner cannot write 360 = ... or introduce new variables
+        self.assertEqual(
+            stack_v1.check_stack_step("360", [], "360 = 2^3*3^2*5", kind="prime_factor").status,
+            "unsupported",
+        )
+        self.assertEqual(
+            stack_v1.check_stack_step("x^2 - 4", [], "x^2 - y^2", kind="factor").status,
+            "unsupported",
+        )
+
+        def prime_solve_handler(_request):
+            return httpx.Response(
+                200,
+                json=_stack_payload(
+                    ["chain-valid", "continue-working"],
+                    prts={"prt1": "SOL=[[2, 3], [3, 2], [5, 1]]@@"},
+                ),
+            )
+
+        with self._mock_client(prime_solve_handler):
+            solved = stack_v1.solve_stack_equation("360", kind="prime_factor")
+        self.assertEqual(solved.status, "ok")
+        self.assertEqual(solved.solution, "2^3 * 3^2 * 5")
+
+    def test_normalize_student_line(self):
+        self.assertEqual(stack_v1._normalize_student_line("gcd (24,12)"), "gcd(24,12)")
+        self.assertEqual(
+            stack_v1._normalize_student_line("u_1+d=5 and 3d=9"),
+            "u_1+d=5 and 3*d=9",
+        )
+        self.assertEqual(
+            stack_v1._normalize_student_line("u_1+2.5d=9"),
+            "u_1+(5/2)*d=9",
+        )
+        self.assertEqual(
+            stack_v1._normalize_student_line("C (10,3)", kind="evaluate"),
+            "binomial(10,3)",
+        )
+
+    def test_phase2_question_definition_and_learner_cost(self):
+        self.assertIn("mcdt_ok_rad", stack_v1._question_definition("sqrt(8)", kind="evaluate"))
+        self.assertIn("binomial(10,3)", stack_v1._question_definition("C(10,3)", kind="evaluate"))
+        q_log = stack_v1._question_definition("lg(x) = 2", solve=True)
+        self.assertIn("radcan(solve(", q_log)
+        self.assertIn("log(10)", q_log)
+
+        # Factorial cost guard: <= 20 allowed in evaluate, > 20 or nested rejected
+        stack_v1._check_learner_cost("5! + 20!", "5!", kind="evaluate")
+        for bad in ("21!", "(5!)!", "x!"):
+            with self.assertRaises(stack_v1.StackStudentInputError):
+                stack_v1._check_learner_cost(bad, "5!", kind="evaluate")
+        with self.assertRaises(stack_v1.StackStudentInputError):
+            stack_v1._check_learner_cost("x = 5!", "x = 1", kind="equation")
+
+        # Variable exponent cost guard in equation: 2^x and 3^(2*x-1) allowed, 2^(2^x) rejected
+        stack_v1._check_learner_cost("3^(2*x-1) = 27", "2^x = 8", kind="equation")
+        with self.assertRaises(stack_v1.StackStudentInputError):
+            stack_v1._check_learner_cost("2^(2^x) = 8", "2^x = 8", kind="equation")
+
+    def test_algebraic_kinds_question_definition_and_solve(self):
+        q_diff = stack_v1._question_definition("x^2*sin(x)", kind="derivative", solve=True)
+        self.assertIn("type: algebraic", q_diff)
+        self.assertIn("answertest: Diff", q_diff)
+        q_int = stack_v1._question_definition("x^2", kind="integral", solve=True)
+        self.assertIn("answertest: Int", q_int)
+        self.assertIn("integrate(x^2,mcdt_v)", q_int)
+        q_vec = stack_v1._question_definition("[1,2]+[3,4]", kind="vector")
+        self.assertIn("answertest: EqualComAss", q_vec)
+        q_set = stack_v1._question_definition("union({1,2},{2,3})", kind="set")
+        self.assertIn("answertest: Sets", q_set)
+
+        def solve_handler(_request):
+            return httpx.Response(
+                200,
+                json=_stack_payload(
+                    ["chain-invalid"],
+                    prts={"prt1": "SOL=x^3/3+c@@"},
+                ),
+            )
+
+        with self._mock_client(solve_handler):
+            solved = stack_v1.solve_stack_equation("x^2", kind="integral")
+        self.assertEqual(solved.status, "ok")
+        self.assertEqual(solved.solution, "x^3/3+c")

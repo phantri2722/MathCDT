@@ -8,6 +8,7 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstra
 
 from server.src.api_contract import SESSION_ERRORS, STORAGE_ERROR, ValidationResponse, error_response
 from server.src.modules.accounts import SessionEvidence, VerifiedAccount, VerifiedSessionResolver
+from server.src.modules.mathematics import ProblemKind
 
 from .model import AttemptState, Exercise, PathCheck, PracticeAttempt, StepRevision
 from .service import PracticeService
@@ -63,14 +64,22 @@ class RetryCheckRequest(RequestModel):
 class CreateExerciseRequest(RequestModel):
     exercise_key: Annotated[str, StringConstraints(min_length=1, max_length=100)]
     equation_text: Annotated[str, StringConstraints(min_length=1, max_length=1024)]
+    problem_kind: ProblemKind = "equation"
+    assume_pos: bool = False
+    statement: Annotated[str, StringConstraints(max_length=2000)] | None = None
 
 
 class UpdateExerciseRequest(RequestModel):
     equation_text: Annotated[str, StringConstraints(min_length=1, max_length=1024)]
+    problem_kind: ProblemKind = "equation"
+    assume_pos: bool = False
+    statement: Annotated[str, StringConstraints(max_length=2000)] | None = None
 
 
 class PreviewExerciseRequest(RequestModel):
     equation_text: Annotated[str, StringConstraints(min_length=1, max_length=1024)]
+    problem_kind: ProblemKind = "equation"
+    assume_pos: bool = False
 
 
 class PreviewExerciseResponse(BaseModel):
@@ -105,6 +114,9 @@ class CurrentPathResponse(BaseModel):
 class AttemptResponse(BaseModel):
     id: str
     original_equation: str
+    problem_kind: ProblemKind = "equation"
+    assume_pos: bool = False
+    statement: str | None = None
     state_version: str
     completed: bool
     steps: list[StepResponse]
@@ -115,6 +127,9 @@ class ExerciseResponse(BaseModel):
     id: str
     exercise_key: str
     equation_text: str
+    problem_kind: ProblemKind = "equation"
+    assume_pos: bool = False
+    statement: str | None = None
     author_id: str | None = None
     has_attempt: bool
     completed: bool
@@ -124,6 +139,9 @@ class AttemptSummaryResponse(BaseModel):
     id: str
     exercise_id: str
     original_equation: str
+    problem_kind: ProblemKind = "equation"
+    assume_pos: bool = False
+    statement: str | None = None
     state_version: str
     completed: bool
 
@@ -299,7 +317,12 @@ def build_practice_router(
         actor: Annotated[VerifiedAccount, Depends(write_caller)],
     ) -> PreviewExerciseResponse:
         return PreviewExerciseResponse(
-            **service.preview_exercise(actor, request.equation_text)
+            **service.preview_exercise(
+                actor,
+                request.equation_text,
+                problem_kind=request.problem_kind,
+                assume_pos=request.assume_pos,
+            )
         )
 
     @router.post("/exercises", response_model=ExerciseResponse, status_code=201)
@@ -309,7 +332,12 @@ def build_practice_router(
     ) -> ExerciseResponse:
         return _exercise_response(
             service.create_exercise(
-                actor, request.exercise_key, request.equation_text
+                actor,
+                request.exercise_key,
+                request.equation_text,
+                problem_kind=request.problem_kind,
+                assume_pos=request.assume_pos,
+                statement=request.statement,
             )
         )
 
@@ -321,7 +349,12 @@ def build_practice_router(
     ) -> ExerciseResponse:
         return _exercise_response(
             service.update_exercise(
-                actor, int(exercise_id), request.equation_text
+                actor,
+                int(exercise_id),
+                request.equation_text,
+                problem_kind=request.problem_kind,
+                assume_pos=request.assume_pos,
+                statement=request.statement,
             )
         )
 
@@ -371,6 +404,9 @@ def _attempt_response(state: AttemptState) -> AttemptResponse:
     return AttemptResponse(
         id=str(state.id),
         original_equation=state.original_equation,
+        problem_kind=state.problem_kind,
+        assume_pos=state.assume_pos,
+        statement=state.statement,
         state_version=str(state.state_version),
         completed=state.completed,
         steps=[_step_response(step) for step in state.steps],
@@ -386,6 +422,9 @@ def _exercise_response(exercise: Exercise) -> ExerciseResponse:
         id=str(exercise.id),
         exercise_key=exercise.exercise_key,
         equation_text=exercise.equation_text,
+        problem_kind=exercise.problem_kind,
+        assume_pos=exercise.assume_pos,
+        statement=exercise.statement,
         author_id=str(exercise.author_id) if exercise.author_id is not None else None,
         has_attempt=exercise.has_attempt,
         completed=exercise.completed,
@@ -399,6 +438,9 @@ def _attempt_summary_response(
         id=str(attempt.id),
         exercise_id=str(attempt.exercise_id),
         original_equation=attempt.original_equation,
+        problem_kind=attempt.problem_kind,
+        assume_pos=attempt.assume_pos,
+        statement=attempt.statement,
         state_version=str(attempt.state_version),
         completed=attempt.completed,
     )

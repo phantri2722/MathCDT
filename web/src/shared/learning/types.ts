@@ -1,5 +1,15 @@
 /** PostgreSQL BIGINT identifiers and versions stay decimal strings in the browser. */
 export type Identifier = string;
+export type ProblemKind =
+  | "equation"
+  | "evaluate"
+  | "expand"
+  | "factor"
+  | "prime_factor"
+  | "derivative"
+  | "integral"
+  | "vector"
+  | "set";
 export type StepStatus = "valid" | "invalid" | "unsupported" | "check_failed" | "pending" | "outdated";
 export type HelpLevel = "concept" | "hint" | "worked_step" | "full_solution";
 export type Presentation = "standard" | "simpler" | "different_explanation" | "example";
@@ -17,6 +27,10 @@ export interface ExerciseResponse {
   id: Identifier;
   exercise_key: string;
   equation_text: string;
+  problem_kind?: ProblemKind;
+  assume_pos?: boolean;
+  statement?: string | null;
+  author_id?: Identifier | null;
   has_attempt: boolean;
   completed: boolean;
 }
@@ -24,6 +38,9 @@ export interface AttemptSummaryResponse {
   id: Identifier;
   exercise_id: Identifier;
   original_equation: string;
+  problem_kind?: ProblemKind;
+  assume_pos?: boolean;
+  statement?: string | null;
   state_version: string;
   completed: boolean;
 }
@@ -31,6 +48,9 @@ export interface AttemptSummary {
   id: Identifier;
   exerciseId: Identifier;
   originalEquation: string;
+  problemKind: ProblemKind;
+  assumePos: boolean;
+  statement: string | null;
   stateVersion: string;
   completed: boolean;
 }
@@ -51,6 +71,9 @@ export interface CheckResponse {
 export interface AttemptResponse {
   id: Identifier;
   original_equation: string;
+  problem_kind?: ProblemKind;
+  assume_pos?: boolean;
+  statement?: string | null;
   state_version: string;
   completed: boolean;
   steps: StepResponse[];
@@ -69,6 +92,10 @@ export interface Exercise {
   code: string;
   title: string;
   equation: string;
+  problemKind: ProblemKind;
+  assumePos: boolean;
+  statement: string | null;
+  authorId: Identifier | null;
   topic: string;
   kind: string;
   description: string;
@@ -97,6 +124,9 @@ export interface Attempt {
   id: Identifier;
   exerciseId: Identifier;
   originalEquation: string;
+  problemKind: ProblemKind;
+  assumePos: boolean;
+  statement: string | null;
   stateVersion: string;
   steps: PracticeStep[];
   completed: boolean;

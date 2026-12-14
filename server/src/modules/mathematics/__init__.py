@@ -2,8 +2,10 @@
 
 from .stack_v1 import (
     MAX_STACK_LINE_CHARS,
+    PROBLEM_KINDS,
     STACK_VERSION,
     CheckStatus,
+    ProblemKind,
     StackCheck,
     StackConfigurationError,
     StackSolve,
@@ -17,6 +19,8 @@ from .stack_v1 import (
 __all__ = [
     "CheckStatus",
     "MAX_STACK_LINE_CHARS",
+    "PROBLEM_KINDS",
+    "ProblemKind",
     "STACK_VERSION",
     "StackCheck",
     "StackConfigurationError",

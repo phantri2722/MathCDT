@@ -53,8 +53,19 @@ def validate_candidate(candidate: object, context: TutoringContext) -> Candidate
         if sequence.target != "example" or not sequence.equations:
             raise TutoringCandidateRejected("example requires a separate worked sequence")
         try:
-            validate_stack_equation(sequence.root)
-            if check_stack_step(context.original_equation, [], sequence.root).status != "invalid":
+            validate_stack_equation(
+                sequence.root, kind=context.problem_kind, assume_pos=context.assume_pos
+            )
+            if (
+                check_stack_step(
+                    context.original_equation,
+                    [],
+                    sequence.root,
+                    kind=context.problem_kind,
+                    assume_pos=context.assume_pos,
+                ).status
+                != "invalid"
+            ):
                 raise TutoringCandidateRejected("example must have a different supported solution set")
         except (StackConfigurationError, StackTechnicalError):
             raise TutoringCandidateRejected("example could not be verified") from None
@@ -72,13 +83,25 @@ def validate_candidate(candidate: object, context: TutoringContext) -> Candidate
                 raise TutoringCandidateRejected("full solution must start at the original equation")
 
     try:
-        validate_stack_equation(sequence.root)
+        validate_stack_equation(
+            sequence.root, kind=context.problem_kind, assume_pos=context.assume_pos
+        )
         if sequence.equations:
             result = check_stack_step(
-                sequence.root, sequence.equations[:-1], sequence.equations[-1]
+                sequence.root,
+                sequence.equations[:-1],
+                sequence.equations[-1],
+                kind=context.problem_kind,
+                assume_pos=context.assume_pos,
             )
         else:
-            result = check_stack_step(sequence.root, [], sequence.root)
+            result = check_stack_step(
+                sequence.root,
+                [],
+                sequence.root,
+                kind=context.problem_kind,
+                assume_pos=context.assume_pos,
+            )
     except (StackConfigurationError, StackTechnicalError):
         raise TutoringCandidateRejected("worked root is unsupported or could not be checked") from None
 

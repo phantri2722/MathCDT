@@ -86,7 +86,7 @@ class TutoringDatabaseFixture:
         self.provider = FakeTutor([candidate_response()])
         self.service = TutoringService(self.repository, self.provider)
 
-        def _fake_check(problem, prior, cur):
+        def _fake_check(problem, prior, cur, **_kwargs):
             c = cur.replace(" ", "")
             p = problem.replace(" ", "")
             if "x^2" in c or "x*x" in c:

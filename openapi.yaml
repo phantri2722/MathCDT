@@ -1312,6 +1312,29 @@ components:
         original_equation:
           type: string
           title: Original Equation
+        problem_kind:
+          type: string
+          enum:
+          - equation
+          - evaluate
+          - expand
+          - factor
+          - prime_factor
+          - derivative
+          - integral
+          - vector
+          - set
+          title: Problem Kind
+          default: equation
+        assume_pos:
+          type: boolean
+          title: Assume Pos
+          default: false
+        statement:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Statement
         state_version:
           type: string
           title: State Version
@@ -1351,6 +1374,29 @@ components:
         original_equation:
           type: string
           title: Original Equation
+        problem_kind:
+          type: string
+          enum:
+          - equation
+          - evaluate
+          - expand
+          - factor
+          - prime_factor
+          - derivative
+          - integral
+          - vector
+          - set
+          title: Problem Kind
+          default: equation
+        assume_pos:
+          type: boolean
+          title: Assume Pos
+          default: false
+        statement:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Statement
         state_version:
           type: string
           title: State Version
@@ -1523,6 +1569,30 @@ components:
           maxLength: 1024
           minLength: 1
           title: Equation Text
+        problem_kind:
+          type: string
+          enum:
+          - equation
+          - evaluate
+          - expand
+          - factor
+          - prime_factor
+          - derivative
+          - integral
+          - vector
+          - set
+          title: Problem Kind
+          default: equation
+        assume_pos:
+          type: boolean
+          title: Assume Pos
+          default: false
+        statement:
+          anyOf:
+          - type: string
+            maxLength: 2000
+          - type: 'null'
+          title: Statement
       additionalProperties: false
       type: object
       required:
@@ -1779,6 +1849,24 @@ components:
           maxLength: 1024
           minLength: 1
           title: Equation Text
+        problem_kind:
+          type: string
+          enum:
+          - equation
+          - evaluate
+          - expand
+          - factor
+          - prime_factor
+          - derivative
+          - integral
+          - vector
+          - set
+          title: Problem Kind
+          default: equation
+        assume_pos:
+          type: boolean
+          title: Assume Pos
+          default: false
       additionalProperties: false
       type: object
       required:
@@ -2029,6 +2117,30 @@ components:
           maxLength: 1024
           minLength: 1
           title: Equation Text
+        problem_kind:
+          type: string
+          enum:
+          - equation
+          - evaluate
+          - expand
+          - factor
+          - prime_factor
+          - derivative
+          - integral
+          - vector
+          - set
+          title: Problem Kind
+          default: equation
+        assume_pos:
+          type: boolean
+          title: Assume Pos
+          default: false
+        statement:
+          anyOf:
+          - type: string
+            maxLength: 2000
+          - type: 'null'
+          title: Statement
       additionalProperties: false
       type: object
       required:
@@ -2134,6 +2246,29 @@ components:
         equation_text:
           type: string
           title: Equation Text
+        problem_kind:
+          type: string
+          enum:
+          - equation
+          - evaluate
+          - expand
+          - factor
+          - prime_factor
+          - derivative
+          - integral
+          - vector
+          - set
+          title: Problem Kind
+          default: equation
+        assume_pos:
+          type: boolean
+          title: Assume Pos
+          default: false
+        statement:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Statement
         author_id:
           anyOf:
           - type: string

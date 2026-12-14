@@ -5,6 +5,7 @@ Set ``STACK_API_URL`` to the trusted STACK REST ``/grade`` endpoint.
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from fractions import Fraction
 import os
 import re
 import threading
@@ -13,12 +14,38 @@ from typing import Literal
 import httpx
 
 CheckStatus = Literal["valid", "invalid", "unsupported", "check_failed"]
+ProblemKind = Literal[
+    "equation",
+    "evaluate",
+    "expand",
+    "factor",
+    "prime_factor",
+    "derivative",
+    "integral",
+    "vector",
+    "set",
+]
+PROBLEM_KINDS: tuple[ProblemKind, ...] = (
+    "equation",
+    "evaluate",
+    "expand",
+    "factor",
+    "prime_factor",
+    "derivative",
+    "integral",
+    "vector",
+    "set",
+)
+ALGEBRAIC_KINDS: frozenset[ProblemKind] = frozenset(
+    {"derivative", "integral", "vector", "set"}
+)
 
 
 STACK_VERSION = "stack_v1"
 MAX_STACK_EQUATION_CHARS = 200
 MAX_STACK_NUMBER_DIGITS = 6
 MAX_STACK_EXPONENT = 10
+MAX_PRIME_FACTOR_EXPONENT = 20
 MAX_STACK_POWERS = 6
 MAX_STACK_LINE_CHARS = 1024
 MAX_STACK_STEPS = 50
@@ -79,17 +106,65 @@ class StackCheck:
     terminal: bool = False
 
 
-_TOKEN = re.compile(r"[0-9]+(?:\.[0-9]+)?|[A-Za-z_][A-Za-z_0-9]*|<=|>=|[=<>+\-*/^()]")
+_TOKEN = re.compile(r"[0-9]+(?:\.[0-9]+)?|[A-Za-z_][A-Za-z_0-9]*|<=|>=|[=<>+\-*/^(),!\[\]{}.]")
 _RELATIONS = ("=", "<", ">", "<=", ">=")
 _LEARNER_IDENTIFIER = re.compile(r"[A-Za-z_][A-Za-z_0-9]*")
-_LEARNER_IDENTIFIERS = frozenset({"x", "y", "sqrt", "abs", "and", "or"})
+_VAR_NAME_RE = re.compile(r"^(?:[A-Za-z]|[A-Za-z]_[A-Za-z0-9]{1,3})$")
+FORBIDDEN_VARIABLE_NAMES = frozenset({"e", "i"})
+MAX_FACTORIAL_N = 20
+
+_KEYWORDS_BY_KIND: dict[ProblemKind, frozenset[str]] = {
+    "equation": frozenset({"sqrt", "abs", "pi", "e", "ln", "lg", "logbase", "and", "or"}),
+    "evaluate": frozenset({"sqrt", "abs", "pi", "gcd", "lcm", "binomial", "C"}),
+    "expand": frozenset({"abs", "pi"}),
+    "factor": frozenset({"abs", "pi"}),
+    "prime_factor": frozenset(),
+    "derivative": frozenset({"sin", "cos", "tan", "exp", "ln", "sqrt", "abs", "pi", "e"}),
+    "integral": frozenset({"sin", "cos", "tan", "exp", "ln", "sqrt", "abs", "pi", "e"}),
+    "vector": frozenset({"sqrt", "abs", "pi"}),
+    "set": frozenset({"union", "intersection", "setdifference"}),
+}
+_FUNCTIONS = frozenset({
+    "sqrt", "abs", "gcd", "lcm", "binomial", "C", "ln", "lg", "logbase",
+    "sin", "cos", "tan", "exp", "union", "intersection", "setdifference",
+})
+_TWO_ARG_FUNCTIONS = frozenset({"binomial", "C", "logbase", "union", "intersection", "setdifference"})
+_CONSTANTS = frozenset({"pi", "e"})
+_DECIMAL_LITERAL = re.compile(r"\b\d+\.\d+\b")
 
 
-def validate_stack_equation(equation) -> None:
+def _is_allowed_variable(token: str) -> bool:
+    return bool(_VAR_NAME_RE.match(token)) and token not in FORBIDDEN_VARIABLE_NAMES
+
+
+def _extract_variables(expression: str, kind: ProblemKind = "equation") -> tuple[str, ...]:
+    keywords = _KEYWORDS_BY_KIND[kind]
+    seen: list[str] = []
+    for match in _LEARNER_IDENTIFIER.finditer(expression):
+        token = match.group()
+        if token == "C" and kind == "evaluate" and re.match(r"\s*\(", expression[match.end():]):
+            continue
+        if token not in keywords and _is_allowed_variable(token) and token not in seen:
+            seen.append(token)
+        elif token == "C" and kind == "evaluate" and token not in seen:
+            seen.append(token)
+    return tuple(seen)
+
+
+def validate_stack_equation(
+    equation, *, kind: ProblemKind = "equation", assume_pos: bool = False
+) -> None:
     """Allowlist for the teacher's problem, the only teacher text that reaches STACK.
 
     Raises StackConfigurationError with a short reason for the teacher.
     """
+    if kind not in PROBLEM_KINDS:
+        raise StackConfigurationError("Unsupported problem kind", "unsupported_kind")
+    if assume_pos and kind != "equation":
+        raise StackConfigurationError(
+            "Positive variable assumption is only supported for equations",
+            "assume_pos_not_supported",
+        )
     if not isinstance(equation, str) or not equation.strip():
         raise StackConfigurationError("The equation is empty", "empty")
     if len(equation) > MAX_STACK_EQUATION_CHARS:
@@ -112,21 +187,63 @@ def validate_stack_equation(equation) -> None:
         tokens.append(match.group())
         pos = match.end()
 
+    if kind == "prime_factor":
+        if len(tokens) != 1 or not tokens[0].isdigit():
+            raise StackConfigurationError(
+                "Prime factorization problems must be a single integer >= 2",
+                "prime_factor_integer",
+            )
+        if len(tokens[0]) > MAX_STACK_NUMBER_DIGITS:
+            raise StackConfigurationError(
+                f"Numbers may have at most {MAX_STACK_NUMBER_DIGITS} digits",
+                "number_too_long",
+                max=MAX_STACK_NUMBER_DIGITS,
+            )
+        if int(tokens[0]) < 2:
+            raise StackConfigurationError(
+                "Prime factorization problems must be an integer >= 2",
+                "prime_factor_integer",
+            )
+        return
+
+    keywords = _KEYWORDS_BY_KIND[kind]
+    max_exponent = MAX_STACK_EXPONENT
     after_operand = False
-    exponent_next = after_exponent = False
+    exponent_next = const_exp_next = after_exponent = False
     function = None
-    frames = []  # per open parenthesis: [is_sqrt, contains a variable]
-    clause_relations = variables = powers = 0
+    # per open bracket: [tag ("sqrt"|"gcd_lcm"|"two_arg"|"exp_group"|"vector"|"set"|"group"), contains_variable, arg_count]
+    frames: list[list] = []
+    clause_relations = powers = 0
+    saw_vector = saw_set = False
+    distinct_vars: set[str] = set()
     previous = None
     star = ("Write * between factors, for example 2*x instead of 2x", "implicit_multiplication")
-    for token in tokens:
+    for idx, token in enumerate(tokens):
         chained, after_exponent = after_exponent, False
-        if exponent_next:
-            if not token.isdigit() or int(token) > MAX_STACK_EXPONENT:
+        if const_exp_next:
+            const_exp_next = False
+            if token == "(":
+                frames.append(["exp_group", False, 0])
+                after_operand = False
+            elif token.isdigit() and int(token) <= max_exponent:
+                after_exponent, after_operand = True, True
+            elif _is_allowed_variable(token) and token not in keywords:
+                for frame in frames:
+                    frame[1] = True
+                distinct_vars.add(token)
+                after_exponent, after_operand = True, True
+            else:
                 raise StackConfigurationError(
-                    f"An exponent must be a whole number from 0 to {MAX_STACK_EXPONENT}",
+                    f"An exponent must be a whole number from 0 to {max_exponent}, a variable, or a parenthesized expression",
                     "exponent",
-                    max=MAX_STACK_EXPONENT,
+                    max=max_exponent,
+                )
+        elif exponent_next:
+            if not token.isdigit() or int(token) > max_exponent:
+                raise StackConfigurationError(
+                    f"An exponent must be a whole number from 0 to {max_exponent}",
+                    "exponent",
+                    max=max_exponent,
                 )
             exponent_next, after_exponent, after_operand = False, True, True
         elif function:
@@ -134,7 +251,15 @@ def validate_stack_equation(equation) -> None:
                 raise StackConfigurationError(
                     f"{function} must be followed by (", "function_paren", name=function
                 )
-            frames.append([function == "sqrt", False])
+            if function == "sqrt":
+                tag = "sqrt"
+            elif function in ("gcd", "lcm"):
+                tag = "gcd_lcm"
+            elif function in _TWO_ARG_FUNCTIONS:
+                tag = "two_arg"
+            else:
+                tag = "group"
+            frames.append([tag, False, 1 if tag in ("gcd_lcm", "two_arg") else 0])
             function, after_operand = None, False
         elif token[0] in "0123456789":
             if after_operand:
@@ -149,18 +274,19 @@ def validate_stack_equation(equation) -> None:
             if previous == "/" and float(token) == 0:
                 raise StackConfigurationError("Division by zero", "division_by_zero")
             after_operand = True
-        elif token in ("x", "y"):
-            if after_operand:
-                raise StackConfigurationError(*star)
-            for frame in frames:
-                frame[1] = True
-            variables += 1
-            after_operand = True
-        elif token in ("sqrt", "abs"):
+        elif token == "C" and kind == "evaluate" and idx + 1 < len(tokens) and tokens[idx + 1] == "(":
             if after_operand:
                 raise StackConfigurationError(*star)
             function = token
-        elif token in ("and", "or"):
+        elif token in keywords and token in _FUNCTIONS and token != "C":
+            if after_operand:
+                raise StackConfigurationError(*star)
+            function = token
+        elif token in keywords and token in _CONSTANTS:
+            if after_operand:
+                raise StackConfigurationError(*star)
+            after_operand = True
+        elif token in ("and", "or") and token in keywords:
             if not after_operand or frames or clause_relations != 1:
                 raise StackConfigurationError(
                     f"Use {token} only between complete relations such as x+y=3 {token} x-y=1",
@@ -168,27 +294,156 @@ def validate_stack_equation(equation) -> None:
                     token=token,
                 )
             clause_relations, after_operand = 0, False
+        elif _is_allowed_variable(token) and (token not in keywords or token == "C"):
+            if after_operand:
+                raise StackConfigurationError(*star)
+            for frame in frames:
+                frame[1] = True
+            distinct_vars.add(token)
+            after_operand = True
+        elif token == "log":
+            raise StackConfigurationError(
+                "Use ln(x) for natural log, lg(x) for base-10 log, or logbase(x, b)",
+                "name_not_allowed",
+                token="'log'",
+            )
         elif token[0].isalpha() or token[0] == "_":
             name = repr(token[:20])
             raise StackConfigurationError(
-                f"The name {name} is not allowed; use only x and y and write * for multiplication",
+                f"The name {name} is not allowed; write * for multiplication",
                 "name_not_allowed",
                 token=name,
             )
+        elif token == ",":
+            if (
+                not after_operand
+                or not frames
+                or frames[-1][0] not in ("gcd_lcm", "two_arg", "vector", "set")
+            ):
+                raise StackConfigurationError(
+                    "The character ',' is not allowed here",
+                    "char_not_allowed",
+                    token="','",
+                )
+            frames[-1][2] += 1
+            max_args = {"two_arg": 2, "gcd_lcm": 4, "vector": 6, "set": 20}[frames[-1][0]]
+            if frames[-1][2] > max_args:
+                raise StackConfigurationError(
+                    f"Too many arguments or elements (max {max_args})",
+                    "function_args",
+                )
+            after_operand = False
+        elif token == "[":
+            if kind != "vector" or after_operand:
+                raise StackConfigurationError(
+                    "The character '[' is only allowed for vectors",
+                    "char_not_allowed",
+                    token="'['",
+                )
+            frames.append(["vector", False, 1])
+            saw_vector = True
+            after_operand = False
+        elif token == "]":
+            if kind != "vector":
+                raise StackConfigurationError(
+                    "The character ']' is not allowed",
+                    "char_not_allowed",
+                    token="']'",
+                )
+            if not after_operand or not frames or frames[-1][0] != "vector":
+                raise StackConfigurationError("Brackets are not balanced", "parentheses")
+            frames.pop()
+            after_operand = True
+        elif token == "{":
+            if kind != "set" or after_operand:
+                raise StackConfigurationError(
+                    "The character '{' is only allowed for sets",
+                    "char_not_allowed",
+                    token="'{'",
+                )
+            frames.append(["set", False, 1])
+            saw_set = True
+            after_operand = False
+        elif token == "}":
+            if (
+                kind != "set"
+                or not frames
+                or frames[-1][0] != "set"
+                or (not after_operand and previous != "{")
+            ):
+                raise StackConfigurationError("Braces are not balanced", "parentheses")
+            frames.pop()
+            after_operand = True
+        elif token == ".":
+            if kind != "vector" or not after_operand:
+                raise StackConfigurationError(
+                    "The character '.' is not allowed",
+                    "char_not_allowed",
+                    token="'.'",
+                )
+            after_operand = False
+        elif token == "!":
+            if (
+                kind != "evaluate"
+                or not after_operand
+                or previous is None
+                or not previous.isdigit()
+                or int(previous) > MAX_FACTORIAL_N
+            ):
+                raise StackConfigurationError(
+                    f"Factorial '!' is only allowed on whole numbers 0..{MAX_FACTORIAL_N} in evaluate mode",
+                    "char_not_allowed",
+                    token="'!'",
+                )
+            after_operand = True
         elif token == "(":
             if after_operand:
                 raise StackConfigurationError(*star)
-            frames.append([False, False])
+            frames.append(["group", False, 0])
         elif token == ")":
             if not after_operand or not frames:
                 raise StackConfigurationError("Parentheses are not balanced", "parentheses")
-            if frames.pop() == [True, True]:
+            if frames[-1][0] in ("vector", "set"):
+                raise StackConfigurationError("Parentheses are not balanced", "parentheses")
+            tag, has_var, arg_count = frames.pop()
+            if tag == "sqrt" and has_var and kind not in ("derivative", "integral"):
                 raise StackConfigurationError(
                     "Square roots of an expression with a variable are not supported",
                     "sqrt_variable",
                 )
+            if tag == "gcd_lcm" and not (2 <= arg_count <= 4):
+                raise StackConfigurationError(
+                    "gcd and lcm require 2 to 4 arguments",
+                    "function_args",
+                )
+            if tag == "two_arg" and arg_count != 2:
+                raise StackConfigurationError(
+                    "This function requires exactly 2 arguments",
+                    "function_args",
+                )
+            if tag == "exp_group":
+                after_exponent = True
         elif token in _RELATIONS:
-            if not after_operand or frames or clause_relations:
+            if kind in ("expand", "factor", *ALGEBRAIC_KINDS):
+                raise StackConfigurationError(
+                    "Relations (=, <, >, <=, >=) are not allowed for this problem kind",
+                    "relation_not_allowed",
+                )
+            if kind == "evaluate":
+                if (
+                    token != "="
+                    or not after_operand
+                    or frames
+                    or clause_relations
+                    or idx != 1
+                    or not _is_allowed_variable(tokens[0])
+                    or (tokens[0] in keywords and tokens[0] != "C")
+                ):
+                    raise StackConfigurationError(
+                        "Evaluation problems may only use '=' as <var> = <expression>",
+                        "relation",
+                    )
+            elif not after_operand or frames or clause_relations:
                 raise StackConfigurationError(
                     "Each part needs exactly one relation (=, <, >, <=, >=) outside parentheses",
                     "relation",
@@ -202,27 +457,76 @@ def validate_stack_equation(equation) -> None:
             )
         elif token == "^":
             powers += 1
-            if chained or powers > MAX_STACK_POWERS:
+            if chained or powers > MAX_STACK_POWERS or any(f[0] == "exp_group" for f in frames):
                 raise StackConfigurationError(
-                    "Chained or too many powers are not supported", "powers"
+                    "Chained, nested, or too many powers are not supported", "powers"
                 )
-            exponent_next, after_operand = True, False
+            if (
+                kind == "equation"
+                and previous is not None
+                and (previous[0].isdigit() or (previous in keywords and previous in _CONSTANTS))
+            ):
+                const_exp_next, after_operand = True, False
+            else:
+                exponent_next, after_operand = True, False
         else:
             after_operand = False
         previous = token
-    if function or exponent_next or frames:
+    if function or exponent_next or const_exp_next or frames:
         raise StackConfigurationError(
             "Parentheses are not balanced or the equation is incomplete", "incomplete"
         )
-    if not after_operand or clause_relations != 1:
+    if not after_operand:
         raise StackConfigurationError(
-            "Each part needs exactly one relation and complete sides", "relation"
+            "The expression is incomplete", "incomplete"
         )
-    if not variables:
-        raise StackConfigurationError("The equation must contain x or y", "no_variable")
+    if kind == "equation":
+        if clause_relations != 1:
+            raise StackConfigurationError(
+                "Each part needs exactly one relation and complete sides", "relation"
+            )
+        if not distinct_vars:
+            raise StackConfigurationError(
+                "The equation must contain at least one variable", "no_variable"
+            )
+    elif kind == "expand":
+        if not distinct_vars:
+            raise StackConfigurationError(
+                "The expression must contain at least one variable", "no_variable"
+            )
+    elif kind == "factor":
+        if len(distinct_vars) != 1:
+            raise StackConfigurationError(
+                "Factoring problems must contain exactly one variable",
+                "factor_single_variable",
+            )
+    elif kind in ("derivative", "integral"):
+        if len(distinct_vars) != 1:
+            raise StackConfigurationError(
+                "Derivative and integral problems must contain exactly one variable",
+                "calculus_single_variable",
+            )
+    elif kind == "vector":
+        if not saw_vector:
+            raise StackConfigurationError(
+                "Vector problems must contain at least one vector [a, b]",
+                "vector_required",
+            )
+    elif kind == "set":
+        if not saw_set:
+            raise StackConfigurationError(
+                "Set problems must contain at least one set {a, b}",
+                "set_required",
+            )
 
 
-def _validate_line(line, *, problem: bool = False) -> str:
+def _validate_line(
+    line,
+    *,
+    problem: bool = False,
+    kind: ProblemKind = "equation",
+    allowed_vars: frozenset[str] = frozenset(),
+) -> str:
     if (
         not isinstance(line, str)
         or not line.strip()
@@ -232,26 +536,52 @@ def _validate_line(line, *, problem: bool = False) -> str:
     ):
         error = StackConfigurationError if problem else StackStudentInputError
         raise error("Each STACK answer must be one non-empty bounded line")
-    if not problem and (
-        "%" in line or not _LEARNER_IDENTIFIERS.issuperset(_LEARNER_IDENTIFIER.findall(line))
-    ):
-        raise StackStudentInputError("STACK answers may only use x, y, sqrt, abs, and, or")
+    if not problem:
+        if "%" in line:
+            raise StackStudentInputError("STACK answers may not contain %")
+        if kind == "prime_factor":
+            if _LEARNER_IDENTIFIER.search(line) or any(
+                ch in line for ch in ("=", "<", ">", "+", "-", "/", ".", ",")
+            ):
+                raise StackStudentInputError(
+                    "Prime factorization steps may only use integers, *, ^, and parentheses"
+                )
+        else:
+            allowed_ids = allowed_vars | _KEYWORDS_BY_KIND[kind]
+            if kind == "integral":
+                allowed_ids = allowed_ids | frozenset({"c", "C"})
+            if not allowed_ids.issuperset(_LEARNER_IDENTIFIER.findall(line)):
+                raise StackStudentInputError(
+                    "STACK answers may only use variables from the problem and supported functions"
+                )
+            if "," in line and kind not in ("evaluate", "vector", "set"):
+                raise StackStudentInputError("Commas are not allowed for this problem kind")
     return line
 
 
 _EXPONENT = re.compile(r"\s*(?:(\d+)|\(\s*(\d+)\s*\))(?![\d.])")
 MAX_LEARNER_POWER = 10
+MAX_LEARNER_PRIME_POWER = 20
 MAX_LEARNER_POWER_DEPTH = 2
 MAX_LEARNER_DIGITS = 20
 
 
-def _check_learner_cost(line: str, problem: str) -> None:
+def _check_learner_cost(line: str, problem: str, *, kind: ProblemKind = "equation") -> None:
     """Reject input Maxima can make arbitrarily expensive (huge powers, factorials, bignums)."""
     if line.replace(" ", "") == problem.replace(" ", ""):
         return
+    max_power = MAX_LEARNER_PRIME_POWER if kind == "prime_factor" else MAX_LEARNER_POWER
     error = StackStudentInputError("STACK answer is too expensive to check")
-    if "!" in line or "**" in line or re.search(r"\d{%d}" % (MAX_LEARNER_DIGITS + 1), line):
+    if "**" in line or re.search(r"\d{%d}" % (MAX_LEARNER_DIGITS + 1), line):
         raise error
+    if "!" in line:
+        if kind != "evaluate":
+            raise error
+        for match in re.finditer(r"!", line):
+            before = line[:match.start()]
+            num_match = re.search(r"(?<![A-Za-z_0-9.])(\d+)$", before)
+            if not num_match or int(num_match.group(1)) > MAX_FACTORIAL_N:
+                raise error
     groups, after_group, i = [(0, 0)], (0, 0), 0
     while i < len(line):
         char = line[i]
@@ -264,51 +594,273 @@ def _check_learner_cost(line: str, problem: str) -> None:
             continue
         elif char == "^":
             match = _EXPONENT.match(line, i + 1)
-            if not match or int(match[1] or match[2]) > MAX_LEARNER_POWER or re.match(r"\s*\^", line[match.end():]):
-                raise error
-            depth = after_group[0] + 1
-            effective = max(int(match[1] or match[2]), 1) * max(after_group[1], 1)
-            if depth > MAX_LEARNER_POWER_DEPTH or effective > MAX_LEARNER_POWER:
-                raise error
-            groups[-1] = tuple(map(max, groups[-1], (depth, effective)))
-            i = match.end()
-            after_group = (0, 0)
-            continue
+            if match and int(match[1] or match[2]) <= max_power and not re.match(r"\s*\^", line[match.end():]):
+                depth = after_group[0] + 1
+                effective = max(int(match[1] or match[2]), 1) * max(after_group[1], 1)
+                if depth > MAX_LEARNER_POWER_DEPTH or effective > max_power:
+                    raise error
+                groups[-1] = tuple(map(max, groups[-1], (depth, effective)))
+                i = match.end()
+                after_group = (0, 0)
+                continue
+            if kind == "equation" and after_group == (0, 0):
+                prev_nonspace = line[:i].rstrip()
+                if prev_nonspace and (prev_nonspace[-1].isdigit() or re.search(r"\be$", prev_nonspace)):
+                    var_match = re.match(r"\s*([A-Za-z](?:_[A-Za-z0-9]{1,3})?)(?![A-Za-z_0-9])", line[i + 1:])
+                    if var_match and var_match.group(1) not in FORBIDDEN_VARIABLE_NAMES:
+                        i += 1 + var_match.end()
+                        after_group = (0, 0)
+                        continue
+                    paren_match = re.match(r"\s*\(", line[i + 1:])
+                    if paren_match:
+                        depth_p, j = 1, i + 1 + paren_match.end()
+                        while j < len(line) and depth_p > 0:
+                            if line[j] in ("^", "!"):
+                                raise error
+                            if line[j] == "(":
+                                depth_p += 1
+                            elif line[j] == ")":
+                                depth_p -= 1
+                            j += 1
+                        if depth_p == 0:
+                            i = j
+                            after_group = (0, 0)
+                            continue
+            raise error
         if char != " ":
             after_group = (0, 0)
         i += 1
 
 
 _SOLVED_FORM = (
-    "vs:listofvars(first(ta)); lo:[op(p nounor q),op(p nounand q)]; "
-    "rc(e):=is(listofvars(e)=[]) and freeof(%i,e) and freeof(inf,e) and freeof(minf,e) and "
-    "freeof(infinity,e) and freeof(und,e) and freeof(ind,e) and is(ev(imagpart(rectform(e)),simp)=0); "
-    'leaf(e):=not atom(e) and member(op(e),["=","<",">","<=",">="]) and '
-    '((member(lhs(e),vs) and rc(rhs(e))) or (op(e)#"=" and member(rhs(e),vs) and rc(lhs(e)))); '
-    'sa:last(ans1); L:flatten([subst("[",lo[2],subst("[",lo[1],sa))]); ok:every(leaf,L);'
+    "mcdt_vs:listofvars(first(ta)); mcdt_lo:[op(mcdt_p nounor mcdt_q),op(mcdt_p nounand mcdt_q)]; "
+    "mcdt_rc(mcdt_e):=is(listofvars(mcdt_e)=[]) and freeof(%i,mcdt_e) and freeof(inf,mcdt_e) and "
+    "freeof(minf,mcdt_e) and freeof(infinity,mcdt_e) and freeof(und,mcdt_e) and freeof(ind,mcdt_e) "
+    "and is(ev(imagpart(rectform(mcdt_e)),simp)=0); "
+    'mcdt_leaf(mcdt_e):=not atom(mcdt_e) and member(op(mcdt_e),["=","<",">","<=",">="]) and '
+    '((member(lhs(mcdt_e),mcdt_vs) and mcdt_rc(rhs(mcdt_e))) or '
+    '(op(mcdt_e)#"=" and member(rhs(mcdt_e),mcdt_vs) and mcdt_rc(lhs(mcdt_e)))); '
+    'mcdt_sa:last(ans1); mcdt_L:flatten([subst("[",mcdt_lo[2],subst("[",mcdt_lo[1],mcdt_sa))]); '
+    "mcdt_ok:every(mcdt_leaf,mcdt_L);"
+)
+
+_PRIME_FACTOR_FORM = (
+    "mcdt_sa:last(ans1); "
+    "mcdt_pf(mcdt_e):=if integerp(mcdt_e) then primep(mcdt_e) "
+    'elseif not atom(mcdt_e) and op(mcdt_e)="^" then '
+    "integerp(first(mcdt_e)) and primep(first(mcdt_e)) and integerp(second(mcdt_e)) and is(second(mcdt_e)>=2) "
+    "else false; "
+    'mcdt_ok:if not atom(mcdt_sa) and op(mcdt_sa)="*" then every(mcdt_pf,args(mcdt_sa)) else mcdt_pf(mcdt_sa);'
+)
+
+_RADICAL_EVAL_FORM = (
+    "mcdt_sa:last(ans1); "
+    'mcdt_rhs:if not atom(mcdt_sa) and op(mcdt_sa)="=" then rhs(mcdt_sa) else mcdt_sa; '
+    "mcdt_sqfree(mcdt_n):=integerp(mcdt_n) and is(mcdt_n>=2) and "
+    "every(lambda([mcdt_p], is(second(mcdt_p)=1)), ev(ifactors(mcdt_n),simp)); "
+    "mcdt_ok_rad(mcdt_e):=if atom(mcdt_e) then true "
+    "elseif is(op(mcdt_e)=sqrt) then mcdt_sqfree(first(mcdt_e)) "
+    'elseif op(mcdt_e)="/" then freeof(sqrt, second(mcdt_e)) and mcdt_ok_rad(first(mcdt_e)) and mcdt_ok_rad(second(mcdt_e)) '
+    "and (if integerp(first(mcdt_e)) and integerp(second(mcdt_e)) then is(ev(gcd(first(mcdt_e),second(mcdt_e)),simp)=1) else true) "
+    'elseif op(mcdt_e)="*" then every(mcdt_ok_rad, args(mcdt_e)) '
+    "and is(length(sublist(args(mcdt_e), lambda([mcdt_f], not freeof(sqrt, mcdt_f)))) <= 1) "
+    'elseif op(mcdt_e)="+" then every(mcdt_ok_rad, args(mcdt_e)) '
+    'and is(length(args(mcdt_e)) <= (if not atom(ev(ratsimp(mcdt_e),simp)) and op(ev(ratsimp(mcdt_e),simp))="+" '
+    "then length(args(ev(ratsimp(mcdt_e),simp))) else 1)) "
+    "else every(mcdt_ok_rad, args(mcdt_e)); "
+    "mcdt_ok:mcdt_ok_rad(mcdt_rhs);"
 )
 
 
-def _stack_expression(problem: str) -> str:
-    return re.sub(r"\bor\b", "nounor", re.sub(r"\band\b", "nounand", problem))
+def _rewrite_decimals(expr: str) -> str:
+    # STACK's equiv input rejects floating-point literals (forbidfloat default);
+    # rewrite finite decimals to exact fractions before sending to STACK.
+    return _DECIMAL_LITERAL.sub(lambda m: f"({Fraction(m.group())})", expr)
 
 
-def _solve_statements(problem: str) -> str:
-    equations = "[" + ",".join(part.strip() for part in re.split(r"\band\b", problem)) + "]"
-    unknowns = "[" + ",".join(v for v in "xy" if re.search(rf"\b{v}\b", problem)) + "]"
-    return (
-        f" sol1:ev(fourier_elim({equations},{unknowns}),simp);"
-        f" sol:if is(sol1=ev({equations},simp)) then ev(solve({equations},{unknowns}),simp) else sol1;"
+def _normalize_student_line(expr: str, *, kind: ProblemKind = "equation") -> str:
+    # MathLive ascii-math emits spaces before '(' (e.g. "gcd (24,12)") and omits '*'
+    # in implicit multiplication (e.g. "3d=9", which Maxima parses as a 3d0 float).
+    normalized = re.sub(
+        r"\b(gcd|lcm|sqrt|abs|binomial|C|ln|lg|logbase|sin|cos|tan|exp|union|intersection|setdifference)\s+\(",
+        r"\1(",
+        expr,
     )
+    normalized = re.sub(r"(?<![A-Za-z_])(\d+(?:\.\d+)?)(?=[A-Za-z])", r"\1*", normalized)
+    if kind == "evaluate":
+        normalized = re.sub(r"\bC\s*\(", "binomial(", normalized)
+    return _rewrite_decimals(normalized)
 
 
-def _question_definition(problem: str, *, solve: bool = False) -> str:
-    solving = ""
-    if solve:
-        solving = "        truefeedback: 'SOL={#sol#}@@'\n        falsefeedback: 'SOL={#sol#}@@'\n"
+def _stack_expression(problem: str, *, kind: ProblemKind = "equation") -> str:
+    expr = _rewrite_decimals(problem)
+    if kind == "evaluate":
+        expr = re.sub(r"\bC\s*\(", "binomial(", expr)
+    elif kind == "equation":
+        expr = re.sub(r"\bor\b", "nounor", re.sub(r"\band\b", "nounand", expr))
+    return expr
+
+
+def _rewrite_log_for_solve(expr: str) -> str:
+    out, i = [], 0
+    while i < len(expr):
+        m = re.match(r"\b(lg|logbase)\s*\(", expr[i:])
+        if not m:
+            out.append(expr[i])
+            i += 1
+            continue
+        fn = m.group(1)
+        j = i + m.end()
+        depth, arg_start = 1, j
+        args = []
+        while j < len(expr) and depth > 0:
+            if expr[j] == "(":
+                depth += 1
+            elif expr[j] == ")":
+                depth -= 1
+                if depth == 0:
+                    args.append(expr[arg_start:j].strip())
+                    break
+            elif expr[j] == "," and depth == 1:
+                args.append(expr[arg_start:j].strip())
+                arg_start = j + 1
+            j += 1
+        if fn == "lg" and len(args) == 1:
+            out.append(f"(log({_rewrite_log_for_solve(args[0])})/log(10))")
+        elif fn == "logbase" and len(args) == 2:
+            out.append(
+                f"(log({_rewrite_log_for_solve(args[0])})/log({_rewrite_log_for_solve(args[1])}))"
+            )
+        else:
+            out.append(expr[i : j + 1])
+        i = j + 1
+    return "".join(out)
+
+
+def _solve_statements(problem: str, *, kind: ProblemKind = "equation") -> str:
+    if kind in ("evaluate", "expand"):
+        return " mcdt_sol:ev(expand(first(ta)),simp);"
+    if kind == "factor":
+        return " mcdt_sol:ev(factor(first(ta)),simp);"
+    if kind == "prime_factor":
+        return " mcdt_sol:ev(ifactors(first(ta)),simp);"
+    equations = "[" + ",".join(
+        _stack_expression(part.strip(), kind="equation")
+        for part in re.split(r"\band\b", problem)
+    ) + "]"
+    solve_equations = "[" + ",".join(
+        _rewrite_log_for_solve(_stack_expression(part.strip(), kind="equation"))
+        for part in re.split(r"\band\b", problem)
+    ) + "]"
+    unknowns = "[" + ",".join(_extract_variables(problem, kind)) + "]"
+    if "<" in problem or ">" in problem:
+        return (
+            f" mcdt_sol1:ev(fourier_elim({equations},{unknowns}),simp);"
+            f" mcdt_sol:if is(mcdt_sol1=ev({equations},simp)) then ev(radcan(solve({solve_equations},{unknowns})),simp) else mcdt_sol1;"
+        )
+    return f" mcdt_sol:ev(radcan(solve({solve_equations},{unknowns})),simp);"
+
+
+def _algebraic_question_definition(
+    problem: str,
+    *,
+    kind: ProblemKind,
+    solve: bool = False,
+) -> str:
+    expr = _stack_expression(problem, kind=kind)
+    if kind == "derivative":
+        qvars = f"mcdt_v:first(listofvars({expr})); ta:ev(diff({expr},mcdt_v),simp);"
+        node0_test, node0_opt = "Diff", "\n        testoptions: mcdt_v"
+    elif kind == "integral":
+        qvars = f"mcdt_v:first(listofvars({expr})); ta:ev(integrate({expr},mcdt_v),simp)+c;"
+        node0_test, node0_opt = "Int", "\n        testoptions: mcdt_v"
+    elif kind == "vector":
+        qvars = f"ta:ev({expr},simp);"
+        node0_test, node0_opt = "EqualComAss", ""
+    else:  # set
+        qvars = f"ta:ev({expr},simp);"
+        node0_test, node0_opt = "Sets", ""
+    sol_var = " mcdt_sol:ta;" if solve else ""
+    sol_fb = (
+        "        truefeedback: 'SOL={#mcdt_sol#}@@'\n        falsefeedback: 'SOL={#mcdt_sol#}@@'\n"
+        if solve
+        else ""
+    )
     return f"""name: MathCDT STACK checker
 questiontext: '[[input:ans1]] [[validation:ans1]]'
-questionvariables: 'ta:[{_stack_expression(problem)}];{_solve_statements(problem) if solve else ""}'
+questionvariables: '{qvars}{sol_var}'
+questionsimplify: '0'
+assumereal: '1'
+specificfeedback: '[[feedback:prt1]]'
+input:
+  - name: ans1
+    type: algebraic
+    tans: ta
+    insertstars: '1'
+    mustverify: '0'
+    showvalidation: '1'
+prt:
+  - name: prt1
+    autosimplify: '0'
+    node:
+      - name: '0'
+        answertest: {node0_test}{node0_opt}
+        sans: ans1
+        tans: ta
+        quiet: '{"0" if solve else "1"}'
+        truescore: '0'
+        truenextnode: '1'
+        falsescore: '0'
+        trueanswernote: chain-valid
+        falseanswernote: chain-invalid
+{sol_fb}      - name: '1'
+        answertest: AlgEquiv
+        sans: 'true'
+        tans: 'true'
+        quiet: '1'
+        truescore: '1'
+        falsescore: '0'
+        trueanswernote: final-answer
+        falseanswernote: continue-working
+"""
+
+
+def _question_definition(
+    problem: str,
+    *,
+    kind: ProblemKind = "equation",
+    assume_pos: bool = False,
+    solve: bool = False,
+) -> str:
+    if kind in ALGEBRAIC_KINDS:
+        return _algebraic_question_definition(problem, kind=kind, solve=solve)
+    solving = ""
+    if solve:
+        solving = "        truefeedback: 'SOL={#mcdt_sol#}@@'\n        falsefeedback: 'SOL={#mcdt_sol#}@@'\n"
+    assumption = "assume_pos" if (kind == "equation" and assume_pos) else "assume_real"
+    if kind == "equation":
+        fv = _SOLVED_FORM
+        node1_test, node1_opt, node1_sans, node1_tans = "AlgEquiv", "", "mcdt_ok", "'true'"
+    elif kind == "evaluate":
+        if re.search(r"\bsqrt\s*\(", problem):
+            fv = _RADICAL_EVAL_FORM
+            node1_test, node1_opt, node1_sans, node1_tans = "AlgEquiv", "", "mcdt_ok", "'true'"
+        else:
+            fv = "mcdt_sa:last(ans1); mcdt_tgt:ev(expand(first(ta)),simp);"
+            node1_test, node1_opt, node1_sans, node1_tans = "EqualComAss", "", "mcdt_sa", "mcdt_tgt"
+    elif kind == "expand":
+        fv = "mcdt_sa:last(ans1); mcdt_tgt:ev(expand(first(ta)),simp);"
+        node1_test, node1_opt, node1_sans, node1_tans = "Expanded", "", "mcdt_sa", "mcdt_tgt"
+    elif kind == "factor":
+        fv = "mcdt_sa:last(ans1); mcdt_tgt:ev(factor(first(ta)),simp); mcdt_v:first(listofvars(first(ta)));"
+        node1_test, node1_opt, node1_sans, node1_tans = "FacForm", "mcdt_v", "mcdt_sa", "mcdt_tgt"
+    else:  # prime_factor
+        fv = _PRIME_FACTOR_FORM
+        node1_test, node1_opt, node1_sans, node1_tans = "AlgEquiv", "", "mcdt_ok", "'true'"
+    node1_opt_line = f"\n        testoptions: {node1_opt}" if node1_opt else ""
+    return f"""name: MathCDT STACK checker
+questiontext: '[[input:ans1]] [[validation:ans1]]'
+questionvariables: 'ta:[{_stack_expression(problem, kind=kind)}];{_solve_statements(problem, kind=kind) if solve else ""}'
 questionsimplify: '0'
 assumereal: '1'
 specificfeedback: '[[feedback:prt1]]'
@@ -319,15 +871,15 @@ input:
     insertstars: '1'
     mustverify: '0'
     showvalidation: '1'
-    options: 'firstline,assume_real'
+    options: 'firstline,{assumption}'
 prt:
   - name: prt1
     autosimplify: '0'
-    feedbackvariables: '{_SOLVED_FORM}'
+    feedbackvariables: '{fv}'
     node:
       - name: '0'
         answertest: EquivFirst
-        testoptions: assume_real
+        testoptions: {assumption}
         sans: ans1
         tans: ta
         quiet: '0'
@@ -337,9 +889,9 @@ prt:
         trueanswernote: chain-valid
         falseanswernote: chain-invalid
       - name: '1'
-        answertest: AlgEquiv
-        sans: ok
-        tans: 'true'
+        answertest: {node1_test}{node1_opt_line}
+        sans: {node1_sans}
+        tans: {node1_tans}
         quiet: '{"0" if solve else "1"}'
         truescore: '1'
         falsescore: '0'
@@ -388,15 +940,27 @@ def _parse_grade_response(payload) -> StackCheck:
 
 
 def _post_stack(
-    problem: str, lines: tuple[str, ...], *, wait_for_slot: bool, solve: bool = False
+    problem: str,
+    lines: tuple[str, ...],
+    *,
+    kind: ProblemKind = "equation",
+    assume_pos: bool = False,
+    wait_for_slot: bool,
+    solve: bool = False,
 ) -> dict:
-    validate_stack_equation(problem)
+    validate_stack_equation(problem, kind=kind, assume_pos=assume_pos)
     url = (os.getenv("STACK_API_URL") or "").strip()
     if not url:
         raise StackTechnicalError("STACK endpoint is not configured")
+    if kind in ALGEBRAIC_KINDS:
+        answer_text = "0" if solve else _normalize_student_line(lines[-1], kind=kind)
+    else:
+        answer_text = "\n".join(_normalize_student_line(line, kind=kind) for line in (problem, *lines))
     request_body = {
-        "questionDefinition": _question_definition(problem, solve=solve),
-        "answers": {"ans1": "\n".join((problem, *lines))},
+        "questionDefinition": _question_definition(
+            problem, kind=kind, assume_pos=assume_pos, solve=solve
+        ),
+        "answers": {"ans1": answer_text},
     }
     slots = _get_slots()
     if wait_for_slot:
@@ -438,56 +1002,102 @@ SOLVE_MESSAGES = {
 }
 
 
-def _solved_piece(piece: str) -> bool:
-    return len(re.findall(r"\b[xy]\b", piece)) == 1 and bool(
-        re.match(r"\s*[xy]\s*(?:<=|>=|=|<|>)", piece)
-        or re.search(r"(?:<=|>=|=|<|>)\s*[xy]\s*$", piece)
+def _solved_piece(piece: str, variables: tuple[str, ...]) -> bool:
+    if not variables:
+        return False
+    var_alt = "|".join(re.escape(v) for v in variables)
+    return len(re.findall(rf"\b(?:{var_alt})\b", piece)) == 1 and bool(
+        re.match(rf"\s*(?:{var_alt})\s*(?:<=|>=|=|<|>)", piece)
+        or re.search(rf"(?:<=|>=|=|<|>)\s*(?:{var_alt})\s*$", piece)
     )
 
 
-def solve_stack_equation(problem: str) -> StackSolve:
+def _format_ifactors(solution: str) -> str | None:
+    pairs = re.findall(r"\[(\d+)\s*,\s*(\d+)\]", solution)
+    if not pairs:
+        return None
+    parts = [p if e == "1" else f"{p}^{e}" for p, e in pairs]
+    return " * ".join(parts)
+
+
+def solve_stack_equation(
+    problem: str, *, kind: ProblemKind = "equation", assume_pos: bool = False
+) -> StackSolve:
     """Ask STACK/Maxima to solve a teacher problem so the teacher can preview it."""
-    validate_stack_equation(problem)
-    solve = not re.search(r"\bor\b", problem)
-    payload = _post_stack(problem, (), wait_for_slot=True, solve=solve)
+    validate_stack_equation(problem, kind=kind, assume_pos=assume_pos)
+    solve = kind != "equation" or not re.search(r"\bor\b", problem)
+    payload = _post_stack(
+        problem, (), kind=kind, assume_pos=assume_pos, wait_for_slot=True, solve=solve
+    )
+    found = re.search(r"SOL=(.*?)@@", str((payload.get("prts") or {}).get("prt1", "")), re.DOTALL)
+    solution = found.group(1).strip() if found else None
+    if kind in ALGEBRAIC_KINDS:
+        return StackSolve("ok", None, solution) if solution else StackSolve("unsolved", "unsolved")
     check = _parse_grade_response(payload)
     if check.status != "valid":
         return StackSolve("invalid", "unreadable")
-    if check.terminal:
+    if check.terminal and not (
+        kind == "evaluate" and re.search(r"\b(?:gcd|lcm|binomial|C)\s*\(|!", problem)
+    ):
         return StackSolve("invalid", "already_solved")
-    found = re.search(r"SOL=(.*?)@@", str((payload.get("prts") or {}).get("prt1", "")), re.DOTALL)
-    solution = found.group(1).strip() if found else None
     unsolved = StackSolve("unsolved", "unsolved")
     if not solution:
         return unsolved
+    if kind == "prime_factor":
+        formatted = _format_ifactors(solution)
+        return StackSolve("ok", None, formatted) if formatted else unsolved
+    if kind in ("evaluate", "expand", "factor"):
+        return StackSolve("ok", None, solution)
     if solution == "universalset":
         return StackSolve("invalid", "identity")
     if solution in ("emptyset", "[]"):
         return StackSolve("no_real_solution", "no_real_solution", solution)
     pieces = [p for p in re.split(r",|\bor\b|\band\b|[\[\]{}]", solution) if p.strip()]
-    if not all(_solved_piece(piece) for piece in pieces):
+    variables = _extract_variables(problem, kind)
+    if not all(_solved_piece(piece, variables) for piece in pieces):
         return unsolved
     if all("%i" in piece for piece in pieces):
         return StackSolve("no_real_solution", "no_real_solution", solution)
     return StackSolve("ok", None, solution)
 
 
-def check_stack_step(problem: str, prior_steps: Sequence[str], current: str) -> StackCheck:
+def check_stack_step(
+    problem: str,
+    prior_steps: Sequence[str],
+    current: str,
+    *,
+    kind: ProblemKind = "equation",
+    assume_pos: bool = False,
+) -> StackCheck:
     """Check one step appended after ``prior_steps`` from ``problem`` via STACK EquivFirst."""
     try:
-        problem = _validate_line(problem, problem=True)
+        problem = _validate_line(problem, problem=True, kind=kind)
         if not isinstance(prior_steps, Sequence) or isinstance(prior_steps, (str, bytes)):
             raise StackStudentInputError("Prior steps must be a sequence")
-        lines = tuple(_validate_line(step) for step in (*prior_steps, current))
+        allowed_vars = frozenset(_extract_variables(problem, kind))
+        lines = tuple(
+            _validate_line(step, kind=kind, allowed_vars=allowed_vars)
+            for step in (*prior_steps, current)
+        )
         if not lines or len(lines) > MAX_STACK_STEPS:
             raise StackStudentInputError("STACK submissions must contain between 1 and 50 steps")
         for line in lines:
-            _check_learner_cost(line, problem)
+            _check_learner_cost(line, problem, kind=kind)
         if len(problem) + sum(len(line) for line in lines) + len(lines) > MAX_STACK_ANSWER_CHARS:
             raise StackStudentInputError("STACK answer is too large")
     except StackStudentInputError:
         return StackCheck("unsupported")
-    return _parse_grade_response(_post_stack(problem, lines, wait_for_slot=False))
+    check = _parse_grade_response(
+        _post_stack(problem, lines, kind=kind, assume_pos=assume_pos, wait_for_slot=False)
+    )
+    if (
+        check.status == "valid"
+        and check.terminal
+        and kind == "evaluate"
+        and re.search(r"\b(?:gcd|lcm|binomial|C)\s*\(|!", lines[-1])
+    ):
+        return StackCheck("valid", terminal=False)
+    return check
 
 
 def stack_feedback(status: CheckStatus) -> str:

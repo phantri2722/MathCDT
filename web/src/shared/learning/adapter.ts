@@ -1,4 +1,32 @@
-import type { Attempt, AttemptResponse, AttemptSummary, AttemptSummaryResponse, CheckResponse, Exercise, ExerciseResponse, ExerciseWithProgress, StepRevision, StepStatus } from "./types";
+import type { Attempt, AttemptResponse, AttemptSummary, AttemptSummaryResponse, CheckResponse, Exercise, ExerciseResponse, ExerciseWithProgress, ProblemKind, StepRevision, StepStatus } from "./types";
+
+export const PROBLEM_KIND_LABELS: Record<ProblemKind, string> = {
+  equation: "Giải phương trình",
+  evaluate: "Tính giá trị biểu thức",
+  expand: "Khai triển / rút gọn đa thức",
+  factor: "Phân tích đa thức thành nhân tử",
+  prime_factor: "Phân tích thừa số nguyên tố",
+  derivative: "Tính đạo hàm",
+  integral: "Tìm nguyên hàm",
+  vector: "Vectơ và tọa độ",
+  set: "Phép toán tập hợp",
+};
+
+export const PROBLEM_KIND_HINTS: Record<ProblemKind, string> = {
+  equation: "Nhập từng bước biến đổi tương đương (hỗ trợ biến từ đề bài, căn, trị tuyệt đối, bất phương trình, mũ, ln, lg, logbase).",
+  evaluate: "Nhập từng bước rút gọn đến giá trị cuối cùng (hỗ trợ phân số, căn thức, pi, gcd(a,b), lcm(a,b), C(n,k)/binomial(n,k), n!).",
+  expand: "Nhập từng bước biến đổi cho đến khi đa thức được khai triển và rút gọn hoàn toàn.",
+  factor: "Nhập từng bước biến đổi cho đến khi đa thức được phân tích thành tích các nhân tử.",
+  prime_factor: "Viết tích các thừa số nguyên tố (vd: 2^3*3^2*5 hoặc 2*2*2*3*3*5; không viết dấu '=' ở đầu dòng).",
+  derivative: "Nhập đáp án đạo hàm cuối cùng (vd: 2*x*sin(x) + x^2*cos(x)).",
+  integral: "Nhập đáp án nguyên hàm cuối cùng và nhớ cộng hằng số c (vd: x^3/3 + c).",
+  vector: "Nhập kết quả cuối cùng dạng vectơ [a, b] hoặc một số (vd: [4, 6] hoặc 11).",
+  set: "Nhập kết quả cuối cùng dạng tập hợp {a, b, c} (vd: {1, 2, 3}).",
+};
+
+export function isFinalAnswerKind(kind: ProblemKind): boolean {
+  return kind === "derivative" || kind === "integral" || kind === "vector" || kind === "set";
+}
 
 /** The checker supports lower-case x. Only equation submission calls this helper. */
 export function canonicalizeEquationInput(equation: string): string {
@@ -13,18 +41,28 @@ const metadata: Record<string, Pick<Exercise, "code" | "title" | "topic" | "kind
 };
 
 export function adaptExercise(response: ExerciseResponse, summaries: AttemptSummaryResponse[] = []): ExerciseWithProgress {
+  const problemKind: ProblemKind = response.problem_kind ?? "equation";
+  const assumePos = response.assume_pos ?? false;
+  const statement = response.statement ?? null;
+  const kindLabel = problemKind === "equation" && assumePos
+    ? "Giải phương trình (ẩn dương)"
+    : PROBLEM_KIND_LABELS[problemKind];
   const info = Object.hasOwn(metadata, response.exercise_key) ? metadata[response.exercise_key] : {
     code: response.exercise_key,
     title: `Bài tập ${response.exercise_key}`,
     topic: "Bài tập toán",
-    kind: "Bài tập đã duyệt",
-    description: "Giải phương trình từng bước và xem phản hồi cho từng phép biến đổi.",
+    kind: kindLabel,
+    description: statement || PROBLEM_KIND_HINTS[problemKind],
   };
   return {
     ...info,
     id: response.id,
     key: response.exercise_key,
     equation: response.equation_text,
+    problemKind,
+    assumePos,
+    statement,
+    authorId: response.author_id ?? null,
     status: response.completed ? "completed" : response.has_attempt ? "in_progress" : "not_started",
     hasAttempt: response.has_attempt,
     openAttemptId: summaries.find(attempt => attempt.exercise_id === response.id && !attempt.completed)?.id,
@@ -33,7 +71,16 @@ export function adaptExercise(response: ExerciseResponse, summaries: AttemptSumm
 }
 
 export function adaptSummary(response: AttemptSummaryResponse): AttemptSummary {
-  return { id: response.id, exerciseId: response.exercise_id, originalEquation: response.original_equation, stateVersion: response.state_version, completed: response.completed };
+  return {
+    id: response.id,
+    exerciseId: response.exercise_id,
+    originalEquation: response.original_equation,
+    problemKind: response.problem_kind ?? "equation",
+    assumePos: response.assume_pos ?? false,
+    statement: response.statement ?? null,
+    stateVersion: response.state_version,
+    completed: response.completed,
+  };
 }
 
 function outcome(check: CheckResponse | undefined): StepStatus {
@@ -79,6 +126,9 @@ export function adaptAttempt(response: AttemptResponse, exerciseId: string): Att
     id: response.id,
     exerciseId,
     originalEquation: response.original_equation,
+    problemKind: response.problem_kind ?? "equation",
+    assumePos: response.assume_pos ?? false,
+    statement: response.statement ?? null,
     stateVersion: response.state_version,
     steps,
     completed: response.completed,

@@ -8,6 +8,7 @@ from server.src.modules.accounts import VerifiedAccount
 from server.src.modules.adaptation.patterns import match_error
 from server.src.modules.mathematics import (
     CheckStatus,
+    ProblemKind,
     StackConfigurationError,
     StackTechnicalError,
     check_stack_step,
@@ -37,22 +38,46 @@ class PracticeValidationError(Exception):
     """The requested practice operation is invalid."""
 
 
-def _validate_equation(equation_text: str) -> None:
+def _validate_equation(
+    equation_text: str,
+    *,
+    kind: ProblemKind = "equation",
+    assume_pos: bool = False,
+) -> None:
     try:
-        validate_stack_equation(equation_text)
+        validate_stack_equation(equation_text, kind=kind, assume_pos=assume_pos)
     except StackConfigurationError as error:
         raise PracticeValidationError(str(error)) from error
+
+
+def _normalize_statement(statement: str | None) -> str | None:
+    if statement is None:
+        return None
+    stripped = statement.strip()
+    return stripped or None
 
 
 def _run_check(
     original_equation: str,
     prior_steps: list[str],
     current_text: str,
+    *,
+    kind: ProblemKind = "equation",
+    assume_pos: bool = False,
 ) -> tuple[CheckStatus, str, bool]:
     # ponytail: holds the attempt FOR UPDATE row lock across the STACK HTTP call (up to 8s);
     # split the transaction if DB pool contention appears under high concurrency.
     try:
-        res = check_stack_step(original_equation, prior_steps, current_text)
+        if kind != "equation" or assume_pos:
+            res = check_stack_step(
+                original_equation,
+                prior_steps,
+                current_text,
+                kind=kind,
+                assume_pos=assume_pos,
+            )
+        else:
+            res = check_stack_step(original_equation, prior_steps, current_text)
     except StackTechnicalError:
         return "check_failed", stack_feedback("check_failed"), False
     return res.status, stack_feedback(res.status), res.status == "valid" and res.terminal
@@ -63,7 +88,11 @@ def _check_and_save(
     predecessor_id: int | None, prior_steps: list[str],
 ) -> None:
     outcome, feedback, terminal = _run_check(
-        attempt.original_equation, prior_steps, step.equation_text,
+        attempt.original_equation,
+        prior_steps,
+        step.equation_text,
+        kind=attempt.problem_kind,
+        assume_pos=attempt.assume_pos,
     )
     check_id = transaction.add_check(
         attempt.id, step.id, predecessor_id, outcome, feedback, is_terminal=terminal,
@@ -245,16 +274,28 @@ class PracticeService:
         actor: VerifiedAccount,
         exercise_key: str,
         equation_text: str,
+        *,
+        problem_kind: ProblemKind = "equation",
+        assume_pos: bool = False,
+        statement: str | None = None,
     ) -> Exercise:
         if actor.role not in ("teacher", "admin"):
             raise PracticeForbidden("Role not permitted")
         if not exercise_key or not exercise_key.strip():
             raise PracticeValidationError("exercise_key cannot be blank")
-        _validate_equation(equation_text.strip())
+        _validate_equation(
+            equation_text.strip(), kind=problem_kind, assume_pos=assume_pos
+        )
+        normalized_statement = _normalize_statement(statement)
         try:
             with self.repository.transaction() as transaction:
                 return transaction.create_exercise(
-                    exercise_key.strip(), equation_text.strip(), actor.id
+                    exercise_key.strip(),
+                    equation_text.strip(),
+                    actor.id,
+                    problem_kind=problem_kind,
+                    assume_pos=assume_pos,
+                    statement=normalized_statement,
                 )
         except psycopg.errors.UniqueViolation as error:
             raise PracticeConflict("exercise_key is already in use") from error
@@ -264,6 +305,10 @@ class PracticeService:
         actor: VerifiedAccount,
         exercise_id: int,
         equation_text: str,
+        *,
+        problem_kind: ProblemKind = "equation",
+        assume_pos: bool = False,
+        statement: str | None = None,
     ) -> Exercise:
         if actor.role not in ("teacher", "admin"):
             raise PracticeForbidden("Role not permitted")
@@ -275,8 +320,17 @@ class PracticeService:
                 raise PracticeForbidden("Role not permitted")
             if transaction.has_any_attempts(exercise_id):
                 raise PracticeConflict("Cannot edit exercise after attempts exist")
-            _validate_equation(equation_text.strip())
-            transaction.update_exercise_equation(exercise_id, equation_text.strip())
+            _validate_equation(
+                equation_text.strip(), kind=problem_kind, assume_pos=assume_pos
+            )
+            normalized_statement = _normalize_statement(statement)
+            transaction.update_exercise_equation(
+                exercise_id,
+                equation_text.strip(),
+                problem_kind=problem_kind,
+                assume_pos=assume_pos,
+                statement=normalized_statement,
+            )
             return Exercise(
                 id=row["id"],
                 exercise_key=row["exercise_key"],
@@ -284,18 +338,29 @@ class PracticeService:
                 has_attempt=False,
                 completed=False,
                 author_id=row["author_id"],
+                problem_kind=problem_kind,
+                assume_pos=assume_pos,
+                statement=normalized_statement,
             )
 
     def preview_exercise(
         self,
         actor: VerifiedAccount,
         equation_text: str,
+        *,
+        problem_kind: ProblemKind = "equation",
+        assume_pos: bool = False,
     ) -> dict:
         if actor.role not in ("teacher", "admin"):
             raise PracticeForbidden("Role not permitted")
         equation = equation_text.strip()
         try:
-            res = solve_stack_equation(equation)
+            if problem_kind != "equation" or assume_pos:
+                res = solve_stack_equation(
+                    equation, kind=problem_kind, assume_pos=assume_pos
+                )
+            else:
+                res = solve_stack_equation(equation)
         except StackConfigurationError as error:
             return {
                 "status": "invalid",
@@ -360,6 +425,9 @@ def _finish_mutation(
         steps,
         checks,
         path,
+        problem_kind=attempt.problem_kind,
+        assume_pos=attempt.assume_pos,
+        statement=attempt.statement,
     )
 
 
@@ -376,6 +444,9 @@ def _state(
         steps,
         checks,
         evaluate_path(steps, checks),
+        problem_kind=attempt.problem_kind,
+        assume_pos=attempt.assume_pos,
+        statement=attempt.statement,
     )
 
 

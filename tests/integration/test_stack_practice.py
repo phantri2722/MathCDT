@@ -208,3 +208,72 @@ class StackPracticeIntegrationTests(unittest.TestCase):
             "x^2 - 2 = 0", ["x^2 = 2"], "x = sqrt(2) or x = -sqrt(2)"
         )
         self.assertTrue(step2_res.json()["completed"])
+
+    def test_problem_kind_assume_pos_and_statement_snapshot(self):
+        # Create an `evaluate` exercise with a display-only statement, and an `equation` with `assume_pos=True`.
+        eval_res = self.client.post(
+            "/exercises",
+            cookies={"mathcdt_session": "teacher-tok"},
+            headers={"X-CSRF-Token": "teacher-csrf"},
+            json={
+                "exercise_key": "circle-area",
+                "equation_text": "S = pi*5^2",
+                "problem_kind": "evaluate",
+                "statement": "Hình tròn bán kính 5, tính diện tích S.",
+            },
+        )
+        self.assertEqual(eval_res.status_code, 201, eval_res.text)
+        eval_ex = eval_res.json()
+        self.assertEqual(eval_ex["problem_kind"], "evaluate")
+        self.assertFalse(eval_ex["assume_pos"])
+        self.assertEqual(eval_ex["statement"], "Hình tròn bán kính 5, tính diện tích S.")
+
+        # Reject assume_pos=True on non-equation kinds
+        bad_res = self.client.post(
+            "/exercises",
+            cookies={"mathcdt_session": "teacher-tok"},
+            headers={"X-CSRF-Token": "teacher-csrf"},
+            json={
+                "exercise_key": "bad-pos",
+                "equation_text": "360",
+                "problem_kind": "prime_factor",
+                "assume_pos": True,
+            },
+        )
+        self.assertEqual(bad_res.status_code, 422, bad_res.text)
+
+        # Create attempt and submit a step: check_stack_step receives kind='evaluate'
+        att_res = self.client.post(
+            "/attempts",
+            cookies={"mathcdt_session": "student-tok"},
+            headers={"X-CSRF-Token": "student-csrf"},
+            json={
+                "exercise_id": eval_ex["id"],
+                "client_attempt_key": "30000000-0000-4000-8000-000000000001",
+            },
+        )
+        self.assertEqual(att_res.status_code, 201, att_res.text)
+        att = att_res.json()
+        self.assertEqual(att["problem_kind"], "evaluate")
+        self.assertEqual(att["statement"], "Hình tròn bán kính 5, tính diện tích S.")
+
+        with patch(
+            "server.src.modules.practice.service.check_stack_step",
+            return_value=StackCheck("valid", terminal=True),
+        ) as mock_check:
+            step_res = self.client.post(
+                f"/attempts/{att['id']}/steps",
+                cookies={"mathcdt_session": "student-tok"},
+                headers={"X-CSRF-Token": "student-csrf"},
+                json={
+                    "position": 1,
+                    "equation_text": "S = 25*pi",
+                    "client_submission_key": "30000000-0000-4000-8000-000000000002",
+                    "expected_state_version": "0",
+                },
+            )
+        self.assertEqual(step_res.status_code, 201, step_res.text)
+        mock_check.assert_called_once_with(
+            "S = pi*5^2", [], "S = 25*pi", kind="evaluate", assume_pos=False
+        )
+        self.assertTrue(step_res.json()["completed"])

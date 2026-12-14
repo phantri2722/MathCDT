@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from server.src.modules.mathematics import CheckStatus
+from server.src.modules.mathematics import CheckStatus, ProblemKind
 
 
 @dataclass(frozen=True)
@@ -12,6 +12,10 @@ class PracticeAttempt:
     original_equation: str
     state_version: int
     completed: bool
+    problem_kind: ProblemKind = "equation"
+    assume_pos: bool = False
+    # Display-only problem statement; text context is not yet processed or graded by STACK.
+    statement: str | None = None
 
 
 @dataclass(frozen=True)
@@ -49,6 +53,11 @@ class AttemptState:
     steps: tuple[StepRevision, ...]
     checks: tuple[PathCheck, ...]
     current_path: PathEvaluation
+    problem_kind: ProblemKind = "equation"
+    assume_pos: bool = False
+    # Display-only problem statement; text context is not yet processed or graded by STACK.
+    statement: str | None = None
+
 
 @dataclass(frozen=True)
 class Exercise:
@@ -58,3 +67,7 @@ class Exercise:
     has_attempt: bool
     completed: bool
     author_id: int | None = None
+    problem_kind: ProblemKind = "equation"
+    assume_pos: bool = False
+    # Display-only problem statement; text context is not yet processed or graded by STACK.
+    statement: str | None = None
