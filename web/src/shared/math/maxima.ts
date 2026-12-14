@@ -128,5 +128,8 @@ export function mathliveToMaxima(ascii: string): string {
     out += opens ? "abs(" : ")";
     open += opens ? 1 : -1;
   }
-  return open ? text : out;
+  const finalText = open ? text : out;
+  return finalText
+    .replace(/\b(gcd|lcm|sqrt|abs)\s+\(/g, "$1(")
+    .replace(/(?<![A-Za-z_])(\d+(?:\.\d+)?)(?=[A-Za-z])/g, "$1*");
 }

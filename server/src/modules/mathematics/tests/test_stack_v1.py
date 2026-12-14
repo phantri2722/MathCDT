@@ -166,3 +166,14 @@ class StackV1Tests(unittest.TestCase):
             solved = stack_v1.solve_stack_equation("360", kind="prime_factor")
         self.assertEqual(solved.status, "ok")
         self.assertEqual(solved.solution, "2^3 * 3^2 * 5")
+
+    def test_normalize_student_line(self):
+        self.assertEqual(stack_v1._normalize_student_line("gcd (24,12)"), "gcd(24,12)")
+        self.assertEqual(
+            stack_v1._normalize_student_line("u_1+d=5 and 3d=9"),
+            "u_1+d=5 and 3*d=9",
+        )
+        self.assertEqual(
+            stack_v1._normalize_student_line("u_1+2.5d=9"),
+            "u_1+(5/2)*d=9",
+        )

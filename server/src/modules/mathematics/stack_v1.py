@@ -464,6 +464,14 @@ def _rewrite_decimals(expr: str) -> str:
     return _DECIMAL_LITERAL.sub(lambda m: f"({Fraction(m.group())})", expr)
 
 
+def _normalize_student_line(expr: str) -> str:
+    # MathLive ascii-math emits spaces before '(' (e.g. "gcd (24,12)") and omits '*'
+    # in implicit multiplication (e.g. "3d=9", which Maxima parses as a 3d0 float).
+    normalized = re.sub(r"\b(gcd|lcm|sqrt|abs)\s+\(", r"\1(", expr)
+    normalized = re.sub(r"(?<![A-Za-z_])(\d+(?:\.\d+)?)(?=[A-Za-z])", r"\1*", normalized)
+    return _rewrite_decimals(normalized)
+
+
 def _stack_expression(problem: str, *, kind: ProblemKind = "equation") -> str:
     expr = _rewrite_decimals(problem)
     if kind == "equation":
@@ -610,7 +618,7 @@ def _post_stack(
     url = (os.getenv("STACK_API_URL") or "").strip()
     if not url:
         raise StackTechnicalError("STACK endpoint is not configured")
-    encoded_lines = [_rewrite_decimals(line) for line in (problem, *lines)]
+    encoded_lines = [_normalize_student_line(line) for line in (problem, *lines)]
     request_body = {
         "questionDefinition": _question_definition(
             problem, kind=kind, assume_pos=assume_pos, solve=solve

@@ -7,9 +7,17 @@ import { Button, LinkButton, Tag } from "@/shared/ui/primitives";
 import { Modal } from "@/shared/ui/dialog";
 import { PageState } from "@/shared/ui/page-state";
 import { useAuth } from "@/features/accounts/auth-context";
-import { useLearning, type ExerciseWithProgress, type StackPreview } from "@/shared/learning";
+import { PROBLEM_KIND_LABELS, useLearning, type ExerciseWithProgress, type ProblemKind, type StackPreview } from "@/shared/learning";
 import { MaximaMath } from "@/shared/math/math-step-input";
 import "./exercise-catalog.css";
+
+const problemKindPlaceholders: Record<ProblemKind, string> = {
+  equation: "vd: 2*(x+3)=10 hoặc c^2=3^2+4^2",
+  evaluate: "vd: S = pi*5^2, 1/2 + 1/3, gcd(24,36)",
+  expand: "vd: (x + 1)^2",
+  factor: "vd: x^2 - 4",
+  prime_factor: "vd: 360",
+};
 
 type StatusFilter = "all" | ExerciseWithProgress["status"];
 const statusLabels = { not_started: "Chưa bắt đầu", in_progress: "Đang làm", completed: "Hoàn thành" } as const;
@@ -39,6 +47,9 @@ export function ExerciseCatalog() {
   const [authorOpen, setAuthorOpen] = useState(false);
   const [newKey, setNewKey] = useState("");
   const [newEq, setNewEq] = useState("");
+  const [newKind, setNewKind] = useState<ProblemKind>("equation");
+  const [newAssumePos, setNewAssumePos] = useState(false);
+  const [newStatement, setNewStatement] = useState("");
   const [preview, setPreview] = useState<StackPreview | null>(null);
   const [previewing, setPreviewing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -66,7 +77,13 @@ export function ExerciseCatalog() {
   async function handlePreview() {
     if (!newEq.trim() || previewing) return;
     setPreviewing(true); setAuthorError(null); setPreview(null);
-    try { setPreview(await previewExercise({ equationText: newEq })); }
+    try {
+      setPreview(await previewExercise({
+        equationText: newEq,
+        problemKind: newKind,
+        assumePos: newKind === "equation" ? newAssumePos : false,
+      }));
+    }
     catch (failure) { setAuthorError(failure instanceof Error ? failure.message : "Chưa thể xem trước đề bài."); }
     finally { setPreviewing(false); }
   }
@@ -75,8 +92,15 @@ export function ExerciseCatalog() {
     if (!newKey.trim() || !newEq.trim() || saving) return;
     setSaving(true); setAuthorError(null);
     try {
-      await createExercise({ exerciseKey: newKey, equationText: newEq });
-      setAuthorOpen(false); setNewKey(""); setNewEq(""); setPreview(null);
+      await createExercise({
+        exerciseKey: newKey,
+        equationText: newEq,
+        problemKind: newKind,
+        assumePos: newKind === "equation" ? newAssumePos : false,
+        statement: newStatement.trim() || null,
+      });
+      setAuthorOpen(false);
+      setNewKey(""); setNewEq(""); setNewKind("equation"); setNewAssumePos(false); setNewStatement(""); setPreview(null);
     } catch (failure) {
       setAuthorError(failure instanceof Error ? failure.message : "Chưa thể tạo bài tập.");
     } finally { setSaving(false); }
@@ -119,7 +143,7 @@ export function ExerciseCatalog() {
           <div className="exercise-details">
             <StatusTag status={item.status} />
             <h3>{item.title}</h3>
-            <p>{item.kind}</p>
+            <p>{item.statement || item.kind}</p>
           </div>
           <div className="catalog-actions">{item.openAttemptId && <LinkButton variant="text" size="sm" href={`/practice/${item.openAttemptId}`} aria-label={`Tiếp tục: ${item.title}`}>Tiếp tục<ArrowRight size={14} aria-hidden="true" /></LinkButton>}
           {item.completedAttemptId && <LinkButton variant="text" size="sm" href={`/practice/${item.completedAttemptId}`} aria-label={`Xem lại: ${item.title}`}>Xem lại<ArrowRight size={14} aria-hidden="true" /></LinkButton>}
@@ -133,9 +157,46 @@ export function ExerciseCatalog() {
     <Modal open={authorOpen} onClose={() => setAuthorOpen(false)} title="Tạo bài tập mới">
       <div className="flex flex-col gap-3 text-sm">
         <label className="flex flex-col gap-1"><span>Mã bài tập</span><input className="rounded-lg border border-neutral-30 px-3 py-2" placeholder="vd: quad-irrational-1" value={newKey} onChange={e => setNewKey(e.target.value)} /></label>
-        <label className="flex flex-col gap-1"><span>Đề bài (cú pháp Maxima/STACK, vd: <code>2*(x+3)=10</code>, <code>x^2 - 2 = 0</code>)</span><input className="rounded-lg border border-neutral-30 px-3 py-2 font-mono" value={newEq} onChange={e => { setNewEq(e.target.value); setPreview(null); }} /></label>
+        <label className="flex flex-col gap-1">
+          <span>Dạng toán</span>
+          <select
+            className="rounded-lg border border-neutral-30 px-3 py-2"
+            value={newKind}
+            onChange={e => {
+              const nextKind = e.target.value as ProblemKind;
+              setNewKind(nextKind);
+              if (nextKind !== "equation") setNewAssumePos(false);
+              setPreview(null);
+            }}
+          >
+            {(Object.entries(PROBLEM_KIND_LABELS) as [ProblemKind, string][]).map(([value, label]) => (
+              <option key={value} value={value}>{label}</option>
+            ))}
+          </select>
+        </label>
+        {newKind === "equation" && (
+          <label className="flex items-center gap-2 text-xs text-neutral-70">
+            <input
+              type="checkbox"
+              checked={newAssumePos}
+              onChange={e => { setNewAssumePos(e.target.checked); setPreview(null); }}
+            />
+            <span>Giả định biến dương (&gt; 0) — dùng cho bài hình học tính độ dài</span>
+          </label>
+        )}
+        <label className="flex flex-col gap-1">
+          <span>Đề bài bằng lời (tùy chọn — chỉ hiển thị, ngữ cảnh chữ chưa được STACK chấm trực tiếp)</span>
+          <textarea
+            className="rounded-lg border border-neutral-30 px-3 py-2"
+            rows={2}
+            placeholder="vd: Cho hình tròn bán kính r = 5. Tính diện tích S của hình tròn."
+            value={newStatement}
+            onChange={e => setNewStatement(e.target.value)}
+          />
+        </label>
+        <label className="flex flex-col gap-1"><span>Biểu thức / phương trình gốc (cú pháp Maxima/STACK)</span><input className="rounded-lg border border-neutral-30 px-3 py-2 font-mono" placeholder={problemKindPlaceholders[newKind]} value={newEq} onChange={e => { setNewEq(e.target.value); setPreview(null); }} /></label>
         {newEq.trim() && <div className="rounded-lg bg-neutral-10 px-3 py-2">Hiển thị: <MaximaMath value={newEq} /></div>}
-        {preview && <div className="rounded-lg border border-neutral-30 px-3 py-2"><p>Trạng thái: <strong>{preview.status}</strong>{preview.message ? ` — ${preview.message}` : ""}</p>{preview.solution && <p className="mt-1">Nghiệm Maxima: <MaximaMath value={preview.solution} /></p>}</div>}
+        {preview && <div className="rounded-lg border border-neutral-30 px-3 py-2"><p>Trạng thái: <strong>{preview.status}</strong>{preview.message ? ` — ${preview.message}` : ""}</p>{preview.solution && <p className="mt-1">Kết quả Maxima: <MaximaMath value={preview.solution} /></p>}</div>}
         {authorError && <p role="alert" className="text-rose-600">{authorError}</p>}
         <div className="flex justify-end gap-2 pt-2">
           <Button variant="outline" disabled={previewing || !newEq.trim()} onClick={() => void handlePreview()}>{previewing ? "Đang kiểm tra…" : "Xem trước"}</Button>

@@ -1,3 +1,3 @@
 export { LearningProvider, useLearning } from "./provider";
-export { adaptAttempt, adaptExercise, adaptSummary, canonicalizeEquationInput } from "./adapter";
+export { adaptAttempt, adaptExercise, adaptSummary, canonicalizeEquationInput, PROBLEM_KIND_HINTS, PROBLEM_KIND_LABELS } from "./adapter";
 export type * from "./types";

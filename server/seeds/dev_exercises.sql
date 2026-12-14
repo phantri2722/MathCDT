@@ -70,4 +70,19 @@ values
     ('stack-system-2', 'x + y = 5 and x - y = 1', now())
 on conflict (exercise_key) do nothing;
 
+-- Category 10: Phase 1 STACK math expansion (evaluate, expand, factor, prime_factor, assume_pos)
+insert into exercises (exercise_key, equation_text, problem_kind, assume_pos, statement, reviewed_at)
+values
+    ('geom-circle-area', 'S = pi*5^2', 'evaluate', false, 'Cho hình tròn bán kính r = 5. Tính diện tích S của hình tròn.', now()),
+    ('geom-pythagoras-pos', 'c^2 = 3^2 + 4^2', 'equation', true, 'Tam giác vuông có hai cạnh góc vuông dài 3 và 4. Tìm độ dài cạnh huyền c (c > 0).', now()),
+    ('seq-arithmetic-term', 'u_n = 2 + (10 - 1)*3', 'evaluate', false, 'Cho cấp số cộng có u_1 = 2 và công sai d = 3. Tính số hạng thứ 10 (u_n).', now()),
+    ('seq-arithmetic-system', 'u_1 + 4*d = 14 and u_1 + d = 5', 'equation', false, 'Tìm số hạng đầu u_1 và công sai d của cấp số cộng biết u_5 = 14 và u_2 = 5.', now()),
+    ('num-fraction-add', '1/2 + 1/3', 'evaluate', false, 'Tính giá trị biểu thức phân số và đưa về phân số tối giản.', now()),
+    ('num-gcd-basic', 'gcd(24, 36)', 'evaluate', false, 'Tìm ước chung lớn nhất của 24 và 36.', now()),
+    ('num-lcm-basic', 'lcm(12, 18)', 'evaluate', false, 'Tìm bội chung nhỏ nhất của 12 và 18.', now()),
+    ('poly-expand-square', '(x + 1)^2', 'expand', false, 'Khai triển và rút gọn đa thức.', now()),
+    ('poly-factor-diff-squares', 'x^2 - 4', 'factor', false, 'Phân tích đa thức thành nhân tử.', now()),
+    ('num-prime-factor-360', '360', 'prime_factor', false, 'Phân tích số 360 thành tích các thừa số nguyên tố.', now())
+on conflict (exercise_key) do nothing;
+
 commit;

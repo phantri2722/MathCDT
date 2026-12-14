@@ -1,4 +1,20 @@
-import type { Attempt, AttemptResponse, AttemptSummary, AttemptSummaryResponse, CheckResponse, Exercise, ExerciseResponse, ExerciseWithProgress, StepRevision, StepStatus } from "./types";
+import type { Attempt, AttemptResponse, AttemptSummary, AttemptSummaryResponse, CheckResponse, Exercise, ExerciseResponse, ExerciseWithProgress, ProblemKind, StepRevision, StepStatus } from "./types";
+
+export const PROBLEM_KIND_LABELS: Record<ProblemKind, string> = {
+  equation: "Giải phương trình",
+  evaluate: "Tính giá trị biểu thức",
+  expand: "Khai triển / rút gọn đa thức",
+  factor: "Phân tích đa thức thành nhân tử",
+  prime_factor: "Phân tích thừa số nguyên tố",
+};
+
+export const PROBLEM_KIND_HINTS: Record<ProblemKind, string> = {
+  equation: "Nhập từng bước biến đổi tương đương (hỗ trợ biến từ đề bài, căn, trị tuyệt đối, bất phương trình).",
+  evaluate: "Nhập từng bước rút gọn đến giá trị cuối cùng (hỗ trợ phân số, pi, gcd(a,b), lcm(a,b)).",
+  expand: "Nhập từng bước biến đổi cho đến khi đa thức được khai triển và rút gọn hoàn toàn.",
+  factor: "Nhập từng bước biến đổi cho đến khi đa thức được phân tích thành tích các nhân tử.",
+  prime_factor: "Viết tích các thừa số nguyên tố (vd: 2^3*3^2*5 hoặc 2*2*2*3*3*5; không viết dấu '=' ở đầu dòng).",
+};
 
 /** The checker supports lower-case x. Only equation submission calls this helper. */
 export function canonicalizeEquationInput(equation: string): string {
@@ -13,18 +29,27 @@ const metadata: Record<string, Pick<Exercise, "code" | "title" | "topic" | "kind
 };
 
 export function adaptExercise(response: ExerciseResponse, summaries: AttemptSummaryResponse[] = []): ExerciseWithProgress {
+  const problemKind: ProblemKind = response.problem_kind ?? "equation";
+  const assumePos = response.assume_pos ?? false;
+  const statement = response.statement ?? null;
+  const kindLabel = problemKind === "equation" && assumePos
+    ? "Giải phương trình (ẩn dương)"
+    : PROBLEM_KIND_LABELS[problemKind];
   const info = Object.hasOwn(metadata, response.exercise_key) ? metadata[response.exercise_key] : {
     code: response.exercise_key,
     title: `Bài tập ${response.exercise_key}`,
     topic: "Bài tập toán",
-    kind: "Bài tập đã duyệt",
-    description: "Giải phương trình từng bước và xem phản hồi cho từng phép biến đổi.",
+    kind: kindLabel,
+    description: statement || PROBLEM_KIND_HINTS[problemKind],
   };
   return {
     ...info,
     id: response.id,
     key: response.exercise_key,
     equation: response.equation_text,
+    problemKind,
+    assumePos,
+    statement,
     status: response.completed ? "completed" : response.has_attempt ? "in_progress" : "not_started",
     hasAttempt: response.has_attempt,
     openAttemptId: summaries.find(attempt => attempt.exercise_id === response.id && !attempt.completed)?.id,
@@ -33,7 +58,16 @@ export function adaptExercise(response: ExerciseResponse, summaries: AttemptSumm
 }
 
 export function adaptSummary(response: AttemptSummaryResponse): AttemptSummary {
-  return { id: response.id, exerciseId: response.exercise_id, originalEquation: response.original_equation, stateVersion: response.state_version, completed: response.completed };
+  return {
+    id: response.id,
+    exerciseId: response.exercise_id,
+    originalEquation: response.original_equation,
+    problemKind: response.problem_kind ?? "equation",
+    assumePos: response.assume_pos ?? false,
+    statement: response.statement ?? null,
+    stateVersion: response.state_version,
+    completed: response.completed,
+  };
 }
 
 function outcome(check: CheckResponse | undefined): StepStatus {
@@ -79,6 +113,9 @@ export function adaptAttempt(response: AttemptResponse, exerciseId: string): Att
     id: response.id,
     exerciseId,
     originalEquation: response.original_equation,
+    problemKind: response.problem_kind ?? "equation",
+    assumePos: response.assume_pos ?? false,
+    statement: response.statement ?? null,
     stateVersion: response.state_version,
     steps,
     completed: response.completed,
