@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ApiError, apiRequest } from "@/shared/api/client";
 import { useAuth } from "@/features/accounts/auth-context";
-import { adaptAttempt, adaptExercise, adaptSummary } from "./adapter";
+import { adaptAttempt, adaptExercise, adaptSummary, canonicalizeEquationInput } from "./adapter";
 import type { Attempt, AttemptResponse, AttemptSummary, AttemptSummaryResponse, ExerciseResponse, ExerciseWithProgress, ProblemKind, RecommendationResponse, StackPreview, TutorExchange, TutorHistory, TutorRequestInput } from "./types";
 
 interface LearningContextValue {
@@ -282,11 +282,13 @@ export function LearningProvider({ children }: { children: ReactNode }) {
       has_published_tutoring: Boolean(existing?.has_published_tutoring || publishedHelp),
       completed_without_tutoring: publishedHelp ? false : existing?.completed_without_tutoring ?? false,
       exchanges,
+      support_suggestion: existing?.support_suggestion,
     };
     historiesRef.current = { ...historiesRef.current, [exchange.attempt_id]: history };
     setTutorHistories(historiesRef.current);
+    if (publishedHelp && previousExchange?.status !== "published") void refreshRecommendation();
     return exchange;
-  }, []);
+  }, [refreshRecommendation]);
 
   const refreshExchange = useCallback(async (attemptId: string, exchangeId: string): Promise<TutorExchange> => {
     requireSession();
@@ -313,15 +315,22 @@ export function LearningProvider({ children }: { children: ReactNode }) {
       if (!current(startedGeneration, startedOwner)) throw new ApiError(409, "Phiên học đã thay đổi. Vui lòng mở lại bài làm.");
       if (history.attempt_id !== attemptId) throw new ApiError(502, "Máy chủ trả về lịch sử trợ giúp không khớp.");
       if (historyReadVersions.current.get(attemptId) !== readVersion) return historiesRef.current[attemptId] ?? history;
+      const previous = historiesRef.current[attemptId];
+      const publishedTeaching = history.exchanges.some(exchange =>
+        exchange.status === "published" && exchange.published_assistance !== null &&
+        exchange.published_assistance !== "clarification" &&
+        !previous?.exchanges.some(item => item.exchange_id === exchange.exchange_id && item.status === "published")
+      );
       historiesRef.current = { ...historiesRef.current, [attemptId]: history };
       setTutorHistories(historiesRef.current);
       setTutorErrors(previous => { const next = { ...previous }; delete next[attemptId]; return next; });
+      if (previous && publishedTeaching) void refreshRecommendation();
       return history;
     })();
     historyInFlight.current.set(attemptId, operation);
     void operation.catch(failure => { if (current(startedGeneration, startedOwner)) setTutorErrors(previous => ({ ...previous, [attemptId]: message(failure) })); }).finally(() => { if (historyInFlight.current.get(attemptId) === operation) historyInFlight.current.delete(attemptId); });
     return operation;
-  }, [requireSession, current]);
+  }, [requireSession, current, refreshRecommendation]);
 
   /** Shared write path for step changes: retained idempotency key, stale-response guard and 409 reload. */
   const sendStepChange = useCallback(async (attempt: Attempt, slot: string, route: string, payload: Record<string, unknown>): Promise<Attempt> => {
@@ -355,7 +364,7 @@ export function LearningProvider({ children }: { children: ReactNode }) {
   const submitStep = useCallback(async (attemptId: string, equation: string, position?: number): Promise<Attempt> => {
     requireSession();
     const attempt = attemptsRef.current[attemptId] ?? await loadAttempt(attemptId);
-    const normalized = equation.trim();
+    const normalized = canonicalizeEquationInput(equation);
     if (!normalized || normalized.length > 1024) throw new ApiError(422, "Hãy nhập một phương trình từ 1 đến 1.024 ký tự.");
     const target = position ?? attempt.steps.length + 1;
     if (!Number.isInteger(target) || target < 1 || target > attempt.steps.length + 1) throw new ApiError(422, "Vị trí bước giải không hợp lệ.");
@@ -371,11 +380,15 @@ export function LearningProvider({ children }: { children: ReactNode }) {
       json: { expected_state_version: attempt.stateVersion },
     });
     if (!current(startedGeneration, startedOwner)) throw new ApiError(409, "Phiên học đã thay đổi.");
+    if (response.id !== attemptId) throw new ApiError(502, "Máy chủ trả về kết quả không thuộc bài làm đang mở.");
     attemptReadVersions.current.set(attemptId, (attemptReadVersions.current.get(attemptId) ?? 0) + 1);
     const result = mergeAttempt(adaptAttempt(response, attempt.exerciseId), true);
+    historyReadVersions.current.set(attemptId, (historyReadVersions.current.get(attemptId) ?? 0) + 1);
+    historyInFlight.current.delete(attemptId);
+    void loadTutorHistory(attemptId).catch(() => undefined);
     void refreshRecommendation();
     return result;
-  }, [requireSession, loadAttempt, current, mergeAttempt, refreshRecommendation]);
+  }, [requireSession, loadAttempt, current, mergeAttempt, loadTutorHistory, refreshRecommendation]);
 
   const createExercise = useCallback(async (input: {
     exerciseKey: string;

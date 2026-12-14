@@ -5,6 +5,7 @@ from uuid import UUID
 import psycopg.errors
 
 from server.src.modules.accounts import VerifiedAccount
+from server.src.modules.adaptation.patterns import match_error
 from server.src.modules.mathematics import (
     CheckStatus,
     ProblemKind,
@@ -82,6 +83,29 @@ def _run_check(
     return res.status, stack_feedback(res.status), res.status == "valid" and res.terminal
 
 
+def _check_and_save(
+    transaction: PracticeTransaction, attempt: PracticeAttempt, step: StepRevision,
+    predecessor_id: int | None, prior_steps: list[str],
+) -> None:
+    outcome, feedback, terminal = _run_check(
+        attempt.original_equation,
+        prior_steps,
+        step.equation_text,
+        kind=attempt.problem_kind,
+        assume_pos=attempt.assume_pos,
+    )
+    check_id = transaction.add_check(
+        attempt.id, step.id, predecessor_id, outcome, feedback, is_terminal=terminal,
+        recorded_state_version=attempt.state_version + 1,
+    )
+    match = match_error(
+        attempt.original_equation, prior_steps[-1] if prior_steps else attempt.original_equation,
+        step.equation_text, outcome, first_step=not prior_steps,
+    )
+    if match:
+        transaction.add_error_observation(check_id, attempt.exercise_id, *match)
+
+
 class PracticeService:
     def __init__(self, repository: PracticeRepository):
         self.repository = repository
@@ -147,21 +171,7 @@ class PracticeService:
                 step = refreshed[next_position]
                 predecessor_id = None if next_position == 1 else refreshed[next_position - 1].id
                 prior_steps = [refreshed[p].equation_text for p in range(1, next_position)]
-                outcome, feedback, is_terminal = _run_check(
-                    attempt.original_equation,
-                    prior_steps,
-                    step.equation_text,
-                    kind=attempt.problem_kind,
-                    assume_pos=attempt.assume_pos,
-                )
-                transaction.add_check(
-                    attempt_id,
-                    step.id,
-                    predecessor_id,
-                    outcome,
-                    feedback,
-                    is_terminal=is_terminal,
-                )
+                _check_and_save(transaction, attempt, step, predecessor_id, prior_steps)
 
             return _finish_mutation(transaction, attempt)
 
@@ -194,21 +204,7 @@ class PracticeService:
             prior_steps = [
                 item.equation_text for item in state.current_path.steps[:step_index]
             ]
-            outcome, feedback, is_terminal = _run_check(
-                attempt.original_equation,
-                prior_steps,
-                step.equation_text,
-                kind=attempt.problem_kind,
-                assume_pos=attempt.assume_pos,
-            )
-            transaction.add_check(
-                attempt_id,
-                step.id,
-                current_check.predecessor_step_id,
-                outcome,
-                feedback,
-                is_terminal=is_terminal,
-            )
+            _check_and_save(transaction, attempt, step, current_check.predecessor_step_id, prior_steps)
             return _finish_mutation(transaction, attempt)
 
     def resume_attempt(self, owner_id: int, attempt_id: int) -> AttemptState:

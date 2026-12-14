@@ -1,5 +1,7 @@
 # Practice operation contract — v1
 
+> Historical component reference. For current checking, completion, and schema changes, see the [STACK migration notes](../math-checker/stack-migration.md) and [release scope](../project/Scope.md).
+
 This contract implements the [five-table design](database-design.md). Every
 operation takes the verified account from the server session, never from the
 request body. `BIGINT` IDs and versions travel as decimal strings in JSON.
@@ -87,3 +89,10 @@ the authenticated owner. Text typed without Enter remains a browser draft.
 | Database failure | No success acknowledgement; retry with the same key. |
 
 The mathematical checker remains a separate deterministic module.
+## Adaptation evidence
+
+Migration 007 adds the write state version to new practice checks. Submit and
+retry save that version and any recognized error observation in the same
+transaction as the check. The observation points to the exact check and reviewed
+pattern revision. Adaptation reads current paths and uses historical revisions
+to evaluate comparable checked work after published tutoring.

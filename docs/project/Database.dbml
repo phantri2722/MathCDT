@@ -1,0 +1,320 @@
+Project MathCDT {
+  database_type: 'PostgreSQL'
+  Note: '''
+    Proposed database design for the single MathCDT release.
+    Sources: Scope.md, Specifications.md, Behavioral_Requirements.md,
+    Quality_Requirements.md, and Architecture.mmd.
+    This model describes the target design. The first adaptation migration adds
+    exercises.difficulty_rank and the skills, exercise_skills, error_patterns,
+    and error_observations tables to the schema from migrations 001 through 005.
+    Use the existing exercises.id, accounts.id, and practice_checks.id columns
+    for the new foreign keys. See Adaptation.md for the evidence rules.
+    Use PostgreSQL identity columns for incrementing primary keys in eventual DDL.
+    Staff authorization under DEC11 remains a release gate and is enforced by the service.
+  '''
+}
+
+Enum account_role {
+  student
+  teacher
+  admin
+}
+
+Enum account_token_purpose {
+  verify_email
+  reset_password
+}
+
+Enum check_outcome {
+  valid
+  invalid
+  unsupported
+  check_failed
+}
+
+Enum tutoring_help_level {
+  concept
+  hint
+  worked_step
+  full_solution
+}
+
+Enum tutoring_presentation {
+  standard
+  simpler
+  different_explanation
+  example
+}
+
+Enum tutoring_status {
+  pending
+  published
+  failed
+  rejected
+  stale
+}
+
+Enum published_assistance_kind {
+  concept
+  hint
+  worked_step
+  full_solution
+  clarification
+}
+
+Table accounts {
+  id bigint [pk, increment]
+  email text [not null, unique, note: 'Store the normalized email used for sign-in and recovery.']
+  password_hash text [not null]
+  role account_role [not null, default: 'student']
+  verified_at timestamptz
+  session_epoch bigint [not null, default: 0]
+  created_at timestamptz [not null, default: `now()`]
+
+  Note: 'Signed sessions use the account and session epoch. Changing a role or resetting a password invalidates older sessions. Account deletion also removes owned practice and tutoring history.'
+}
+
+Table account_action_tokens {
+  id bigint [pk, increment]
+  account_id bigint [not null]
+  purpose account_token_purpose [not null]
+  token_digest text [not null, unique, note: 'Store the digest of the issued token. The raw token is sent in the link.']
+  created_at timestamptz [not null, default: `now()`]
+  expires_at timestamptz [not null]
+  consumed_at timestamptz
+
+  indexes {
+    (account_id, purpose)
+  }
+
+  checks {
+    `expires_at > created_at` [name: 'token_expiry_after_creation']
+  }
+
+  Note: 'Proposed support for expiring, single-use links in SPEC21 and SPEC23. Consume the token and apply its account change in one transaction. A successful password reset revokes other outstanding reset tokens.'
+}
+
+Table exercises {
+  id bigint [pk, increment]
+  exercise_key text [not null, unique]
+  author_id bigint
+  expression_text text [not null, note: 'One reviewed problem statement in checker-compatible notation.']
+  reviewed_at timestamptz
+  published_at timestamptz
+  retired_at timestamptz
+  difficulty_rank integer [note: 'Optional reviewed difficulty on a shared ordinal scale starting at 1. Null means unreviewed or unknown.']
+  progression_order integer [note: 'Optional reviewed order for general follow-up practice.']
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    author_id
+  }
+
+  checks {
+    `published_at IS NULL OR reviewed_at IS NOT NULL` [name: 'publication_requires_review']
+    `retired_at IS NULL OR published_at IS NOT NULL` [name: 'retirement_requires_publication']
+    `difficulty_rank > 0` [name: 'positive_difficulty_rank']
+  }
+
+  Note: 'The service validates publication eligibility and serializes exercise edits with attempt creation. An exercise with an existing attempt keeps its original statement. Retirement removes it from selection and recommendations while preserving past attempts.'
+}
+
+Table skills {
+  id bigint [pk, increment]
+  skill_key text [not null, unique]
+  name_vi text [not null]
+  description_vi text
+  retired_at timestamptz
+
+  checks {
+    `btrim(skill_key) <> ''` [name: 'skill_key_not_blank']
+    `btrim(name_vi) <> ''` [name: 'skill_name_not_blank']
+  }
+
+  Note: 'Stable reviewed curriculum keys shared by exercise tags and error patterns. Retirement preserves historical references.'
+}
+
+Table exercise_skills {
+  exercise_id bigint [not null]
+  skill_id bigint [not null]
+  reviewed_by_account_id bigint
+  reviewed_at timestamptz [not null]
+
+  indexes {
+    (exercise_id, skill_id) [pk]
+    (skill_id, exercise_id)
+    reviewed_by_account_id
+  }
+
+  Note: 'Each row is a reviewed skill tag. Multiple tags are supported. Evidence that requires a single skill is attributed only when the exercise has exactly one reviewed tag. Untagged exercises remain eligible for general fallback.'
+}
+
+Table practice_attempts {
+  id bigint [pk, increment]
+  owner_id bigint [not null]
+  exercise_id bigint [not null]
+  client_attempt_key uuid [not null]
+  original_expression_text text [not null, note: 'Historical snapshot used throughout this attempt.']
+  state_version bigint [not null, default: 0]
+  hidden_at timestamptz [note: 'Excludes the attempt from visible history and staff reads.']
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (owner_id, client_attempt_key) [unique]
+    (owner_id, updated_at, id)
+    exercise_id
+  }
+
+  Note: 'Completion is derived from the contiguous current step path and its valid terminal check. Use state_version for optimistic concurrency on path edits and tutoring requests.'
+}
+
+Table practice_step_revisions {
+  id bigint [pk, increment]
+  attempt_id bigint [not null]
+  position integer [not null]
+  revision_number integer [not null]
+  client_submission_key uuid [not null]
+  expression_text text [note: 'Submitted expression. Null for a removal marker.']
+  is_removed boolean [not null, default: false]
+  submitted_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (attempt_id, id) [unique]
+    (attempt_id, position, revision_number) [unique]
+    (attempt_id, client_submission_key) [unique]
+  }
+
+  checks {
+    `position > 0 AND revision_number > 0` [name: 'positive_step_position_and_revision']
+    `(is_removed AND expression_text IS NULL) OR (NOT is_removed AND expression_text IS NOT NULL)` [name: 'step_or_removal_marker']
+  }
+
+  Note: 'Edits and removals create new revisions. The highest revision per position determines what is current. A current removal marker hides that position from the active path.'
+}
+
+Table practice_checks {
+  id bigint [pk, increment]
+  attempt_id bigint [not null]
+  step_revision_id bigint [not null]
+  predecessor_revision_id bigint [note: 'Null when the predecessor is the original exercise.']
+  evaluated_state_version bigint [not null]
+  outcome check_outcome [not null]
+  feedback_vi text [not null]
+  is_terminal boolean [not null, default: false]
+  checked_at timestamptz [not null, default: `now()`]
+  recorded_state_version bigint [note: 'Migration 007 records the practice version after the mutation. Older checks can have unknown order relative to help.']
+  superseded_at timestamptz
+
+  indexes {
+    (attempt_id, step_revision_id, id) [unique]
+    (attempt_id, predecessor_revision_id)
+  }
+
+  checks {
+    `NOT is_terminal OR outcome = 'valid'` [name: 'terminal_check_requires_valid_chain']
+    `step_revision_id <> predecessor_revision_id` [name: 'distinct_step_and_predecessor']
+  }
+
+  Note: 'STACK checks a complete prefix. Revisions, removals, and retries supersede affected checks in the same transaction as the path update. Earlier edits can invalidate a later check even when its immediate predecessor is unchanged.'
+}
+
+Table error_patterns {
+  id bigint [pk, increment]
+  pattern_key text [not null]
+  revision_number integer [not null]
+  skill_id bigint [not null]
+  label_vi text [not null]
+  explanation_vi text [not null]
+  reviewed_at timestamptz [not null]
+  retired_at timestamptz
+
+  indexes {
+    (pattern_key, revision_number) [unique]
+    skill_id
+  }
+
+  checks {
+    `btrim(pattern_key) <> ''` [name: 'pattern_key_not_blank']
+    `revision_number > 0` [name: 'positive_pattern_revision']
+  }
+
+  Note: 'Each reviewed revision maps one transformation error to one skill. The backend matcher uses pattern_key and revision_number to identify the reviewed structural signature. Changes to the signature or its meaning require a new revision. Keep earlier revisions for existing observations.'
+}
+
+Table error_observations {
+  check_id bigint [pk, note: 'The exact saved practice check. The primary key makes repeated classification idempotent.']
+  error_pattern_id bigint [not null, note: 'The specific reviewed pattern revision that matched.']
+  recorded_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    error_pattern_id
+  }
+
+  Note: 'The service writes a match in the same transaction as the invalid check, only when a single reviewed signature applies. For adaptation, use the observation on the first blocking check of the current path of a visible attempt owned by the learner. Matches on earlier revisions remain in the attempt history.'
+}
+
+Table tutoring_exchanges {
+  id bigint [pk, increment]
+  attempt_id bigint [not null]
+  client_request_key uuid [not null]
+  selected_step_revision_id bigint
+  selected_check_id bigint
+  parent_exchange_id bigint
+  attempt_state_version bigint [not null]
+  question text [not null]
+  student_reasoning text
+  requested_help tutoring_help_level [not null]
+  presentation tutoring_presentation [not null, default: 'standard']
+  status tutoring_status [not null, default: 'pending']
+  published_response jsonb
+  published_assistance published_assistance_kind
+  context_manifest jsonb [not null, note: 'Source references and omissions for the bounded context. Exclude credentials and secrets.']
+  model_id text [not null]
+  prompt_version text [not null]
+  policy_version text [not null]
+  failure_code text
+  created_at timestamptz [not null, default: `now()`]
+  expires_at timestamptz [not null]
+  finished_at timestamptz
+  published_at timestamptz
+
+  indexes {
+    (attempt_id, id) [unique]
+    (attempt_id, client_request_key) [unique]
+    (attempt_id, selected_step_revision_id, selected_check_id)
+    (attempt_id, parent_exchange_id)
+    (status, expires_at)
+  }
+
+  checks {
+    `(selected_step_revision_id IS NULL) = (selected_check_id IS NULL)` [name: 'tutoring_step_and_check_pair']
+    `expires_at > created_at` [name: 'tutoring_expiry_after_creation']
+    `(status = 'pending') = (finished_at IS NULL)` [name: 'tutoring_finish_state']
+    `(status = 'published' AND published_response IS NOT NULL AND published_assistance IS NOT NULL AND published_at IS NOT NULL) OR (status <> 'published' AND published_response IS NULL AND published_assistance IS NULL AND published_at IS NULL)` [name: 'published_response_requires_publication']
+  }
+
+  Note: 'Both selection references are null when asking about the original problem. Follow-ups refer to a published exchange in the same attempt. Only published teaching assistance counts as help received. Clarifications, failures, and stale responses do not count. Finalize only while the original request and attempt version remain eligible.'
+}
+
+Ref: account_action_tokens.account_id > accounts.id [delete: cascade]
+Ref: exercises.author_id > accounts.id [delete: set null]
+Ref: exercise_skills.exercise_id > exercises.id [delete: restrict]
+Ref: exercise_skills.skill_id > skills.id [delete: restrict]
+Ref: exercise_skills.reviewed_by_account_id > accounts.id [delete: set null]
+Ref: practice_attempts.owner_id > accounts.id [delete: cascade]
+Ref: practice_attempts.exercise_id > exercises.id [delete: restrict]
+Ref: practice_step_revisions.attempt_id > practice_attempts.id [delete: cascade]
+Ref: practice_checks.attempt_id > practice_attempts.id [delete: cascade]
+Ref: practice_checks.(attempt_id, step_revision_id) > practice_step_revisions.(attempt_id, id) [delete: cascade]
+Ref: practice_checks.(attempt_id, predecessor_revision_id) > practice_step_revisions.(attempt_id, id) [delete: cascade]
+Ref: error_patterns.skill_id > skills.id [delete: restrict]
+Ref: practice_checks.id - error_observations.check_id [delete: cascade]
+Ref: error_observations.error_pattern_id > error_patterns.id [delete: restrict]
+Ref: tutoring_exchanges.attempt_id > practice_attempts.id [delete: cascade]
+Ref: tutoring_exchanges.(attempt_id, selected_step_revision_id, selected_check_id) > practice_checks.(attempt_id, step_revision_id, id) [delete: cascade]
+Ref: tutoring_exchanges.(attempt_id, parent_exchange_id) > tutoring_exchanges.(attempt_id, id) [delete: cascade]
+
+// The backend derives mastery, error, strategy, performance, and support summaries
+// on read from committed evidence on the learner's visible attempts. Reviewed
+// strategy signatures live in backend code. Migration 006 adds no profile table.

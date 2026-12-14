@@ -219,6 +219,7 @@ class TutoringHistory:
     state_version: int
     completed: bool
     exchanges: tuple[TutoringExchangeView, ...]
+    support_suggestion: tuple[Literal["concept", "hint"], str] | None = None
 
     @property
     def has_published_tutoring(self) -> bool:

@@ -1650,6 +1650,10 @@ components:
             $ref: '#/components/schemas/ExchangeResponse'
           type: array
           title: Exchanges
+        support_suggestion:
+          anyOf:
+          - $ref: '#/components/schemas/SupportSuggestionResponse'
+          - type: 'null'
       type: object
       required:
       - attempt_id
@@ -2036,6 +2040,26 @@ components:
       - client_submission_key
       - expected_state_version
       title: SubmitStepRequest
+    SupportSuggestionResponse:
+      properties:
+        help_level:
+          type: string
+          enum:
+          - concept
+          - hint
+          title: Help Level
+        label:
+          type: string
+          title: Label
+        attempt_state_version:
+          type: string
+          title: Attempt State Version
+      type: object
+      required:
+      - help_level
+      - label
+      - attempt_state_version
+      title: SupportSuggestionResponse
     TutoringErrorDetail:
       properties:
         code:

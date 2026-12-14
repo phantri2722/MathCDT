@@ -15,7 +15,7 @@ test("Học tập opens the catalog with a document navigation and restores save
     else await route.fallback();
   });
   await page.goto("/practice/11");
-  const input = page.locator("#practice-next-step");
+  const input = page.locator("math-field#practice-next-step");
   await input.pressSequentially("2X=4");
   await input.press("Enter");
   await expect(input).toHaveJSProperty("value", "");
@@ -29,7 +29,7 @@ test("Học tập opens the catalog with a document navigation and restores save
   await page.unroute("**/exercises*");
   await page.getByRole("link", { name: "Tiếp tục: Phương trình có dấu ngoặc", exact: true }).click();
   await expect(page.locator(".practice-step")).toHaveCount(2);
-  await expect(page.locator(".practice-step").last()).toContainText("2X=4");
+  await expect(page.locator(".practice-step").last().getByRole("button", { name: "Chọn bước 2: 2x=4" })).toBeVisible();
   expect(errors).toEqual([]);
 });
 

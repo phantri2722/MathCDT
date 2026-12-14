@@ -8,7 +8,7 @@ Software inputs, outputs, representations, and state transitions are specified s
 
 Goal references use the IDs in the current Goals.md. In particular, PG4 concerns learner agency, PG5 concerns mathematical reliability and clear limitations, and PG6 concerns understandability and usability. PG1 includes personalization of tutoring and subsequent practice, as established in the scope.
 
-Student practice covers exercises in the supported `stack_v1` domain defined in SPEC02: linear and quadratic equations, rational and absolute-value equations, inequalities, and two-equation linear systems. Tutoring uses Google's hosted Gemini API. Model goals guide the behavior of the tutoring component within the whole system.
+Student practice covers the reviewed STACK-backed exercise bank, including one-variable linear equations, quadratics (including irrational real roots), equations with a variable in the denominator, absolute-value equations, linear and quadratic inequalities, and systems of two linear equations. Tutoring uses Google's hosted Gemini API. Model goals guide the behavior of the tutoring component within the whole system.
 
 Successful checking and tutoring behaviors apply within the supported scope when the corresponding assistance is available. BR04, BR16, and BR21 define the alternative behavior for unsupported mathematics or unavailable assistance. The requirements do not assume uninterrupted service or require a mathematical judgment when no supported judgment can be made.
 
@@ -31,7 +31,7 @@ BR01–BR23 retain their identifiers and intended subjects. BR25, BR28, BR29, an
 | **BR18** | The system shall make supported input forms and examples available in the practice workspace and, when input cannot be interpreted, explain how the student can revise its form. | PG5, PG6; UG2 |
 | **BR23** | The system shall confirm exercise completion only when the checked solution steps establish a valid solution to the original exercise within the supported domain. | PG2, PG5; UG2, UG3 |
 
-A checking result describes the validity of the assessed transition. A later valid transition does not repair an earlier invalid one, and unsupported or unchecked work cannot be treated as verified. Exercise completion requires a checked valid solution path from the original equation. These interpretations apply to BR03, BR04, BR06, and BR23.
+A checking result describes the assessed path through the submitted step. The current STACK check evaluates the prefix against the original exercise, so a failed chain does not by itself identify the earliest error. A later valid transition does not repair an earlier invalid one, and unsupported or unchecked work cannot be treated as verified. Exercise completion requires a checked valid solution path from the original equation. These interpretations apply to BR03, BR04, BR06, and BR23.
 
 ### Contextual tutoring and learner control
 
@@ -117,7 +117,7 @@ The companion [Quality_Requirements.md](Quality_Requirements.md) proposes accept
 
 These examples illustrate the behaviors; they are not a complete acceptance test set.
 
-- **Invalid expansion:** For `2(x + 3) = 10` followed by `2x + 3 = 10`, checking reports an invalid transition. Feedback identifies the expansion issue, and the student can ask why, request a different explanation, and revise the step (BR03–BR10).
+- **Invalid expansion:** For `2*(x + 3) = 10` followed by `2*x + 3 = 10`, checking reports an invalid transition. The current checker reports an invalid chain, and the student can ask why, request a different explanation, and revise the step. BR05 describes the specific diagnostic feedback sought when a reviewed pattern is available (BR03–BR10).
 - **Alternative route:** Dividing the original equation by 2 to obtain `x + 3 = 5` is accepted when that transformation is supported, without requiring expansion first (BR03).
 - **Revision:** Changing an earlier equation makes dependent checking results out of date until reassessed; tutoring uses the corrected work (BR06, BR08).
 - **Requested assistance:** A request for a hint does not authorize a full solution. An explicit full-solution request does, subject to verification of its worked transformations (BR11, BR20, BR21).

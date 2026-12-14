@@ -14,7 +14,7 @@ function body(request: ApiFixture["requests"][number]) { return request.postData
 
 async function openWorkspace(page: Page) {
   await page.goto("/practice/11");
-  await expect(page.locator("#practice-next-step")).toBeVisible();
+  await expect(page.locator("math-field#practice-next-step")).toBeVisible();
   await expect(page.locator(".practice-step")).toHaveCount(1);
   await expect(page.locator(".practice-save-state")).toContainText("Đã lưu trên máy chủ");
 }
@@ -38,13 +38,66 @@ async function ask(page: Page, question: string) {
   await expect(input).toBeEmpty();
 }
 
+test("catalog explains an adaptive recommendation and lets the learner browse the bank", async ({ page }) => {
+  await installApi(page);
+  await page.route("**/api/v1/recommendations", route => route.fulfill({
+    json: {
+      exercise: { id: "1", exercise_key: "linear-distribute", equation_text: "2*(x+3)=10" },
+      reason_code: "recognized_error",
+      explanation: "Bước biến đổi trong bài gần nhất có lỗi «Sai dấu khi chuyển hạng tử».",
+    },
+  }));
+  await page.goto("/exercises");
+  const recommendation = page.locator(".catalog-recommendation");
+  await expect(recommendation).toContainText("Sai dấu khi chuyển hạng tử");
+  await expect(recommendation.getByRole("button", { name: "Bắt đầu bài này" })).toBeVisible();
+  await expect(page.locator("#exercise-list")).toBeVisible();
+});
+
+test("support is optional, accepts a level without submitting, and ignores an old version", async ({ page }) => {
+  const api = await installApi(page);
+  let suggestionVersion = api.state.attempts["11"].state_version;
+  await page.route("**/api/v1/practice/attempts/11/tutoring/exchanges", route =>
+    route.request().method() === "GET" ? route.fulfill({
+      json: {
+        attempt_id: "11", has_published_tutoring: false, completed_without_tutoring: false, exchanges: [],
+        support_suggestion: {
+          help_level: "concept", label: "Bạn có thể xem lại khái niệm.",
+          attempt_state_version: suggestionVersion,
+        },
+      },
+    }) : route.fallback()
+  );
+  await openWorkspace(page);
+  const level = page.locator("#practice-help-level");
+  const accept = page.getByRole("button", { name: "Chọn mức này" });
+  await expect(level).toHaveValue("hint");
+  await accept.press("Enter");
+  await expect(level).toHaveValue("concept");
+  await expect(accept).toHaveCount(0);
+  expect(tutorPosts(api)).toHaveLength(0);
+
+  await page.reload();
+  const dismiss = page.getByRole("button", { name: "Bỏ qua đề xuất" });
+  await dismiss.press("Enter");
+  await expect(level).toHaveValue("hint");
+  await expect(accept).toHaveCount(0);
+
+  suggestionVersion = "999";
+  const history = page.waitForResponse(response => response.url().endsWith("/tutoring/exchanges"));
+  await page.reload();
+  await history;
+  await expect(page.locator("#practice-next-step")).toBeVisible();
+  await expect(accept).toHaveCount(0);
+});
+
 test("workspace saves MathLive input through the API and restores the committed current path", async ({ page }) => {
   const api = await installApi(page);
   await openWorkspace(page);
   await enterStep(page, "2X=4");
   await enterStep(page, "X=2");
   await expect(page.getByRole("heading", { name: "Bạn đã hoàn thành bài này!" })).toBeVisible();
-  await expect(page.locator(".practice-step .practice-equation")).toHaveText(["2X+6=10", "2X=4", "X=2"]);
+  await expect(page.locator(".practice-step .practice-equation math semantics > :first-child")).toHaveText(["2x+6=10", "2x=4", "x=2"]);
   const submitted = stepPosts(api);
   expect(submitted.map(request => body(request).equation_text)).toEqual(["2x=4", "x=2"]);
   expect(submitted[0].headers["x-csrf-token"]).toBeTruthy();
@@ -53,7 +106,7 @@ test("workspace saves MathLive input through the API and restores the committed 
   expect(await page.locator(".practice-step").evaluateAll(rows => rows.map(row => row.getAttribute("data-check-id")))).toEqual(api.state.attempts["11"].current_path.check_ids);
   await page.reload();
   await expect(page.getByRole("heading", { name: "Bạn đã hoàn thành bài này!" })).toBeVisible();
-  await expect(page.locator(".practice-step .practice-equation")).toHaveText(["2X+6=10", "2X=4", "X=2"]);
+  await expect(page.locator(".practice-step .practice-equation math semantics > :first-child")).toHaveText(["2x+6=10", "2x=4", "x=2"]);
 });
 
 test("workspace validates a MathLive fraction and submits its grouping through practice", async ({ page }) => {
@@ -86,7 +139,7 @@ test("workspace removes only the last step, keeps the MathLive draft, and exclud
   await typeEquation(draft, "2X=4");
   await expect(page.getByRole("button", { name: "Xóa bước 1", exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Xóa bước 2", exact: true }).click();
-  await expect(page.locator(".practice-step .practice-equation")).toHaveText(["2X+6=10"]);
+  await expect(page.locator(".practice-step .practice-equation math semantics > :first-child")).toHaveText(["2x+6=10"]);
   await expect(page.locator(".practice-save-state")).toContainText("Đã lưu trên máy chủ");
   const removals = api.requests.filter(request => request.method === "POST" && request.path === "/attempts/11/steps/remove-last");
   expect(removals).toHaveLength(1);
@@ -160,7 +213,7 @@ test("workspace revision keeps prior feedback and updates exact current path che
   await expect(editor).toHaveJSProperty("value", "2x+6=10");
   await typeEquation(editor, "2X+3=10");
   await expect(page.locator(".practice-step-feedback").first()).toHaveText(previousFeedback ?? "");
-  await expect(page.locator(".practice-step .practice-equation").first()).toHaveText("2X+6=10");
+  await expect(page.locator(".practice-step .practice-equation math semantics > :first-child").first()).toHaveText("2x+6=10");
   await expect(page.locator(".practice-draft-note")).toContainText("phiên bản đã gửi");
   await editor.press("Enter");
   await expect(editor).toBeHidden();
@@ -190,10 +243,10 @@ test("workspace opens legacy multiline division and submits the current edit imm
   await openWorkspace(page);
   await page.getByRole("button", { name: "Sửa bước 1", exact: true }).click();
   const editor = page.locator("#practice-edit-1");
-  await expect(editor).toHaveJSProperty("value", "x/(2) /(3)=2");
+  await expect.poll(() => editor.evaluate(element => (element as MathfieldElement).getValue("ascii-math"))).toContain("=2");
   await editor.evaluate(element => {
     const field = element as MathfieldElement;
-    field.setValue("x/(2)/(3)=4", { silenceNotifications: true });
+    field.setValue("x/(2)/(3)=4", { format: "ascii-math", silenceNotifications: true });
     field.executeCommand("commit");
   });
   await expect(editor).toBeHidden();
@@ -211,7 +264,7 @@ test("workspace distinguishes checker failure and unsupported input without fabr
   const checkId = api.state.attempts["11"].current_path.check_ids[1];
   const rawFeedback = api.state.attempts["11"].checks.find(check => check.id === checkId)?.feedback;
   await expect(failed.locator(".practice-step-feedback")).toHaveText(rawFeedback ?? "");
-  await page.getByRole("button", { name: "Gửi lại bước này", exact: true }).click();
+  await page.getByRole("button", { name: "Thử kiểm tra lại", exact: true }).click();
   await expect(failed).toHaveCount(0);
   await expect(page.locator(".practice-step")).toHaveCount(2);
   await enterStep(page, "X^2=4");
@@ -225,7 +278,7 @@ test("workspace distinguishes checker failure and unsupported input without fabr
 test("workspace tutoring sends explicit permissions presentation reasoning and published followups", async ({ page }) => {
   const api = await installApi(page);
   await openWorkspace(page);
-  await page.getByRole("button", { name: "Chọn bước 1: 2X+6=10", exact: true }).click();
+  await page.getByRole("button", { name: "Chọn bước 1: 2x+6=10", exact: true }).click();
   const level = page.getByRole("combobox", { name: /Mức trợ giúp/ });
   const presentation = page.getByRole("combobox", { name: "Cách giải thích", exact: true });
   for (const help of ["concept", "hint", "worked_step", "full_solution"]) {

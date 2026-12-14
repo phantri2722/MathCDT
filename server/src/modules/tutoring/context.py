@@ -5,6 +5,8 @@ through the same owned transaction. This module does no SQL or network access.
 """
 
 from dataclasses import dataclass, replace
+
+from server.src.modules.adaptation.policy import TutoringEvidence
 import json
 
 from server.src.modules.practice.model import AttemptState, PathCheck
@@ -116,7 +118,7 @@ def _discussion_payload(state: AttemptState, exchange: TutoringExchange):
     }
 
 
-def _project(state, context, selected_check, predecessor_id, root_id):
+def _project(state, context, selected_check, predecessor_id, root_id, adaptation):
     request = context.request
     payload = {
         "request": {
@@ -145,7 +147,7 @@ def _project(state, context, selected_check, predecessor_id, root_id):
         "evidence": {
             "omitted_earlier_step_count": context.omitted_earlier_step_count,
             "omitted_exchange_count": context.omitted_exchange_count,
-            "cross_attempt_history": "unavailable",
+            "cross_attempt_history": "available" if adaptation and adaptation.strategy else "unavailable",
         },
     }
     def identifier(value):
@@ -167,12 +169,26 @@ def _project(state, context, selected_check, predecessor_id, root_id):
         "omitted_earlier_step_count": context.omitted_earlier_step_count,
         "omitted_exchange_count": context.omitted_exchange_count,
     }
+    if adaptation and adaptation.sources:
+        payload["evidence"]["reviewed_adaptation"] = {
+            "current_diagnosis": adaptation.diagnosis,
+            "prior_strategy": adaptation.strategy,
+        }
+        manifest["adaptation_sources"] = [
+            {
+                "attempt_id": str(source.attempt_id),
+                "check_id": identifier(source.check_id),
+                "pattern_revision": source.pattern_revision,
+            }
+            for source in adaptation.sources
+        ]
     return BuiltTutoringContext(context, payload, manifest)
 
 
 def build_context(
     state: AttemptState, request: TutoringRequest,
     ancestor_exchanges: tuple[TutoringExchange, ...] = (), *, system_instruction: str,
+    adaptation: TutoringEvidence | None = None,
 ) -> BuiltTutoringContext:
     """Select exact saved work, then prune optional records to the character cap."""
     if not isinstance(system_instruction, str):
@@ -236,10 +252,12 @@ def build_context(
         omitted_exchange_count=max(0, len(ancestors) - MAX_ANCESTOR_EXCHANGES),
     )
     while True:
-        built = _project(state, context, selected_check, predecessor_id, root_id)
+        built = _project(state, context, selected_check, predecessor_id, root_id, adaptation)
         if len(system_instruction) + len(built.serialized_context) <= MAX_CONTEXT_CHARS:
             return built
-        if context.ancestor_exchanges:
+        if adaptation and adaptation.sources:
+            adaptation = None
+        elif context.ancestor_exchanges:
             context = replace(
                 context, ancestor_exchanges=context.ancestor_exchanges[1:],
                 omitted_exchange_count=context.omitted_exchange_count + 1,

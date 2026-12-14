@@ -1,0 +1,8 @@
+[
+  {"case":"no_history","history":[],"expected":{"baseline":"linear-distribute","targeted":"linear-distribute","profile":"linear-distribute"}},
+  {"case":"recognized_wrong_sign","history":["error"],"expected":{"baseline":"linear-distribute","targeted":"comparable","profile":"comparable"},"reason":"recognized_error","reason_contains":"Sai dấu"},
+  {"case":"practice_after_published_hint","history":["helped"],"expected":{"baseline":"linear-distribute","targeted":"comparable","profile":"comparable"},"reason":"follow_up_after_help","reason_contains":"đã gửi trợ giúp"},
+  {"case":"practice_after_three_observations","history":["error","error","complete"],"expected":{"baseline":"linear-distribute","targeted":"linear-distribute","profile":"comparable"},"profile_reason":"skill_practice","reason_contains":"luyện thêm kỹ năng"},
+  {"case":"error_without_tagged_candidate","history":["error"],"without_comparable":true,"expected":{"baseline":"linear-distribute","targeted":"linear-distribute","profile":"linear-distribute"}},
+  {"case":"untagged_history","history":["untagged"],"expected":{"baseline":"linear-distribute","targeted":"linear-distribute","profile":"linear-distribute"}}
+]
