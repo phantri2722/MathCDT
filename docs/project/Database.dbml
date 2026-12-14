@@ -75,6 +75,7 @@ Table exercise_skills {
   skill_id bigint [not null]
   reviewed_by_account_id bigint
   reviewed_at timestamptz [not null]
+  is_primary boolean [not null, default: false]
 
   indexes {
     (exercise_id, skill_id) [pk]
@@ -82,7 +83,7 @@ Table exercise_skills {
     reviewed_by_account_id [name: 'exercise_skills_reviewer_idx']
   }
 
-  Note: 'Each row is a reviewed skill tag. Multiple tags are supported. Evidence that requires a single skill is attributed only when the exercise has exactly one reviewed tag. Untagged exercises remain eligible for general fallback.'
+  Note: 'A partial unique index permits one explicit primary tag per exercise. An exercise with one active skill uses that skill as primary. For multiple active tags the explicit primary is required for completion and support attribution.'
 }
 
 Table practice_attempts {

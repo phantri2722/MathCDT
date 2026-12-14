@@ -49,6 +49,8 @@ MAX_PRIME_FACTOR_EXPONENT = 20
 MAX_STACK_POWERS = 6
 MAX_STACK_LINE_CHARS = 1024
 MAX_STACK_STEPS = 50
+# The deployed STACK grader accepts 15 equiv lines including the original problem.
+MAX_STACK_EQUIV_STEPS = 14
 MAX_STACK_ANSWER_CHARS = 10_240
 MAX_STACK_RESPONSE_BYTES = 65_536
 STACK_TIMEOUT_SECONDS = 8.0
@@ -104,6 +106,7 @@ class StackTechnicalError(RuntimeError):
 class StackCheck:
     status: CheckStatus
     terminal: bool = False
+    feedback: str | None = None
 
 
 _TOKEN = re.compile(r"[0-9]+(?:\.[0-9]+)?|[A-Za-z_][A-Za-z_0-9]*|<=|>=|[=<>+\-*/^(),!\[\]{}.]")
@@ -638,7 +641,8 @@ _SOLVED_FORM = (
     "freeof(minf,mcdt_e) and freeof(infinity,mcdt_e) and freeof(und,mcdt_e) and freeof(ind,mcdt_e) "
     "and is(ev(imagpart(rectform(mcdt_e)),simp)=0); "
     'mcdt_leaf(mcdt_e):=not atom(mcdt_e) and member(op(mcdt_e),["=","<",">","<=",">="]) and '
-    '((member(lhs(mcdt_e),mcdt_vs) and mcdt_rc(rhs(mcdt_e))) or '
+    '((op(mcdt_e)="=" and mcdt_rc(lhs(mcdt_e)) and mcdt_rc(rhs(mcdt_e))) or '
+    '(member(lhs(mcdt_e),mcdt_vs) and mcdt_rc(rhs(mcdt_e))) or '
     '(op(mcdt_e)#"=" and member(rhs(mcdt_e),mcdt_vs) and mcdt_rc(lhs(mcdt_e)))); '
     'mcdt_sa:last(ans1); mcdt_L:flatten([subst("[",mcdt_lo[2],subst("[",mcdt_lo[1],mcdt_sa))]); '
     "mcdt_ok:every(mcdt_leaf,mcdt_L);"
@@ -1069,18 +1073,25 @@ def check_stack_step(
     kind: ProblemKind = "equation",
     assume_pos: bool = False,
 ) -> StackCheck:
-    """Check one step appended after ``prior_steps`` from ``problem`` via STACK EquivFirst."""
+    """Grade the current submission using the problem kind's STACK input."""
     try:
         problem = _validate_line(problem, problem=True, kind=kind)
         if not isinstance(prior_steps, Sequence) or isinstance(prior_steps, (str, bytes)):
             raise StackStudentInputError("Prior steps must be a sequence")
+        step_count = len(prior_steps) + 1
+        if kind not in ALGEBRAIC_KINDS and step_count > MAX_STACK_EQUIV_STEPS:
+            return StackCheck(
+                "unsupported",
+                feedback=f"Có thể chấm tối đa {MAX_STACK_EQUIV_STEPS} bước cho dạng bài này. "
+                "Hãy rút gọn lời giải rồi thử lại.",
+            )
+        if step_count > MAX_STACK_STEPS:
+            raise StackStudentInputError("Too many submitted steps")
         allowed_vars = frozenset(_extract_variables(problem, kind))
         lines = tuple(
             _validate_line(step, kind=kind, allowed_vars=allowed_vars)
             for step in (*prior_steps, current)
         )
-        if not lines or len(lines) > MAX_STACK_STEPS:
-            raise StackStudentInputError("STACK submissions must contain between 1 and 50 steps")
         for line in lines:
             _check_learner_cost(line, problem, kind=kind)
         if len(problem) + sum(len(line) for line in lines) + len(lines) > MAX_STACK_ANSWER_CHARS:

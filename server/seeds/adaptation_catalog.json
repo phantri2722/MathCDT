@@ -1,0 +1,1761 @@
+{
+  "skills": {
+    "linear-equation-balance": "Thực hiện cùng một phép biến đổi ở hai vế",
+    "linear-equation-distribution": "Phân phối trong phương trình",
+    "linear-equation-both-sides": "Thu gọn hạng tử chứa ẩn ở hai vế",
+    "linear-equation-fractions": "Giải phương trình có phân số",
+    "linear-equation-decimals": "Giải phương trình có số thập phân",
+    "linear-equation-solution-cases": "Phân biệt vô nghiệm và vô số nghiệm",
+    "quadratic-equation": "Giải phương trình bậc hai",
+    "rational-equation": "Giải phương trình hữu tỉ",
+    "absolute-value-equation": "Giải phương trình trị tuyệt đối",
+    "inequality-solution-set": "Tìm tập nghiệm bất phương trình",
+    "linear-system": "Giải hệ phương trình bậc nhất",
+    "pythagorean-length": "Tính độ dài theo định lý Pythagore",
+    "arithmetic-sequence-system": "Tìm số hạng đầu và công sai",
+    "exponential-equation": "Giải phương trình mũ",
+    "logarithmic-equation": "Giải phương trình logarit",
+    "circle-area": "Tính diện tích hình tròn",
+    "arithmetic-sequence-term": "Tính số hạng cấp số cộng",
+    "fraction-arithmetic": "Tính toán với phân số",
+    "greatest-common-divisor": "Tìm ước chung lớn nhất",
+    "least-common-multiple": "Tìm bội chung nhỏ nhất",
+    "radical-simplification": "Rút gọn căn thức",
+    "radical-rationalization": "Trục căn thức ở mẫu",
+    "radical-combination": "Cộng trừ căn thức đồng dạng",
+    "combination-count": "Tính số tổ hợp",
+    "factorial-evaluation": "Tính giai thừa",
+    "combination-probability": "Tính xác suất bằng tổ hợp",
+    "polynomial-expansion": "Khai triển đa thức",
+    "polynomial-factorization": "Phân tích đa thức thành nhân tử",
+    "prime-factorization": "Phân tích thành thừa số nguyên tố",
+    "polynomial-derivative": "Tính đạo hàm đa thức",
+    "product-rule-derivative": "Tính đạo hàm của tích",
+    "polynomial-antiderivative": "Tìm nguyên hàm đa thức",
+    "trigonometric-antiderivative": "Tìm nguyên hàm lượng giác",
+    "vector-addition": "Cộng vectơ",
+    "vector-dot-product": "Tính tích vô hướng",
+    "set-union": "Tìm hợp của hai tập hợp",
+    "set-intersection": "Tìm giao của hai tập hợp"
+  },
+  "exercises": {
+    "linear-distribute": {
+      "equation_text": "2*(x+3)=10",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "linear-equation-distribution",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "linear-two-step": {
+      "equation_text": "3*x-5=7",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "linear-equation-balance",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "linear-both-sides": {
+      "equation_text": "5*x+2=2*x+11",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "linear-equation-both-sides",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "linear-fraction": {
+      "equation_text": "x/2+1=4",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "linear-equation-fractions",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "linear-one-step-add": {
+      "equation_text": "x+7=12",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "linear-equation-balance",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 1,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "linear-one-step-sub": {
+      "equation_text": "x+8=3",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "linear-equation-balance",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 1,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "linear-one-step-zero": {
+      "equation_text": "6*x=0",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "linear-equation-balance",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 1,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "linear-one-step-fraction": {
+      "equation_text": "3*x=7",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "linear-equation-balance",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 1,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "linear-one-step-neg-fraction": {
+      "equation_text": "-4*x=6",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "linear-equation-balance",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 1,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "linear-two-step-neg-coeff": {
+      "equation_text": "-2*x+7=15",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "linear-equation-balance",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "linear-two-step-fraction-result": {
+      "equation_text": "4*x+3=10",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "linear-equation-balance",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "linear-two-step-zero": {
+      "equation_text": "5*x-15=-15",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "linear-equation-balance",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "linear-two-step-neg-fraction": {
+      "equation_text": "-6*x-5=4",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "linear-equation-balance",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "linear-distribute-neg": {
+      "equation_text": "-3*(x-4)=18",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "linear-equation-distribution",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "linear-distribute-zero": {
+      "equation_text": "4*(2*x+5)=20",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "linear-equation-distribution",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "linear-distribute-fraction": {
+      "equation_text": "3*(x-2)=5",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "linear-equation-distribution",
+      "secondary_skill_keys": [
+        "linear-equation-fractions"
+      ],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "linear-distribute-minus-outer": {
+      "equation_text": "-(x+5)=2",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "linear-equation-distribution",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "linear-both-sides-neg": {
+      "equation_text": "7*x+20=2*x+5",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "linear-equation-both-sides",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "linear-both-sides-zero": {
+      "equation_text": "4*x-9=-2*x-9",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "linear-equation-both-sides",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "linear-both-sides-fraction": {
+      "equation_text": "6*x-1=2*x+6",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "linear-equation-both-sides",
+      "secondary_skill_keys": [
+        "linear-equation-fractions"
+      ],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "linear-both-sides-neg-fraction": {
+      "equation_text": "3*x+4=8*x+7",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "linear-equation-both-sides",
+      "secondary_skill_keys": [
+        "linear-equation-fractions"
+      ],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "linear-fraction-grouped": {
+      "equation_text": "(x+5)/3=4",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "linear-equation-fractions",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "linear-fraction-neg": {
+      "equation_text": "x/3-5=-7",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "linear-equation-fractions",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "linear-fraction-two-terms": {
+      "equation_text": "x/3+1/2=1",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "linear-equation-fractions",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "linear-fraction-zero": {
+      "equation_text": "(2*x+8)/4=2",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "linear-equation-fractions",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "linear-decimal-simple": {
+      "equation_text": "0.4*x+1.2=3.6",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "linear-equation-decimals",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "linear-decimal-neg": {
+      "equation_text": "1.5*x-4.5=-7.5",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "linear-equation-decimals",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "linear-decimal-both-sides": {
+      "equation_text": "0.8*x-1.4=0.3*x+1.1",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "linear-equation-decimals",
+      "secondary_skill_keys": [
+        "linear-equation-both-sides"
+      ],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "linear-decimal-fraction": {
+      "equation_text": "0.6*x+0.5=1.4",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "linear-equation-decimals",
+      "secondary_skill_keys": [
+        "linear-equation-fractions"
+      ],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "linear-decimal-zero": {
+      "equation_text": "2.5*x+0.75=0.75",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "linear-equation-decimals",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "linear-multistep-distribute-both": {
+      "equation_text": "3*(x-2)=2*(x+4)",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "linear-equation-distribution",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 3,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "linear-multistep-combine": {
+      "equation_text": "3*(2*x+5)-2*x=3",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "linear-equation-distribution",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 3,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "linear-multistep-fractions": {
+      "equation_text": "(x-1)/2+2*x=7",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "linear-equation-fractions",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 3,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "linear-multistep-fraction-result": {
+      "equation_text": "5*(x-1)=2*(x+1)",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "linear-equation-distribution",
+      "secondary_skill_keys": [
+        "linear-equation-fractions"
+      ],
+      "difficulty_rank": 3,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "linear-multistep-zero": {
+      "equation_text": "3*(2*x+4)=4*(x+3)",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "linear-equation-distribution",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 3,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "linear-special-empty-simple": {
+      "equation_text": "2*x+3=2*x+7",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "linear-equation-solution-cases",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "linear-special-allreal-simple": {
+      "equation_text": "3*x+6=3*(x+2)",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "linear-equation-solution-cases",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "linear-special-empty-distribute": {
+      "equation_text": "4*(x-1)=2*(2*x+1)",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "linear-equation-solution-cases",
+      "secondary_skill_keys": [
+        "linear-equation-distribution"
+      ],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "linear-special-allreal-multistep": {
+      "equation_text": "2*(2*x-3)+5=4*x-1",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "linear-equation-solution-cases",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "linear-special-empty-fraction": {
+      "equation_text": "(x+4)/2=x/2+1",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "linear-equation-solution-cases",
+      "secondary_skill_keys": [
+        "linear-equation-fractions"
+      ],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "stack-quad-irrational": {
+      "equation_text": "x^2 - 2 = 0",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "quadratic-equation",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "stack-rational-1": {
+      "equation_text": "1/(x - 1) = 2",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "rational-equation",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "stack-abs-1": {
+      "equation_text": "abs(x - 3) = 5",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "absolute-value-equation",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "stack-ineq-quad": {
+      "equation_text": "x^2 - 4 <= 0",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "inequality-solution-set",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "stack-system-2": {
+      "equation_text": "x + y = 5 and x - y = 1",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "linear-system",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "geom-circle-area": {
+      "equation_text": "S = pi*5^2",
+      "problem_kind": "evaluate",
+      "assume_pos": false,
+      "statement": "Cho hình tròn bán kính r = 5. Tính diện tích S của hình tròn.",
+      "primary_skill_key": "circle-area",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "geom-pythagoras-pos": {
+      "equation_text": "c^2 = 3^2 + 4^2",
+      "problem_kind": "equation",
+      "assume_pos": true,
+      "statement": "Tam giác vuông có hai cạnh góc vuông dài 3 và 4. Tìm độ dài cạnh huyền c (c > 0).",
+      "primary_skill_key": "pythagorean-length",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "seq-arithmetic-term": {
+      "equation_text": "u_n = 2 + (10 - 1)*3",
+      "problem_kind": "evaluate",
+      "assume_pos": false,
+      "statement": "Cho cấp số cộng có u_1 = 2 và công sai d = 3. Tính số hạng thứ 10 (u_n).",
+      "primary_skill_key": "arithmetic-sequence-term",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "seq-arithmetic-system": {
+      "equation_text": "u_1 + 4*d = 14 and u_1 + d = 5",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": "Tìm số hạng đầu u_1 và công sai d của cấp số cộng biết u_5 = 14 và u_2 = 5.",
+      "primary_skill_key": "arithmetic-sequence-system",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "num-fraction-add": {
+      "equation_text": "1/2 + 1/3",
+      "problem_kind": "evaluate",
+      "assume_pos": false,
+      "statement": "Tính giá trị biểu thức phân số và đưa về phân số tối giản.",
+      "primary_skill_key": "fraction-arithmetic",
+      "secondary_skill_keys": [
+        "linear-equation-fractions"
+      ],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "num-gcd-basic": {
+      "equation_text": "gcd(24, 36)",
+      "problem_kind": "evaluate",
+      "assume_pos": false,
+      "statement": "Tìm ước chung lớn nhất của 24 và 36.",
+      "primary_skill_key": "greatest-common-divisor",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "num-lcm-basic": {
+      "equation_text": "lcm(12, 18)",
+      "problem_kind": "evaluate",
+      "assume_pos": false,
+      "statement": "Tìm bội chung nhỏ nhất của 12 và 18.",
+      "primary_skill_key": "least-common-multiple",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "poly-expand-square": {
+      "equation_text": "(x + 1)^2",
+      "problem_kind": "expand",
+      "assume_pos": false,
+      "statement": "Khai triển và rút gọn đa thức.",
+      "primary_skill_key": "polynomial-expansion",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "poly-factor-diff-squares": {
+      "equation_text": "x^2 - 4",
+      "problem_kind": "factor",
+      "assume_pos": false,
+      "statement": "Phân tích đa thức thành nhân tử.",
+      "primary_skill_key": "polynomial-factorization",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "num-prime-factor-360": {
+      "equation_text": "360",
+      "problem_kind": "prime_factor",
+      "assume_pos": false,
+      "statement": "Phân tích số 360 thành tích các thừa số nguyên tố.",
+      "primary_skill_key": "prime-factorization",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "rad-simplify-8": {
+      "equation_text": "sqrt(8)",
+      "problem_kind": "evaluate",
+      "assume_pos": false,
+      "statement": "Rút gọn biểu thức căn bậc hai.",
+      "primary_skill_key": "radical-simplification",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "rad-rationalize-2": {
+      "equation_text": "1/sqrt(2)",
+      "problem_kind": "evaluate",
+      "assume_pos": false,
+      "statement": "Trục căn thức ở mẫu.",
+      "primary_skill_key": "radical-rationalization",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "rad-combine-basic": {
+      "equation_text": "sqrt(8) + sqrt(2)",
+      "problem_kind": "evaluate",
+      "assume_pos": false,
+      "statement": "Rút gọn tổng các căn thức đồng dạng.",
+      "primary_skill_key": "radical-combination",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "comb-choose-10-3": {
+      "equation_text": "binomial(10, 3)",
+      "problem_kind": "evaluate",
+      "assume_pos": false,
+      "statement": "Tính tổ hợp chập 3 của 10.",
+      "primary_skill_key": "combination-count",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "comb-factorial-5": {
+      "equation_text": "5!",
+      "problem_kind": "evaluate",
+      "assume_pos": false,
+      "statement": "Tính giá trị của 5!.",
+      "primary_skill_key": "factorial-evaluation",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "comb-prob-basic": {
+      "equation_text": "binomial(5, 2)/binomial(10, 2)",
+      "problem_kind": "evaluate",
+      "assume_pos": false,
+      "statement": "Tính xác suất rút được 2 bi đỏ từ 5 bi đỏ và 5 bi xanh.",
+      "primary_skill_key": "combination-probability",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "exp-basic-1": {
+      "equation_text": "2^x = 8",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": "Giải phương trình mũ cơ bản.",
+      "primary_skill_key": "exponential-equation",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "exp-linear-1": {
+      "equation_text": "3^(2*x - 1) = 27",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": "Giải phương trình mũ đưa về cùng cơ số.",
+      "primary_skill_key": "exponential-equation",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "log-ln-1": {
+      "equation_text": "ln(x) = 2",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": "Giải phương trình logarit tự nhiên.",
+      "primary_skill_key": "logarithmic-equation",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "log-lg-1": {
+      "equation_text": "lg(x) = 2",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": "Giải phương trình logarit thập phân.",
+      "primary_skill_key": "logarithmic-equation",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "log-base2-1": {
+      "equation_text": "logbase(x, 2) = 3",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": "Giải phương trình logarit cơ số 2.",
+      "primary_skill_key": "logarithmic-equation",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "calc-diff-poly": {
+      "equation_text": "x^3 + 3*x^2 - 5",
+      "problem_kind": "derivative",
+      "assume_pos": false,
+      "statement": "Tính đạo hàm của đa thức theo biến x.",
+      "primary_skill_key": "polynomial-derivative",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "calc-diff-product": {
+      "equation_text": "x^2*sin(x)",
+      "problem_kind": "derivative",
+      "assume_pos": false,
+      "statement": "Tính đạo hàm của tích x^2*sin(x) theo biến x.",
+      "primary_skill_key": "product-rule-derivative",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "calc-int-poly": {
+      "equation_text": "x^2",
+      "problem_kind": "integral",
+      "assume_pos": false,
+      "statement": "Tìm nguyên hàm của x^2 (nhớ cộng hằng số c).",
+      "primary_skill_key": "polynomial-antiderivative",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "calc-int-trig": {
+      "equation_text": "2*x + cos(x)",
+      "problem_kind": "integral",
+      "assume_pos": false,
+      "statement": "Tìm nguyên hàm của 2*x + cos(x) (nhớ cộng hằng số c).",
+      "primary_skill_key": "trigonometric-antiderivative",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "vec-add-2d": {
+      "equation_text": "[1, 2] + [3, 4]",
+      "problem_kind": "vector",
+      "assume_pos": false,
+      "statement": "Tính tổng hai vectơ [1, 2] và [3, 4].",
+      "primary_skill_key": "vector-addition",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "vec-dot-2d": {
+      "equation_text": "[1, 2] . [3, 4]",
+      "problem_kind": "vector",
+      "assume_pos": false,
+      "statement": "Tính tích vô hướng của hai vectơ [1, 2] và [3, 4].",
+      "primary_skill_key": "vector-dot-product",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "set-union-basic": {
+      "equation_text": "union({1, 2}, {2, 3})",
+      "problem_kind": "set",
+      "assume_pos": false,
+      "statement": "Tìm hợp của hai tập hợp {1, 2} và {2, 3}.",
+      "primary_skill_key": "set-union",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "set-intersection-basic": {
+      "equation_text": "intersection({1, 2, 3}, {2, 3, 4})",
+      "problem_kind": "set",
+      "assume_pos": false,
+      "statement": "Tìm giao của hai tập hợp {1, 2, 3} và {2, 3, 4}.",
+      "primary_skill_key": "set-intersection",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "poly-expand-square-minus": {
+      "equation_text": "(x - 3)^2",
+      "problem_kind": "expand",
+      "assume_pos": false,
+      "statement": "Khai triển và rút gọn đa thức.",
+      "primary_skill_key": "polynomial-expansion",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "poly-expand-square-coefficient": {
+      "equation_text": "(2*x + 3)^2",
+      "problem_kind": "expand",
+      "assume_pos": false,
+      "statement": "Khai triển và rút gọn đa thức.",
+      "primary_skill_key": "polynomial-expansion",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "poly-factor-diff-squares-9": {
+      "equation_text": "x^2 - 9",
+      "problem_kind": "factor",
+      "assume_pos": false,
+      "statement": "Phân tích đa thức thành nhân tử.",
+      "primary_skill_key": "polynomial-factorization",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "poly-factor-diff-squares-scaled": {
+      "equation_text": "4*x^2 - 25",
+      "problem_kind": "factor",
+      "assume_pos": false,
+      "statement": "Phân tích đa thức thành nhân tử.",
+      "primary_skill_key": "polynomial-factorization",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "adaptive-quadratic-equation-1": {
+      "equation_text": "x^2-3=0",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "quadratic-equation",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "adaptive-quadratic-equation-2": {
+      "equation_text": "x^2-5=0",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "quadratic-equation",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "adaptive-rational-equation-1": {
+      "equation_text": "2/(x-3)=4",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "rational-equation",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "adaptive-rational-equation-2": {
+      "equation_text": "3/(x+1)=6",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "rational-equation",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "adaptive-absolute-value-equation-1": {
+      "equation_text": "abs(x-2)=3",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "absolute-value-equation",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "adaptive-absolute-value-equation-2": {
+      "equation_text": "abs(x+4)=7",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "absolute-value-equation",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "adaptive-inequality-solution-set-1": {
+      "equation_text": "x^2-9<=0",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "inequality-solution-set",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "adaptive-inequality-solution-set-2": {
+      "equation_text": "x^2-16<=0",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "inequality-solution-set",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "adaptive-linear-system-1": {
+      "equation_text": "x+y=7 and x-y=1",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "linear-system",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "adaptive-linear-system-2": {
+      "equation_text": "x+y=9 and x-y=3",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "linear-system",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "adaptive-pythagorean-length-1": {
+      "equation_text": "c^2=5^2+12^2",
+      "problem_kind": "equation",
+      "assume_pos": true,
+      "statement": null,
+      "primary_skill_key": "pythagorean-length",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "adaptive-pythagorean-length-2": {
+      "equation_text": "c^2=8^2+15^2",
+      "problem_kind": "equation",
+      "assume_pos": true,
+      "statement": null,
+      "primary_skill_key": "pythagorean-length",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "adaptive-arithmetic-sequence-system-1": {
+      "equation_text": "u_1+4*d=18 and u_1+d=6",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "arithmetic-sequence-system",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "adaptive-arithmetic-sequence-system-2": {
+      "equation_text": "u_1+4*d=19 and u_1+d=7",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "arithmetic-sequence-system",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "adaptive-exponential-equation-1": {
+      "equation_text": "5^x=125",
+      "problem_kind": "equation",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "exponential-equation",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "adaptive-circle-area-1": {
+      "equation_text": "S=pi*4^2",
+      "problem_kind": "evaluate",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "circle-area",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "adaptive-circle-area-2": {
+      "equation_text": "S=pi*6^2",
+      "problem_kind": "evaluate",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "circle-area",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "adaptive-arithmetic-sequence-term-1": {
+      "equation_text": "u_n=3+(8-1)*4",
+      "problem_kind": "evaluate",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "arithmetic-sequence-term",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "adaptive-arithmetic-sequence-term-2": {
+      "equation_text": "u_n=5+(9-1)*2",
+      "problem_kind": "evaluate",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "arithmetic-sequence-term",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "adaptive-fraction-arithmetic-1": {
+      "equation_text": "1/3+1/4",
+      "problem_kind": "evaluate",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "fraction-arithmetic",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "adaptive-fraction-arithmetic-2": {
+      "equation_text": "1/2+1/5",
+      "problem_kind": "evaluate",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "fraction-arithmetic",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "adaptive-greatest-common-divisor-1": {
+      "equation_text": "gcd(18,30)",
+      "problem_kind": "evaluate",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "greatest-common-divisor",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "adaptive-greatest-common-divisor-2": {
+      "equation_text": "gcd(28,42)",
+      "problem_kind": "evaluate",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "greatest-common-divisor",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "adaptive-least-common-multiple-1": {
+      "equation_text": "lcm(18,30)",
+      "problem_kind": "evaluate",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "least-common-multiple",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "adaptive-least-common-multiple-2": {
+      "equation_text": "lcm(28,42)",
+      "problem_kind": "evaluate",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "least-common-multiple",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "adaptive-radical-simplification-1": {
+      "equation_text": "sqrt(12)",
+      "problem_kind": "evaluate",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "radical-simplification",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "adaptive-radical-simplification-2": {
+      "equation_text": "sqrt(18)",
+      "problem_kind": "evaluate",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "radical-simplification",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "adaptive-radical-rationalization-1": {
+      "equation_text": "1/sqrt(3)",
+      "problem_kind": "evaluate",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "radical-rationalization",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "adaptive-radical-rationalization-2": {
+      "equation_text": "1/sqrt(5)",
+      "problem_kind": "evaluate",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "radical-rationalization",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "adaptive-radical-combination-1": {
+      "equation_text": "sqrt(12)+sqrt(3)",
+      "problem_kind": "evaluate",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "radical-combination",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "adaptive-radical-combination-2": {
+      "equation_text": "sqrt(18)+sqrt(2)",
+      "problem_kind": "evaluate",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "radical-combination",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "adaptive-combination-count-1": {
+      "equation_text": "binomial(8,3)",
+      "problem_kind": "evaluate",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "combination-count",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "adaptive-combination-count-2": {
+      "equation_text": "binomial(9,4)",
+      "problem_kind": "evaluate",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "combination-count",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "adaptive-factorial-evaluation-1": {
+      "equation_text": "6!",
+      "problem_kind": "evaluate",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "factorial-evaluation",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "adaptive-factorial-evaluation-2": {
+      "equation_text": "7!",
+      "problem_kind": "evaluate",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "factorial-evaluation",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "adaptive-combination-probability-1": {
+      "equation_text": "binomial(4,2)/binomial(8,2)",
+      "problem_kind": "evaluate",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "combination-probability",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "adaptive-combination-probability-2": {
+      "equation_text": "binomial(6,2)/binomial(10,2)",
+      "problem_kind": "evaluate",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "combination-probability",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "adaptive-prime-factorization-1": {
+      "equation_text": "180",
+      "problem_kind": "prime_factor",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "prime-factorization",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "adaptive-prime-factorization-2": {
+      "equation_text": "540",
+      "problem_kind": "prime_factor",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "prime-factorization",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "adaptive-polynomial-derivative-1": {
+      "equation_text": "x^4+2*x^2-3",
+      "problem_kind": "derivative",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "polynomial-derivative",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "adaptive-polynomial-derivative-2": {
+      "equation_text": "2*x^3-4*x+1",
+      "problem_kind": "derivative",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "polynomial-derivative",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "adaptive-product-rule-derivative-1": {
+      "equation_text": "x^3*sin(x)",
+      "problem_kind": "derivative",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "product-rule-derivative",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "adaptive-product-rule-derivative-2": {
+      "equation_text": "x^2*cos(x)",
+      "problem_kind": "derivative",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "product-rule-derivative",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "adaptive-polynomial-antiderivative-1": {
+      "equation_text": "x^3",
+      "problem_kind": "integral",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "polynomial-antiderivative",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "adaptive-polynomial-antiderivative-2": {
+      "equation_text": "3*x^2+2*x",
+      "problem_kind": "integral",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "polynomial-antiderivative",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "adaptive-trigonometric-antiderivative-1": {
+      "equation_text": "4*x+cos(x)",
+      "problem_kind": "integral",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "trigonometric-antiderivative",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "adaptive-trigonometric-antiderivative-2": {
+      "equation_text": "2*x+sin(x)",
+      "problem_kind": "integral",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "trigonometric-antiderivative",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "adaptive-vector-addition-1": {
+      "equation_text": "[2,3]+[4,5]",
+      "problem_kind": "vector",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "vector-addition",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "adaptive-vector-addition-2": {
+      "equation_text": "[3,1]+[2,6]",
+      "problem_kind": "vector",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "vector-addition",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "adaptive-vector-dot-product-1": {
+      "equation_text": "[2,3] . [4,5]",
+      "problem_kind": "vector",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "vector-dot-product",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "adaptive-vector-dot-product-2": {
+      "equation_text": "[3,1] . [2,6]",
+      "problem_kind": "vector",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "vector-dot-product",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "adaptive-set-union-1": {
+      "equation_text": "union({2,4},{4,6})",
+      "problem_kind": "set",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "set-union",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "adaptive-set-union-2": {
+      "equation_text": "union({1,3,5},{3,4})",
+      "problem_kind": "set",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "set-union",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "adaptive-set-intersection-1": {
+      "equation_text": "intersection({2,4,6},{4,6,8})",
+      "problem_kind": "set",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "set-intersection",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "adaptive-set-intersection-2": {
+      "equation_text": "intersection({1,3,5},{3,5,7})",
+      "problem_kind": "set",
+      "assume_pos": false,
+      "statement": null,
+      "primary_skill_key": "set-intersection",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "poly-expand-square-5": {
+      "equation_text": "(x + 5)^2",
+      "problem_kind": "expand",
+      "assume_pos": false,
+      "statement": "Khai triển và rút gọn đa thức.",
+      "primary_skill_key": "polynomial-expansion",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "poly-expand-conjugates-7": {
+      "equation_text": "(x - 7)*(x + 7)",
+      "problem_kind": "expand",
+      "assume_pos": false,
+      "statement": "Khai triển và rút gọn đa thức.",
+      "primary_skill_key": "polynomial-expansion",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "poly-expand-linear-product": {
+      "equation_text": "(x + 2)*(x + 6)",
+      "problem_kind": "expand",
+      "assume_pos": false,
+      "statement": "Khai triển và rút gọn đa thức.",
+      "primary_skill_key": "polynomial-expansion",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "poly-expand-distribute-negative": {
+      "equation_text": "-3*(x - 4)",
+      "problem_kind": "expand",
+      "assume_pos": false,
+      "statement": "Khai triển và rút gọn đa thức.",
+      "primary_skill_key": "polynomial-expansion",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "poly-expand-quadratic-distribution": {
+      "equation_text": "2*x*(x + 3)",
+      "problem_kind": "expand",
+      "assume_pos": false,
+      "statement": "Khai triển và rút gọn đa thức.",
+      "primary_skill_key": "polynomial-expansion",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "poly-expand-cube-plus-one": {
+      "equation_text": "(x + 1)^3",
+      "problem_kind": "expand",
+      "assume_pos": false,
+      "statement": "Khai triển và rút gọn đa thức.",
+      "primary_skill_key": "polynomial-expansion",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "poly-expand-scaled-binomial": {
+      "equation_text": "(3*x - 2)*(x + 4)",
+      "problem_kind": "expand",
+      "assume_pos": false,
+      "statement": "Khai triển và rút gọn đa thức.",
+      "primary_skill_key": "polynomial-expansion",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "poly-factor-diff-squares-49": {
+      "equation_text": "x^2 - 49",
+      "problem_kind": "factor",
+      "assume_pos": false,
+      "statement": "Phân tích đa thức thành nhân tử.",
+      "primary_skill_key": "polynomial-factorization",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "poly-factor-monic-plus": {
+      "equation_text": "x^2 + 8*x + 12",
+      "problem_kind": "factor",
+      "assume_pos": false,
+      "statement": "Phân tích đa thức thành nhân tử.",
+      "primary_skill_key": "polynomial-factorization",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "poly-factor-monic-mixed": {
+      "equation_text": "x^2 - 3*x - 10",
+      "problem_kind": "factor",
+      "assume_pos": false,
+      "statement": "Phân tích đa thức thành nhân tử.",
+      "primary_skill_key": "polynomial-factorization",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "poly-factor-square-minus": {
+      "equation_text": "x^2 - 6*x + 9",
+      "problem_kind": "factor",
+      "assume_pos": false,
+      "statement": "Phân tích đa thức thành nhân tử.",
+      "primary_skill_key": "polynomial-factorization",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "poly-factor-common-variable": {
+      "equation_text": "2*x^2 + 6*x",
+      "problem_kind": "factor",
+      "assume_pos": false,
+      "statement": "Phân tích đa thức thành nhân tử.",
+      "primary_skill_key": "polynomial-factorization",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "poly-factor-nonmonic-mixed": {
+      "equation_text": "3*x^2 + 10*x - 8",
+      "problem_kind": "factor",
+      "assume_pos": false,
+      "statement": "Phân tích đa thức thành nhân tử.",
+      "primary_skill_key": "polynomial-factorization",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "poly-factor-cubic-diff-squares": {
+      "equation_text": "x^3 - 4*x",
+      "problem_kind": "factor",
+      "assume_pos": false,
+      "statement": "Phân tích đa thức thành nhân tử.",
+      "primary_skill_key": "polynomial-factorization",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "num-prime-factor-84": {
+      "equation_text": "84",
+      "problem_kind": "prime_factor",
+      "assume_pos": false,
+      "statement": "Phân tích số đã cho thành tích các thừa số nguyên tố.",
+      "primary_skill_key": "prime-factorization",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "num-prime-factor-96": {
+      "equation_text": "96",
+      "problem_kind": "prime_factor",
+      "assume_pos": false,
+      "statement": "Phân tích số đã cho thành tích các thừa số nguyên tố.",
+      "primary_skill_key": "prime-factorization",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "num-prime-factor-105": {
+      "equation_text": "105",
+      "problem_kind": "prime_factor",
+      "assume_pos": false,
+      "statement": "Phân tích số đã cho thành tích các thừa số nguyên tố.",
+      "primary_skill_key": "prime-factorization",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "num-prime-factor-144": {
+      "equation_text": "144",
+      "problem_kind": "prime_factor",
+      "assume_pos": false,
+      "statement": "Phân tích số đã cho thành tích các thừa số nguyên tố.",
+      "primary_skill_key": "prime-factorization",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "num-prime-factor-225": {
+      "equation_text": "225",
+      "problem_kind": "prime_factor",
+      "assume_pos": false,
+      "statement": "Phân tích số đã cho thành tích các thừa số nguyên tố.",
+      "primary_skill_key": "prime-factorization",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "num-prime-factor-343": {
+      "equation_text": "343",
+      "problem_kind": "prime_factor",
+      "assume_pos": false,
+      "statement": "Phân tích số đã cho thành tích các thừa số nguyên tố.",
+      "primary_skill_key": "prime-factorization",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "num-prime-factor-420": {
+      "equation_text": "420",
+      "problem_kind": "prime_factor",
+      "assume_pos": false,
+      "statement": "Phân tích số đã cho thành tích các thừa số nguyên tố.",
+      "primary_skill_key": "prime-factorization",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "calc-diff-linear-y": {
+      "equation_text": "7*y - 4",
+      "problem_kind": "derivative",
+      "assume_pos": false,
+      "statement": "Tính đạo hàm của biểu thức theo biến xuất hiện trong đề.",
+      "primary_skill_key": "polynomial-derivative",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "calc-diff-quadratic": {
+      "equation_text": "4*x^2 - 3*x + 8",
+      "problem_kind": "derivative",
+      "assume_pos": false,
+      "statement": "Tính đạo hàm của biểu thức theo biến xuất hiện trong đề.",
+      "primary_skill_key": "polynomial-derivative",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "calc-diff-quartic": {
+      "equation_text": "x^4 - 2*x^3 + 5*x",
+      "problem_kind": "derivative",
+      "assume_pos": false,
+      "statement": "Tính đạo hàm của biểu thức theo biến xuất hiện trong đề.",
+      "primary_skill_key": "polynomial-derivative",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "calc-diff-negative-leading": {
+      "equation_text": "-2*x^5 + 3*x^2",
+      "problem_kind": "derivative",
+      "assume_pos": false,
+      "statement": "Tính đạo hàm của biểu thức theo biến xuất hiện trong đề.",
+      "primary_skill_key": "polynomial-derivative",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "calc-int-linear-y": {
+      "equation_text": "6*y + 2",
+      "problem_kind": "integral",
+      "assume_pos": false,
+      "statement": "Tìm nguyên hàm theo biến xuất hiện trong đề và cộng hằng số c.",
+      "primary_skill_key": "polynomial-antiderivative",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "calc-int-quadratic": {
+      "equation_text": "3*x^2 - 4*x + 1",
+      "problem_kind": "integral",
+      "assume_pos": false,
+      "statement": "Tìm nguyên hàm theo biến xuất hiện trong đề và cộng hằng số c.",
+      "primary_skill_key": "polynomial-antiderivative",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "calc-int-quartic": {
+      "equation_text": "5*x^4 + 2*x",
+      "problem_kind": "integral",
+      "assume_pos": false,
+      "statement": "Tìm nguyên hàm theo biến xuất hiện trong đề và cộng hằng số c.",
+      "primary_skill_key": "polynomial-antiderivative",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "calc-int-shifted-power": {
+      "equation_text": "2*(x + 1)^3",
+      "problem_kind": "integral",
+      "assume_pos": false,
+      "statement": "Tìm nguyên hàm theo biến xuất hiện trong đề và cộng hằng số c.",
+      "primary_skill_key": "polynomial-antiderivative",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "vec-add-3d": {
+      "equation_text": "[2, -3, 4] + [5, 1, -2]",
+      "problem_kind": "vector",
+      "assume_pos": false,
+      "statement": "Tính kết quả của phép toán vectơ đã cho.",
+      "primary_skill_key": "vector-addition",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "vec-add-negatives": {
+      "equation_text": "[-2, -5] + [-3, 4]",
+      "problem_kind": "vector",
+      "assume_pos": false,
+      "statement": "Tính kết quả của phép toán vectơ đã cho.",
+      "primary_skill_key": "vector-addition",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "vec-add-cancellation": {
+      "equation_text": "[3, 0, -2] + [-3, 4, 2]",
+      "problem_kind": "vector",
+      "assume_pos": false,
+      "statement": "Tính kết quả của phép toán vectơ đã cho.",
+      "primary_skill_key": "vector-addition",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "vec-dot-orthogonal": {
+      "equation_text": "[2, 3] . [3, -2]",
+      "problem_kind": "vector",
+      "assume_pos": false,
+      "statement": "Tính kết quả của phép toán vectơ đã cho.",
+      "primary_skill_key": "vector-dot-product",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "set-union-disjoint": {
+      "equation_text": "union({1, 4}, {2, 6})",
+      "problem_kind": "set",
+      "assume_pos": false,
+      "statement": "Tìm tập hợp kết quả của phép toán đã cho.",
+      "primary_skill_key": "set-union",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "set-union-subset": {
+      "equation_text": "union({-2, 0, 2}, {0, 2})",
+      "problem_kind": "set",
+      "assume_pos": false,
+      "statement": "Tìm tập hợp kết quả của phép toán đã cho.",
+      "primary_skill_key": "set-union",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "set-intersection-disjoint": {
+      "equation_text": "intersection({1, 3}, {2, 4})",
+      "problem_kind": "set",
+      "assume_pos": false,
+      "statement": "Tìm tập hợp kết quả của phép toán đã cho.",
+      "primary_skill_key": "set-intersection",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    },
+    "set-intersection-subset": {
+      "equation_text": "intersection({0, 1, 2, 3}, {1, 3})",
+      "problem_kind": "set",
+      "assume_pos": false,
+      "statement": "Tìm tập hợp kết quả của phép toán đã cho.",
+      "primary_skill_key": "set-intersection",
+      "secondary_skill_keys": [],
+      "difficulty_rank": 2,
+      "review_reference": "server/seeds/dev_exercises.sql"
+    }
+  }
+}

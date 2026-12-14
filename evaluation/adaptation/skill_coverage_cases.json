@@ -1,0 +1,187 @@
+{
+  "absolute-value-equation": {
+    "pattern_key": "absolute-value-equation-reviewed-error",
+    "strategy": null,
+    "strategy_observability": "submitted answer alone does not establish a strategy"
+  },
+  "arithmetic-sequence-system": {
+    "pattern_key": "arithmetic-sequence-system-reviewed-error",
+    "strategy": null,
+    "strategy_observability": "submitted answer alone does not establish a strategy"
+  },
+  "arithmetic-sequence-term": {
+    "pattern_key": "arithmetic-sequence-term-reviewed-error",
+    "strategy": null,
+    "strategy_observability": "submitted answer alone does not establish a strategy"
+  },
+  "circle-area": {
+    "pattern_key": "circle-area-reviewed-error",
+    "strategy": null,
+    "strategy_observability": "submitted answer alone does not establish a strategy"
+  },
+  "combination-count": {
+    "pattern_key": "combination-count-reviewed-error",
+    "strategy": null,
+    "strategy_observability": "submitted answer alone does not establish a strategy"
+  },
+  "combination-probability": {
+    "pattern_key": "combination-probability-reviewed-error",
+    "strategy": null,
+    "strategy_observability": "submitted answer alone does not establish a strategy"
+  },
+  "exponential-equation": {
+    "pattern_key": "exponential-equation-reviewed-error",
+    "strategy": null,
+    "strategy_observability": "submitted answer alone does not establish a strategy"
+  },
+  "factorial-evaluation": {
+    "pattern_key": "factorial-evaluation-reviewed-error",
+    "strategy": null,
+    "strategy_observability": "submitted answer alone does not establish a strategy"
+  },
+  "fraction-arithmetic": {
+    "pattern_key": "fraction-arithmetic-reviewed-error",
+    "strategy": null,
+    "strategy_observability": "submitted answer alone does not establish a strategy"
+  },
+  "greatest-common-divisor": {
+    "pattern_key": "greatest-common-divisor-reviewed-error",
+    "strategy": null,
+    "strategy_observability": "submitted answer alone does not establish a strategy"
+  },
+  "inequality-solution-set": {
+    "pattern_key": "inequality-solution-set-reviewed-error",
+    "strategy": null,
+    "strategy_observability": "submitted answer alone does not establish a strategy"
+  },
+  "least-common-multiple": {
+    "pattern_key": "least-common-multiple-reviewed-error",
+    "strategy": null,
+    "strategy_observability": "submitted answer alone does not establish a strategy"
+  },
+  "linear-equation-balance": {
+    "pattern_key": "wrong-sign-constant-transfer",
+    "strategy": "isolate-variable-term-first",
+    "strategy_observability": "checked-form"
+  },
+  "linear-equation-both-sides": {
+    "pattern_key": "linear-equation-both-sides-reviewed-error",
+    "strategy": null,
+    "strategy_observability": "submitted answer alone does not establish a strategy"
+  },
+  "linear-equation-decimals": {
+    "pattern_key": "linear-equation-decimals-reviewed-error",
+    "strategy": null,
+    "strategy_observability": "submitted answer alone does not establish a strategy"
+  },
+  "linear-equation-distribution": {
+    "pattern_key": "linear-equation-distribution-reviewed-error",
+    "strategy": null,
+    "strategy_observability": "submitted answer alone does not establish a strategy"
+  },
+  "linear-equation-fractions": {
+    "pattern_key": "linear-equation-fractions-reviewed-error",
+    "strategy": null,
+    "strategy_observability": "submitted answer alone does not establish a strategy"
+  },
+  "linear-equation-solution-cases": {
+    "pattern_key": "linear-equation-solution-cases-reviewed-error",
+    "strategy": null,
+    "strategy_observability": "submitted answer alone does not establish a strategy"
+  },
+  "linear-system": {
+    "pattern_key": "linear-system-reviewed-error",
+    "strategy": null,
+    "strategy_observability": "submitted answer alone does not establish a strategy"
+  },
+  "logarithmic-equation": {
+    "pattern_key": "logarithmic-equation-reviewed-error",
+    "strategy": null,
+    "strategy_observability": "submitted answer alone does not establish a strategy"
+  },
+  "polynomial-antiderivative": {
+    "pattern_key": "polynomial-antiderivative-reviewed-error",
+    "strategy": null,
+    "strategy_observability": "submitted answer alone does not establish a strategy"
+  },
+  "polynomial-derivative": {
+    "pattern_key": "polynomial-derivative-reviewed-error",
+    "strategy": null,
+    "strategy_observability": "submitted answer alone does not establish a strategy"
+  },
+  "polynomial-expansion": {
+    "pattern_key": "expand-square-missing-cross-term",
+    "strategy": "expanded-binomial-square",
+    "strategy_observability": "checked-form"
+  },
+  "polynomial-factorization": {
+    "pattern_key": "factor-difference-as-square",
+    "strategy": "conjugate-factors",
+    "strategy_observability": "checked-form"
+  },
+  "prime-factorization": {
+    "pattern_key": "prime-factorization-reviewed-error",
+    "strategy": null,
+    "strategy_observability": "submitted answer alone does not establish a strategy"
+  },
+  "product-rule-derivative": {
+    "pattern_key": "product-rule-derivative-reviewed-error",
+    "strategy": null,
+    "strategy_observability": "submitted answer alone does not establish a strategy"
+  },
+  "pythagorean-length": {
+    "pattern_key": "pythagorean-length-reviewed-error",
+    "strategy": null,
+    "strategy_observability": "submitted answer alone does not establish a strategy"
+  },
+  "quadratic-equation": {
+    "pattern_key": "quadratic-equation-reviewed-error",
+    "strategy": null,
+    "strategy_observability": "submitted answer alone does not establish a strategy"
+  },
+  "radical-combination": {
+    "pattern_key": "radical-combination-reviewed-error",
+    "strategy": null,
+    "strategy_observability": "submitted answer alone does not establish a strategy"
+  },
+  "radical-rationalization": {
+    "pattern_key": "radical-rationalization-reviewed-error",
+    "strategy": null,
+    "strategy_observability": "submitted answer alone does not establish a strategy"
+  },
+  "radical-simplification": {
+    "pattern_key": "radical-simplification-reviewed-error",
+    "strategy": null,
+    "strategy_observability": "submitted answer alone does not establish a strategy"
+  },
+  "rational-equation": {
+    "pattern_key": "rational-equation-reviewed-error",
+    "strategy": null,
+    "strategy_observability": "submitted answer alone does not establish a strategy"
+  },
+  "set-intersection": {
+    "pattern_key": "set-intersection-reviewed-error",
+    "strategy": null,
+    "strategy_observability": "submitted answer alone does not establish a strategy"
+  },
+  "set-union": {
+    "pattern_key": "set-union-reviewed-error",
+    "strategy": null,
+    "strategy_observability": "submitted answer alone does not establish a strategy"
+  },
+  "trigonometric-antiderivative": {
+    "pattern_key": "trigonometric-antiderivative-reviewed-error",
+    "strategy": null,
+    "strategy_observability": "submitted answer alone does not establish a strategy"
+  },
+  "vector-addition": {
+    "pattern_key": "vector-addition-reviewed-error",
+    "strategy": null,
+    "strategy_observability": "submitted answer alone does not establish a strategy"
+  },
+  "vector-dot-product": {
+    "pattern_key": "vector-dot-product-reviewed-error",
+    "strategy": null,
+    "strategy_observability": "submitted answer alone does not establish a strategy"
+  }
+}

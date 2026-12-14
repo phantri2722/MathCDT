@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import unittest
 from unittest.mock import patch
+from uuid import uuid4
 
 from fastapi.testclient import TestClient
 import psycopg
@@ -208,6 +209,48 @@ class StackPracticeIntegrationTests(unittest.TestCase):
             "x^2 - 2 = 0", ["x^2 = 2"], "x = sqrt(2) or x = -sqrt(2)"
         )
         self.assertTrue(step2_res.json()["completed"])
+
+    def test_step_limit_feedback_is_available_when_resuming_an_attempt(self):
+        exercise = self.client.post(
+            "/exercises",
+            cookies={"mathcdt_session": "teacher-tok"},
+            headers={"X-CSRF-Token": "teacher-csrf"},
+            json={"exercise_key": "step-limit-example", "equation_text": "x+1=3"},
+        )
+        self.assertEqual(exercise.status_code, 201, exercise.text)
+        cookies = {"mathcdt_session": "student-tok"}
+        headers = {"X-CSRF-Token": "student-csrf"}
+        attempt = self.client.post(
+            "/attempts", cookies=cookies, headers=headers,
+            json={"exercise_id": exercise.json()["id"], "client_attempt_key": str(uuid4())},
+        )
+        self.assertEqual(attempt.status_code, 201, attempt.text)
+        path = f"/attempts/{attempt.json()['id']}"
+        version = attempt.json()["state_version"]
+        payload = {
+            "isgradable": True,
+            "prtresults": {"prt1": {"prtanswernotes": ["chain-valid", "continue-working"]}},
+        }
+        with patch("server.src.modules.mathematics.stack_v1._post_stack", return_value=payload) as grade:
+            for position in range(1, 16):
+                submitted = self.client.post(
+                    f"{path}/steps", cookies=cookies, headers=headers,
+                    json={
+                        "position": position, "equation_text": "x+1=3",
+                        "client_submission_key": str(uuid4()), "expected_state_version": version,
+                    },
+                )
+                self.assertEqual(submitted.status_code, 201, submitted.text)
+                version = submitted.json()["state_version"]
+        self.assertEqual(grade.call_count, 14)
+
+        resumed = self.client.get(path, cookies=cookies)
+        self.assertEqual(resumed.status_code, 200, resumed.text)
+        state = resumed.json()
+        check = next(item for item in state["checks"] if item["id"] == state["current_path"]["check_ids"][-1])
+        self.assertEqual(check["outcome"], "unsupported")
+        self.assertIn("14 bước", check["feedback"])
+        self.assertFalse(state["completed"])
 
     def test_problem_kind_assume_pos_and_statement_snapshot(self):
         # Create an `evaluate` exercise with a display-only statement, and an `equation` with `assume_pos=True`.

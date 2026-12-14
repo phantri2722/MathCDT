@@ -71,7 +71,7 @@ Preserve support for alternative valid paths. Verify behavior with reviewed case
 
 **Current output:** show distinct Vietnamese feedback for valid, invalid, unsupported, and technical-failure outcomes. The checker currently returns generic wording for these statuses. The contextual tutor may explain a selected step using the saved result and current work.
 
-**Reviewed error evidence under BR05:** the practice service records a versioned match for an exact invalid check when an active reviewed signature and skill tag apply. The initial signature covers a wrong-sign constant transfer in the reviewed two-step linear family. STACK supplies the underlying verdict. Enabled adaptive tutoring can use the reviewed explanation for the selected first blocking check.
+**Reviewed error evidence under BR05:** the practice service records a versioned match for an exact invalid check when a single active reviewed signature and skill tag apply. Signatures are scoped to the problem kind, assumptions, skill, and checked work. The development catalog exercises diagnoses in all supported STACK kinds. Enabled adaptive tutoring can use the explanation for the selected first blocking check.
 
 ### SPEC05 — Revision, result freshness, and completion
 

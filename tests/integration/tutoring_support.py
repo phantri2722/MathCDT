@@ -51,6 +51,7 @@ def ensure_test_schema(database_url):
             ("practice_checks", "is_terminal", "005_add_check_is_terminal.sql"),
             ("exercises", "difficulty_rank", "006_add_adaptation_metadata.sql"),
             ("practice_checks", "recorded_state_version", "007_add_check_evidence_order.sql"),
+            ("exercises", "problem_kind", "008_add_exercise_problem_kind.sql"),
         ]:
             if connection.execute(
                 "select 1 from information_schema.columns "
@@ -58,6 +59,17 @@ def ensure_test_schema(database_url):
                 (table, column),
             ).fetchone() is None:
                 connection.execute((ROOT / "server/migrations" / filename).read_text(encoding="utf-8"))
+        if connection.execute(
+            "select 1 from pg_constraint where conrelid = 'public.exercises'::regclass "
+            "and conname = 'exercises_problem_kind_allowed' "
+            "and position('derivative' in pg_get_constraintdef(oid)) = 0"
+        ).fetchone():
+            connection.execute((ROOT / "server/migrations/009_add_algebraic_problem_kinds.sql").read_text(encoding="utf-8"))
+        if connection.execute(
+            "select 1 from information_schema.columns where table_schema='public' "
+            "and table_name='exercise_skills' and column_name='is_primary'"
+        ).fetchone() is None:
+            connection.execute((ROOT / "server/migrations/010_add_primary_exercise_skill.sql").read_text(encoding="utf-8"))
 
 
 class TutoringDatabaseFixture:

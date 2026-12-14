@@ -9,7 +9,7 @@ from .model import (
     MasterySummary, Observation, OutcomeSummary, PerformanceSummary, Samples,
     StrategySummary, SupportSummary,
 )
-from .patterns import match_strategies
+from .patterns import observed_strategies
 
 
 PERFORMANCE_WINDOW = 10
@@ -68,19 +68,14 @@ def build_learner_profile(evidence: EvidenceSnapshot) -> LearnerProfile:
                         Observation(attempt.id, attempt.updated_at, last.id if last else None),
                         facts.completed, bool(attempt.help),
                     ))
-        if len(tags) != 1:
-            continue
-        skill_key = tags[0].key
+        primary = attempt.metadata.primary_skill
         if not attempt.help:
-            if last:
-                positive[skill_key].append(Observation(attempt.id, checks[last.id].checked_at, last.id))
+            if last and primary:
+                positive[primary.key].append(Observation(attempt.id, checks[last.id].checked_at, last.id))
             elif error_observation:
-                negative[skill_key].append(error_observation)
-        for tagged_skill, strategy, check_id in match_strategies(attempt.original_equation, facts.valid_prefix):
-            if tagged_skill == skill_key:
-                strategies[(skill_key, strategy)].append(
-                    Observation(attempt.id, checks[check_id].checked_at, check_id)
-                )
+                negative[facts.error.skill_key].append(error_observation)
+        for key, check_id in observed_strategies(attempt, facts.valid_prefix).items():
+            strategies[key].append(Observation(attempt.id, checks[check_id].checked_at, check_id))
     return LearnerProfile(
         evidence.snapshot_at,
         {key: MasterySummary(Samples(tuple(positive[key])), Samples(tuple(negative[key])))
@@ -118,9 +113,10 @@ def _first_follow_up(attempt, exchange, steps, checks):
 def build_support_summaries(attempts) -> dict[tuple[str, str], SupportSummary]:
     offered, follow_ups = defaultdict(list), defaultdict(list)
     for attempt in attempts:
-        if len(attempt.metadata.skills) != 1 or not attempt.help:
+        primary = attempt.metadata.primary_skill
+        if primary is None or not attempt.help:
             continue
-        skill = attempt.metadata.skills[0].key
+        skill = primary.key
         steps = {step.id: step for step in attempt.steps}
         checks = {entry.check.id: entry for entry in attempt.checks}
         attribution = {}

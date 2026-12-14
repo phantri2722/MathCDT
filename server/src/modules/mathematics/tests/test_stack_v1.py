@@ -1,5 +1,6 @@
 """Unit tests for synchronous STACK REST adapter (stack_v1)."""
 
+import json
 import os
 import unittest
 from unittest.mock import patch
@@ -68,6 +69,36 @@ class StackV1Tests(unittest.TestCase):
             with self.subTest(bad=bad):
                 res = stack_v1.check_stack_step("x^2 - 2 = 0", [], bad)
                 self.assertEqual(res.status, "unsupported")
+
+    def test_equivalence_input_allows_fourteen_steps_plus_the_problem(self):
+        def handler(request):
+            self.assertEqual(len(json.loads(request.content)["answers"]["ans1"].splitlines()), 15)
+            return httpx.Response(200, json=_stack_payload(["chain-valid", "final-answer"]))
+
+        with self._mock_client(handler) as client:
+            at_limit = stack_v1.check_stack_step("x+1=3", ["x+1=3"] * 13, "x=2")
+            self.assertEqual(at_limit, stack_v1.StackCheck("valid", terminal=True))
+            client.reset_mock()
+
+            for kind, problem in (
+                ("equation", "x+1=3"), ("evaluate", "1/2+1/3"), ("expand", "(x+1)^2"),
+                ("factor", "x^2-4"), ("prime_factor", "360"),
+            ):
+                with self.subTest(kind=kind):
+                    result = stack_v1.check_stack_step(problem, [problem] * 14, problem, kind=kind)
+                    self.assertEqual(result.status, "unsupported")
+                    self.assertFalse(result.terminal)
+                    self.assertIn("14 bước", result.feedback)
+            client.assert_not_called()
+
+    def test_final_answer_input_can_grade_after_fourteen_submissions(self):
+        def handler(request):
+            self.assertEqual(json.loads(request.content)["answers"]["ans1"], "2*x")
+            return httpx.Response(200, json=_stack_payload(["chain-valid", "final-answer"]))
+
+        with self._mock_client(handler):
+            result = stack_v1.check_stack_step("x^2", ["x^2"] * 14, "2*x", kind="derivative")
+        self.assertEqual(result, stack_v1.StackCheck("valid", terminal=True))
 
     def test_check_stack_step_technical_error_on_timeout_or_bad_payload(self):
         def timeout_handler(_request):

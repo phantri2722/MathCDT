@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from fractions import Fraction
 
+from server.src.modules.mathematics import ProblemKind
 from server.src.modules.practice.model import Exercise, PathCheck, StepRevision
 
 
@@ -17,6 +18,13 @@ class Skill:
 class ExerciseMetadata:
     difficulty: int | None = None
     skills: tuple[Skill, ...] = ()
+    primary_key: str | None = None
+
+    @property
+    def primary_skill(self) -> Skill | None:
+        if len(self.skills) == 1:
+            return self.skills[0]
+        return next((skill for skill in self.skills if skill.key == self.primary_key), None)
 
 
 @dataclass(frozen=True)
@@ -56,6 +64,8 @@ class AttemptEvidence:
     steps: tuple[StepRevision, ...] = ()
     checks: tuple[CheckedRevision, ...] = ()
     help: tuple[PublishedHelp, ...] = ()
+    problem_kind: ProblemKind = "equation"
+    assume_pos: bool = False
 
 
 @dataclass(frozen=True)
