@@ -15,6 +15,11 @@ export function Modal({ open, onClose, title, children, actions }: { open: boole
       opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       element.showModal();
     } else if (!open && element.open) {
+      const vk = typeof window !== "undefined" ? (window as Window & { mathVirtualKeyboard?: { container?: HTMLElement | null; hide?: () => void } }).mathVirtualKeyboard : undefined;
+      if (vk && vk.container === element) {
+        vk.hide?.();
+        vk.container = document.body;
+      }
       element.close();
       opener.current?.focus();
     }

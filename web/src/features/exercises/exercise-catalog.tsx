@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, BookOpen, CalendarClock, ChevronDown, ClipboardCheck, Compass, GraduationCap, Info, Keyboard, Pencil, Plus, RotateCcw, Search, SearchX, Trash2, X } from "lucide-react";
+import { ArrowRight, BookOpen, CalendarClock, ChevronDown, ClipboardCheck, Compass, Info, Keyboard, Pencil, Plus, RotateCcw, Search, SearchX, Trash2, X } from "lucide-react";
 import { apiRequest } from "@/shared/api/client";
 import { Button, LinkButton, Tag } from "@/shared/ui/primitives";
 import { Modal } from "@/shared/ui/dialog";
@@ -31,14 +31,13 @@ function StatusTag({ status }: { status: ExerciseWithProgress["status"] }) {
 
 export function ExerciseCatalog() {
   const { user } = useAuth();
-  const { exercises, assignments, recommendation, recommendationError, createAttempt, createExercise, updateExercise, deleteExercise, previewExercise, ready, loading, error, reload } = useLearning();
+  const { exercises, assignments, recommendation, recommendationError, createAttempt, updateExercise, deleteExercise, previewExercise, ready, loading, error, reload } = useLearning();
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<StatusFilter>("all");
   const [kind, setKind] = useState("all");
   const [pending, setPending] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [authorOpen, setAuthorOpen] = useState(false);
   const [editingExercise, setEditingExercise] = useState<ExerciseWithProgress | null>(null);
   const [deletingExercise, setDeletingExercise] = useState<ExerciseWithProgress | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -74,15 +73,9 @@ export function ExerciseCatalog() {
   function canManageExercise(item: ExerciseWithProgress) {
     return user?.role === "admin" || (user?.role === "teacher" && item.authorId === user.accountId);
   }
-  function openCreateModal() {
-    setEditingExercise(null);
-    setAuthorForm(emptyAuthorForm("public"));
-    setAuthorError(null); setAuthorOpen(true);
-  }
   function openEditModal(item: ExerciseWithProgress) {
     setEditingExercise(item);
     setAuthorForm({
-      exerciseKey: item.key,
       equationText: item.equation,
       problemKind: item.problemKind,
       assumePos: item.assumePos,
@@ -91,11 +84,11 @@ export function ExerciseCatalog() {
       difficultyRank: item.difficultyRank ? String(item.difficultyRank) : "",
       primarySkillKey: item.primarySkillKey ?? "",
     });
-    setAuthorError(null); setAuthorOpen(true);
+    setAuthorError(null);
   }
 
   async function handleSave() {
-    if (!authorForm.equationText.trim() || saving) return;
+    if (!editingExercise || !authorForm.equationText.trim() || saving) return;
     setSaving(true); setAuthorError(null);
     try {
       const payload = {
@@ -107,16 +100,11 @@ export function ExerciseCatalog() {
         difficultyRank: authorForm.difficultyRank ? Number(authorForm.difficultyRank) : null,
         primarySkillKey: authorForm.primarySkillKey || null,
       };
-      if (editingExercise) {
-        await updateExercise(editingExercise.id, payload);
-      } else {
-        await createExercise({ exerciseKey: authorForm.exerciseKey.trim() || undefined, ...payload });
-      }
-      setAuthorOpen(false);
+      await updateExercise(editingExercise.id, payload);
       setEditingExercise(null);
       setAuthorForm(emptyAuthorForm("public"));
     } catch (failure) {
-      setAuthorError(failure instanceof Error ? failure.message : (editingExercise ? "Chưa thể cập nhật bài tập." : "Chưa thể tạo bài tập."));
+      setAuthorError(failure instanceof Error ? failure.message : "Chưa thể cập nhật bài tập.");
     } finally { setSaving(false); }
   }
 
@@ -135,7 +123,7 @@ export function ExerciseCatalog() {
   if (error) return <PageState title="Chưa thể tải bài tập" message={error} onRetry={() => void reload()} />;
 
   return <div className="exercise-catalog" aria-busy={loading || !!pending}>
-    <header className="catalog-intro"><div><h1>Bài tập</h1><p>Chọn một bài và giải từng bước theo cách của bạn.</p></div><div className="flex flex-wrap items-center gap-3"><div className="catalog-subject"><BookOpen size={15} aria-hidden="true" /><span>Đại số &amp; Phương trình</span></div>{canAuthor && <LinkButton variant="outline" size="md" href="/teacher"><GraduationCap size={15} aria-hidden="true" />Giao bài cho học sinh</LinkButton>}{canAuthor && <Button size="md" onClick={openCreateModal}><Plus size={15} aria-hidden="true" />Tạo bài tập</Button>}</div></header>
+    <header className="catalog-intro"><div><h1>Bài tập</h1><p>Chọn một bài và giải từng bước theo cách của bạn.</p></div><div className="flex flex-wrap items-center gap-3"><div className="catalog-subject"><BookOpen size={15} aria-hidden="true" /><span>Đại số &amp; Phương trình</span></div>{canAuthor && <LinkButton size="md" href="/teacher"><Plus size={15} aria-hidden="true" />Tạo &amp; giao bài</LinkButton>}</div></header>
     {actionError && <p className="catalog-action-error" role="alert">{actionError} Bạn có thể nhấn lại để thử cùng yêu cầu.</p>}
     <div className="catalog-featured-grid">
       {continued ? <section className="catalog-featured-card" aria-labelledby="continue-title">
@@ -233,20 +221,20 @@ export function ExerciseCatalog() {
       <div className="catalog-table-footer"><p>Hiển thị {matching.length} / {exercises.length} bài tập</p><div className="catalog-keyboard-tip"><Keyboard size={14} aria-hidden="true" /><span>Nhấn Enter để gửi từng bước giải khi luyện tập.</span></div></div>
     </section>
     <aside className="catalog-filters-note"><Info size={16} aria-hidden="true" /><p><strong>Luyện tập theo cách của bạn.</strong> Bài làm được lưu vào tài khoản sau khi máy chủ xác nhận. Khi cần, hãy chọn bước giải đang làm và mức trợ giúp phù hợp.</p></aside>
-    <Modal open={authorOpen} onClose={() => { setAuthorOpen(false); setEditingExercise(null); }} title={editingExercise ? "Chỉnh sửa bài tập" : "Tạo bài tập mới"}>
+    <Modal open={Boolean(editingExercise)} onClose={() => { setEditingExercise(null); }} title="Chỉnh sửa bài tập">
       <div className="flex flex-col gap-3 text-sm">
         <ExerciseAuthorForm
           value={authorForm}
           onChange={setAuthorForm}
           skills={skills}
           onPreview={previewExercise}
-          editing={Boolean(editingExercise)}
+          editing
           idPrefix="catalog-author"
         />
         {authorError && <p role="alert" className="text-rose-600">{authorError}</p>}
         <div className="flex justify-end gap-2 pt-2">
-          <Button variant="outline" disabled={saving} onClick={() => { setAuthorOpen(false); setEditingExercise(null); }}>Hủy</Button>
-          <Button disabled={saving || !authorForm.equationText.trim()} onClick={() => void handleSave()}>{saving ? (editingExercise ? "Đang lưu…" : "Đang tạo…") : (editingExercise ? "Lưu thay đổi" : "Tạo bài tập")}</Button>
+          <Button variant="outline" disabled={saving} onClick={() => { setEditingExercise(null); }}>Hủy</Button>
+          <Button disabled={saving || !authorForm.equationText.trim()} onClick={() => void handleSave()}>{saving ? "Đang lưu…" : "Lưu thay đổi"}</Button>
         </div>
       </div>
     </Modal>

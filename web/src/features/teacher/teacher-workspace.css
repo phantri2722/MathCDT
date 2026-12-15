@@ -1,7 +1,7 @@
 .teacher-workspace {
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: 1.25rem;
 }
 
 .teacher-header {
@@ -9,41 +9,42 @@
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0.75rem;
 }
 
 .teacher-header h1 {
   margin: 0;
-  font-size: 1.75rem;
+  font-size: 1.625rem;
   font-weight: 600;
-  color: var(--color-neutral-90);
+  letter-spacing: -0.02em;
+  color: var(--color-neutral-100);
 }
 
 .teacher-header p {
-  margin: 0.35rem 0 0;
-  font-size: 0.92rem;
-  color: var(--color-neutral-70);
+  margin: 0.25rem 0 0;
+  font-size: 0.875rem;
+  color: var(--color-neutral-60);
 }
 
 .teacher-tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: 0.35rem;
   border-bottom: 1px solid var(--color-neutral-40);
-  padding-bottom: 0.75rem;
+  padding-bottom: 0.65rem;
 }
 
 .teacher-tab {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  min-height: 38px;
-  padding: 0.55rem 1rem;
-  border-radius: 0.75rem;
+  gap: 0.45rem;
+  min-height: 36px;
+  padding: 0.45rem 0.9rem;
+  border-radius: 0.65rem;
   border: 1px solid transparent;
   background: transparent;
   color: var(--color-neutral-70);
-  font-size: 0.9rem;
+  font-size: 0.875rem;
   font-weight: 500;
   cursor: pointer;
   transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
@@ -55,15 +56,19 @@
 }
 
 .teacher-tab.is-active {
-  background: var(--primary-bg);
-  color: var(--primary);
-  border-color: var(--primary-border);
+  background: var(--primary);
+  color: #fff;
+}
+
+.teacher-tab-count {
+  font-size: 0.75rem;
+  opacity: 0.78;
 }
 
 .teacher-assign-grid {
   display: grid;
   gap: 1.25rem;
-  grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(290px, 360px);
   align-items: start;
 }
 
@@ -74,36 +79,45 @@
   align-items: start;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 960px) {
   .teacher-assign-grid,
   .teacher-inspector-grid {
     grid-template-columns: 1fr;
   }
 }
 
+.teacher-card {
+  min-width: 0;
+  background: #fff;
+  border: 1px solid #e4e4e7;
+  border-radius: 14px;
+  padding: 1.25rem 1.35rem;
+}
+
 .teacher-student-list {
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
-  max-height: 22rem;
+  gap: 0.35rem;
+  max-height: 17.5rem;
   overflow-y: auto;
 }
 
 .teacher-student-option {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
-  min-height: 44px;
-  padding: 0.55rem 0.7rem;
-  border-radius: 0.65rem;
-  border: 1px solid var(--color-neutral-40);
+  gap: 0.6rem;
+  min-height: 40px;
+  padding: 0.45rem 0.65rem;
+  border-radius: 0.6rem;
+  border: 1px solid transparent;
   background: #fff;
   cursor: pointer;
-  font-size: 0.86rem;
+  font-size: 0.84rem;
+  transition: background-color 120ms ease, border-color 120ms ease;
 }
 
 .teacher-student-option:hover {
-  border-color: var(--primary);
+  background: var(--color-neutral-20);
 }
 
 .teacher-student-option.is-selected {
@@ -114,19 +128,19 @@
 .teacher-chip-list {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
+  gap: 0.35rem;
 }
 
 .teacher-chip {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
-  padding: 0.2rem 0.3rem 0.2rem 0.65rem;
+  gap: 0.2rem;
+  padding: 0.15rem 0.25rem 0.15rem 0.6rem;
   border-radius: 999px;
   background: var(--primary-bg);
   color: var(--primary);
   border: 1px solid var(--primary-border);
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 500;
 }
 

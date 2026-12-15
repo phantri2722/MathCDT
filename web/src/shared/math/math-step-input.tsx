@@ -41,6 +41,16 @@ type MathStepInputProps = {
 };
 
 let keyboardSet = false;
+
+function setVirtualKeyboardContainer(target: HTMLElement) {
+  const vk = typeof window !== "undefined"
+    ? (window.mathVirtualKeyboard as (typeof window.mathVirtualKeyboard & { container?: HTMLElement | null }) | undefined)
+    : undefined;
+  if (!vk) return;
+  if (vk.container !== target) {
+    vk.container = target;
+  }
+}
 const keyboardLayout = (k: { or: string; and: string }) => ({
   rows: [
     ["7", "8", "9", "+", "-", "x", "y", "[backspace]"],
@@ -117,6 +127,10 @@ export function MathStepInput({
       event.preventDefault();
       submit();
     };
+    const syncKeyboardContainer = () => {
+      const dialog = hostRef.current?.closest("dialog");
+      setVirtualKeyboardContainer(dialog instanceof HTMLElement ? dialog : document.body);
+    };
     (async () => {
       try {
         const { MathfieldElement } = await import("mathlive");
@@ -138,7 +152,9 @@ export function MathStepInput({
         mf.addEventListener("input", onInput);
         mf.addEventListener("keydown", onKeyDown, true);
         mf.addEventListener("beforeinput", onBeforeInput);
+        mf.addEventListener("focus", syncKeyboardContainer);
         hostRef.current.appendChild(mf);
+        syncKeyboardContainer();
         mf.inlineShortcuts = {
           ...mf.inlineShortcuts,
           abs: "\\left|#?\\right|",
@@ -154,7 +170,15 @@ export function MathStepInput({
       mf?.removeEventListener("input", onInput);
       mf?.removeEventListener("keydown", onKeyDown, true);
       mf?.removeEventListener("beforeinput", onBeforeInput);
+      mf?.removeEventListener("focus", syncKeyboardContainer);
       mf?.remove();
+      const vk = typeof window !== "undefined"
+        ? (window.mathVirtualKeyboard as (typeof window.mathVirtualKeyboard & { container?: HTMLElement | null }) | undefined)
+        : undefined;
+      if (vk && vk.container instanceof HTMLDialogElement) {
+        vk.hide();
+        vk.container = document.body;
+      }
     };
   }, [id]);
 

@@ -33,6 +33,8 @@
 .app-mobile-menu { display: none; }
 .app-dialog { position: fixed; inset: 0; width: min(520px, calc(100% - 32px)); height: fit-content; max-height: calc(100svh - 48px); margin: auto; padding: 0; overflow-y: auto; border: 1px solid #ededed; border-radius: 10px; background: white; color: #424242; box-shadow: 0 16px 48px #0a0a0a26; }
 .app-dialog::backdrop { background: #0a0a0a66; }
+dialog.app-dialog > .ML__keyboard { position: fixed; inset: 0; width: 100vw; height: 100svh; z-index: 2147483647; --_padding-bottom: calc(var(--keyboard-padding-bottom, 0px) + env(safe-area-inset-bottom, 0)); }
+dialog.app-dialog > .ML__keyboard.is-visible > .MLK__backdrop { box-shadow: 0 -5px 6px rgba(0, 0, 0, 0.08); border-top: 1px solid var(--_border); }
 .app-dialog-content { padding: 24px; }
 .app-dialog-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 .app-dialog-heading h2 { margin: 5px 0 0; font-size: 20px; line-height: 1.3; color: #0a0a0a; font-weight: 400; }

@@ -15,7 +15,10 @@ async function installTeacherRoutes(page: Page) {
   );
   await page.route("**/api/v1/skills", route =>
     route.fulfill({
-      json: [{ id: "1", skill_key: "linear-equation-balance", name_vi: "Thực hiện cùng một phép biến đổi ở hai vế" }],
+      json: [
+        { id: "1", skill_key: "linear-equation-balance", name_vi: "Thực hiện cùng một phép biến đổi ở hai vế" },
+        { id: "2", skill_key: "polynomial-derivative", name_vi: "Tính đạo hàm đa thức" },
+      ],
     }),
   );
   await page.route("**/api/v1/accounts*", route =>
@@ -37,21 +40,22 @@ async function installTeacherRoutes(page: Page) {
   return api;
 }
 
-test("teacher workspace detects verified students, translates backend errors, and meets touch target sizes", async ({ page }) => {
+test("teacher workspace simplifies authoring, uses searchable skill picker, and meets touch targets", async ({ page }) => {
   await installTeacherRoutes(page);
   await page.goto("/teacher");
 
   await expect(page.getByRole("heading", { level: 1, name: "Không gian Giảng viên" })).toBeVisible();
+  await expect(page.getByText("Mã bài tập")).toHaveCount(0);
+
   const verifiedOption = page.locator("label", { hasText: "verified@example.com" });
   const pendingOption = page.locator("label", { hasText: "pending@example.com" });
-  await expect(verifiedOption).toContainText("Đã xác thực");
   await expect(pendingOption).toContainText("Chưa xác thực email");
   await expect(verifiedOption.locator('input[type="checkbox"]')).toBeEnabled();
   await expect(pendingOption.locator('input[type="checkbox"]')).toBeDisabled();
 
-  // Clicking submit without choosing students surfaces clear Vietnamese feedback instead of silent disabled lock.
-  await page.getByRole("button", { name: "Chọn học sinh để giao bài" }).click();
-  await expect(page.locator(".teacher-workspace").getByRole("alert")).toContainText("Vui lòng chọn ít nhất một học sinh");
+  // Without selected students, teacher can save directly to the shared bank (validates empty equation).
+  await page.getByRole("button", { name: "Lưu vào ngân hàng chung" }).click();
+  await expect(page.locator(".teacher-workspace").getByRole("alert")).toContainText("Vui lòng nhập biểu thức hoặc phương trình");
 
   await verifiedOption.locator('input[type="checkbox"]').check();
   const chipRemove = page.getByRole("button", { name: "Bỏ chọn verified@example.com" });
@@ -60,12 +64,19 @@ test("teacher workspace detects verified students, translates backend errors, an
   expect(box?.width).toBeGreaterThanOrEqual(24);
   expect(box?.height).toBeGreaterThanOrEqual(24);
 
-  // Advanced metadata options stay collapsed until opened, keeping initial form uncluttered.
-  const skillSelect = page.locator("#teacher-assign-skill");
-  await expect(skillSelect).toBeHidden();
-  await page.getByText("Tùy chọn phân loại & hiển thị (không bắt buộc)").click();
-  await expect(skillSelect).toBeVisible();
-  await skillSelect.selectOption("linear-equation-balance");
+  // Classification stays collapsed until opened; SkillPicker opens upward, filters by kind, and searches accent-insensitively.
+  const skillCombobox = page.locator("#teacher-assign-skill");
+  await expect(skillCombobox).toHaveCount(0);
+  await page.getByRole("button", { name: /Phân loại kỹ năng & độ khó/ }).click();
+  await expect(skillCombobox).toBeVisible();
+  await skillCombobox.click();
+  await expect(page.getByText("Giải phương trình (1)")).toBeVisible();
+  await expect(page.getByRole("option", { name: "Tính đạo hàm đa thức" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Xem thêm 1 kỹ năng khác" }).click();
+  await expect(page.getByRole("option", { name: "Tính đạo hàm đa thức" })).toBeVisible();
+  await page.getByLabel("Tìm kỹ năng").fill("bien doi");
+  await page.getByRole("option", { name: "Thực hiện cùng một phép biến đổi ở hai vế" }).click();
+  await expect(skillCombobox).toContainText("Thực hiện cùng một phép biến đổi ở hai vế");
 
   // English STACK syntax error from backend is translated to Vietnamese.
   await page.route("**/api/v1/assignments", async route => {
@@ -82,7 +93,7 @@ test("teacher workspace detects verified students, translates backend errors, an
   await page.getByRole("button", { name: "Giao bài cho 1 học sinh" }).click();
   await expect(page.locator(".teacher-workspace").getByRole("alert")).toContainText("Hãy viết dấu * giữa các thừa số");
 
-  await page.getByRole("button", { name: "Chọn từ ngân hàng" }).click();
+  await page.getByRole("button", { name: /Chọn từ ngân hàng/ }).click();
   await expect(page.getByText("Phương trình có dấu ngoặc")).toBeVisible();
   await expect(page.getByText("linear-distribute")).toHaveCount(0);
 
@@ -91,6 +102,62 @@ test("teacher workspace detects verified students, translates backend errors, an
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
     expect(overflow, `/teacher should fit ${width}px`).toBe(false);
   }
+});
+
+test("teacher catalog uses single create/assign entry and mounts MathLive keyboard inside edit dialog", async ({ page }) => {
+  await installTeacherRoutes(page);
+  await page.route("**/api/v1/exercises", route =>
+    route.fulfill({
+      json: [
+        {
+          id: "1",
+          exercise_key: "teacher-custom-1",
+          equation_text: "2*x+3=11",
+          problem_kind: "equation",
+          assume_pos: false,
+          statement: "Giải phương trình tìm x.",
+          author_id: "90",
+          visibility: "public",
+          difficulty_rank: 2,
+          primary_skill_key: "linear-equation-balance",
+          has_attempt: false,
+          completed: false,
+        },
+      ],
+    }),
+  );
+
+  await page.goto("/exercises");
+  await expect(page.getByRole("link", { name: "Tạo & giao bài" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Giao bài cho học sinh" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Tạo bài tập" })).toHaveCount(0);
+
+  // Open edit modal and switch to MathLive input mode; virtual keyboard container must mount inside the top-layer <dialog>.
+  await page.getByRole("button", { name: /^Sửa:/ }).click();
+  const dialog = page.getByRole("dialog", { name: "Chỉnh sửa bài tập" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText("Mã bài tập")).toHaveCount(0);
+
+  await dialog.getByRole("button", { name: "Nhập công thức" }).click();
+  const mathField = dialog.locator("math-field");
+  await expect(mathField).toBeVisible();
+  await mathField.focus();
+  const keyboardState = await page.evaluate(() => {
+    const dlg = document.querySelector("dialog.app-dialog[open]");
+    const vk = (window as Window & { mathVirtualKeyboard?: { container?: HTMLElement | null; show?: () => void } }).mathVirtualKeyboard;
+    vk?.show?.();
+    const kb = dlg?.querySelector(".ML__keyboard") as HTMLElement | null;
+    return {
+      containerMatchesDialog: Boolean(dlg && vk && vk.container === dlg),
+      mountedInsideDialog: Boolean(kb),
+      position: kb ? getComputedStyle(kb).position : null,
+    };
+  });
+  expect(keyboardState).toEqual({
+    containerMatchesDialog: true,
+    mountedInsideDialog: true,
+    position: "fixed",
+  });
 });
 
 test("student assignment cards on /exercises support full-card click", async ({ page }) => {
