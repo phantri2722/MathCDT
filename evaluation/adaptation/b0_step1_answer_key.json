@@ -1,0 +1,255 @@
+{
+  "seed": 20261216,
+  "primary_pairs": [
+    {
+      "pair_id": 1,
+      "source_skill": "absolute-value-equation",
+      "A": "emb_same_kind",
+      "B": "control_same_kind",
+      "A_key": "adaptive-quadratic-equation-2",
+      "B_key": "linear-distribute"
+    },
+    {
+      "pair_id": 2,
+      "source_skill": "arithmetic-sequence-system",
+      "A": "control_same_kind",
+      "B": "emb_same_kind",
+      "A_key": "linear-distribute",
+      "B_key": "stack-system-2"
+    },
+    {
+      "pair_id": 3,
+      "source_skill": "arithmetic-sequence-term",
+      "A": "emb_same_kind",
+      "B": "control_same_kind",
+      "A_key": "num-fraction-add",
+      "B_key": "geom-circle-area"
+    },
+    {
+      "pair_id": 4,
+      "source_skill": "circle-area",
+      "A": "control_same_kind",
+      "B": "emb_same_kind",
+      "A_key": "seq-arithmetic-term",
+      "B_key": "comb-factorial-5"
+    },
+    {
+      "pair_id": 5,
+      "source_skill": "combination-count",
+      "A": "control_same_kind",
+      "B": "emb_same_kind",
+      "A_key": "geom-circle-area",
+      "B_key": "adaptive-combination-probability-2"
+    },
+    {
+      "pair_id": 6,
+      "source_skill": "combination-probability",
+      "A": "emb_same_kind",
+      "B": "control_same_kind",
+      "A_key": "comb-choose-10-3",
+      "B_key": "geom-circle-area"
+    },
+    {
+      "pair_id": 7,
+      "source_skill": "exponential-equation",
+      "A": "control_same_kind",
+      "B": "emb_same_kind",
+      "A_key": "linear-distribute",
+      "B_key": "log-base2-1"
+    },
+    {
+      "pair_id": 8,
+      "source_skill": "factorial-evaluation",
+      "A": "emb_same_kind",
+      "B": "control_same_kind",
+      "A_key": "adaptive-combination-count-2",
+      "B_key": "geom-circle-area"
+    },
+    {
+      "pair_id": 9,
+      "source_skill": "fraction-arithmetic",
+      "A": "emb_same_kind",
+      "B": "control_same_kind",
+      "A_key": "adaptive-radical-rationalization-1",
+      "B_key": "geom-circle-area"
+    },
+    {
+      "pair_id": 10,
+      "source_skill": "greatest-common-divisor",
+      "A": "control_same_kind",
+      "B": "emb_same_kind",
+      "A_key": "geom-circle-area",
+      "B_key": "num-lcm-basic"
+    },
+    {
+      "pair_id": 11,
+      "source_skill": "inequality-solution-set",
+      "A": "control_same_kind",
+      "B": "emb_same_kind",
+      "A_key": "linear-distribute",
+      "B_key": "adaptive-quadratic-equation-1"
+    },
+    {
+      "pair_id": 12,
+      "source_skill": "least-common-multiple",
+      "A": "control_same_kind",
+      "B": "emb_same_kind",
+      "A_key": "geom-circle-area",
+      "B_key": "adaptive-greatest-common-divisor-1"
+    },
+    {
+      "pair_id": 13,
+      "source_skill": "linear-equation-balance",
+      "A": "control_same_kind",
+      "B": "emb_same_kind",
+      "A_key": "linear-distribute",
+      "B_key": "linear-multistep-fractions"
+    },
+    {
+      "pair_id": 14,
+      "source_skill": "linear-equation-both-sides",
+      "A": "emb_same_kind",
+      "B": "control_same_kind",
+      "A_key": "linear-two-step",
+      "B_key": "linear-distribute"
+    },
+    {
+      "pair_id": 15,
+      "source_skill": "linear-equation-decimals",
+      "A": "control_same_kind",
+      "B": "emb_same_kind",
+      "A_key": "linear-distribute",
+      "B_key": "linear-fraction"
+    },
+    {
+      "pair_id": 16,
+      "source_skill": "linear-equation-distribution",
+      "A": "control_same_kind",
+      "B": "emb_same_kind",
+      "A_key": "linear-two-step",
+      "B_key": "linear-two-step-fraction-result"
+    },
+    {
+      "pair_id": 17,
+      "source_skill": "linear-equation-fractions",
+      "A": "emb_same_kind",
+      "B": "control_same_kind",
+      "A_key": "linear-special-empty-fraction",
+      "B_key": "linear-distribute"
+    },
+    {
+      "pair_id": 18,
+      "source_skill": "linear-equation-solution-cases",
+      "A": "control_same_kind",
+      "B": "emb_same_kind",
+      "A_key": "linear-distribute",
+      "B_key": "linear-two-step"
+    },
+    {
+      "pair_id": 19,
+      "source_skill": "linear-system",
+      "A": "emb_same_kind",
+      "B": "control_same_kind",
+      "A_key": "linear-multistep-fraction-result",
+      "B_key": "linear-distribute"
+    },
+    {
+      "pair_id": 20,
+      "source_skill": "logarithmic-equation",
+      "A": "emb_same_kind",
+      "B": "control_same_kind",
+      "A_key": "exp-basic-1",
+      "B_key": "linear-distribute"
+    },
+    {
+      "pair_id": 21,
+      "source_skill": "pythagorean-length",
+      "A": "control_same_kind",
+      "B": "emb_same_kind",
+      "A_key": "linear-distribute",
+      "B_key": "adaptive-quadratic-equation-2"
+    },
+    {
+      "pair_id": 22,
+      "source_skill": "quadratic-equation",
+      "A": "control_same_kind",
+      "B": "emb_same_kind",
+      "A_key": "linear-distribute",
+      "B_key": "stack-rational-1"
+    },
+    {
+      "pair_id": 23,
+      "source_skill": "radical-combination",
+      "A": "emb_same_kind",
+      "B": "control_same_kind",
+      "A_key": "rad-simplify-8",
+      "B_key": "geom-circle-area"
+    },
+    {
+      "pair_id": 24,
+      "source_skill": "radical-rationalization",
+      "A": "control_same_kind",
+      "B": "emb_same_kind",
+      "A_key": "geom-circle-area",
+      "B_key": "adaptive-radical-simplification-1"
+    },
+    {
+      "pair_id": 25,
+      "source_skill": "radical-simplification",
+      "A": "emb_same_kind",
+      "B": "control_same_kind",
+      "A_key": "rad-combine-basic",
+      "B_key": "geom-circle-area"
+    },
+    {
+      "pair_id": 26,
+      "source_skill": "rational-equation",
+      "A": "emb_same_kind",
+      "B": "control_same_kind",
+      "A_key": "stack-quad-irrational",
+      "B_key": "linear-distribute"
+    }
+  ],
+  "cross_kind_pairs": [
+    {
+      "pair_id": 1,
+      "source_skill": "arithmetic-sequence-system",
+      "A": "emb_cross_kind",
+      "B": "emb_same_kind",
+      "A_key": "seq-arithmetic-term",
+      "B_key": "stack-system-2"
+    },
+    {
+      "pair_id": 2,
+      "source_skill": "arithmetic-sequence-term",
+      "A": "emb_same_kind",
+      "B": "emb_cross_kind",
+      "A_key": "num-fraction-add",
+      "B_key": "adaptive-arithmetic-sequence-system-2"
+    },
+    {
+      "pair_id": 3,
+      "source_skill": "circle-area",
+      "A": "emb_cross_kind",
+      "B": "emb_same_kind",
+      "A_key": "adaptive-pythagorean-length-1",
+      "B_key": "comb-factorial-5"
+    },
+    {
+      "pair_id": 4,
+      "source_skill": "fraction-arithmetic",
+      "A": "emb_cross_kind",
+      "B": "emb_same_kind",
+      "A_key": "linear-fraction-two-terms",
+      "B_key": "adaptive-radical-rationalization-1"
+    },
+    {
+      "pair_id": 5,
+      "source_skill": "product-rule-derivative",
+      "A": "emb_same_kind",
+      "B": "emb_cross_kind",
+      "A_key": "calc-diff-negative-leading",
+      "B_key": "adaptive-trigonometric-antiderivative-2"
+    }
+  ]
+}
