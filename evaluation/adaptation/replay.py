@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from time import perf_counter
 
-from evaluation.adaptation.expanded_replay import run_skill_replays
+from evaluation.adaptation.expanded_replay import run_phase_a_skill_replays, run_skill_replays
 
 from server.src.modules.adaptation.model import (
     AttemptEvidence, CheckedRevision, ErrorMatch, EvidenceSnapshot, ExerciseMetadata,
@@ -17,7 +17,7 @@ from server.src.modules.practice.model import Exercise, PathCheck, StepRevision
 from server.src.modules.recommendations.service import RecommendationService
 
 
-MODES = ("baseline", "targeted", "profile")
+MODES = ("baseline", "targeted", "profile", "profile_continue")
 START = datetime(2026, 12, 13, tzinfo=timezone.utc)
 REVIEWED = ExerciseMetadata(2, (Skill(SKILL_KEY, "Cân bằng phương trình"),))
 
@@ -68,17 +68,19 @@ def main():
             result = RecommendationService(fixture, fixture, mode=mode).recommend(1)
             rule_counts[mode][result.reason_code] += 1
             selected = result.exercise
-            expected = trace["expected"][mode]
+            expected = trace["expected"].get(mode, trace["expected"]["profile"])
             if selected is None or selected.exercise_key != expected or selected not in fixture.inputs.exercises or selected.has_attempt:
                 failures.append(f"{trace['case']}/{mode}: expected eligible {expected}, got {selected}")
                 continue
-            expected_reason = trace.get(f"{mode}_reason", trace.get("reason") if mode != "baseline" else None)
+            fallback_reason = trace.get("profile_reason", trace.get("reason")) if mode == "profile_continue" else None
+            expected_reason = trace.get(f"{mode}_reason", fallback_reason if mode == "profile_continue" else (trace.get("reason") if mode != "baseline" else None))
             if expected_reason and (
                 result.reason_code != expected_reason or trace["reason_contains"] not in result.explanation
             ):
                 failures.append(f"{trace['case']}/{mode}: incorrect explanation or reason")
             if expected_reason and fixture.inputs.metadata[selected.id] != REVIEWED:
                 failures.append(f"{trace['case']}/{mode}: selected the wrong skill or difficulty")
+    profile_continue_timings = {}
     for size in (10, 1000):
         fixture = Replay({"history": ["complete"] * size})
         policy = RecommendationService(fixture, fixture, mode="profile")
@@ -86,13 +88,27 @@ def main():
         for _ in range(20):
             policy.recommend(1)
         timings[size] = round((perf_counter() - started) * 50, 3)
+
+        continue_policy = RecommendationService(fixture, fixture, mode="profile_continue")
+        started = perf_counter()
+        for _ in range(20):
+            continue_policy.recommend(1)
+        profile_continue_timings[size] = round((perf_counter() - started) * 50, 3)
     expanded_counts, expanded_failures = run_skill_replays()
     failures.extend(expanded_failures)
+    phase_a_counts, phase_a_failures = run_phase_a_skill_replays()
+    failures.extend(phase_a_failures)
     print(json.dumps({
         "traces": len(traces), "decisions": len(traces) * len(MODES),
         "reason_counts": rule_counts, "mean_policy_ms_by_attempt_count": timings,
+        "profile_continue_mean_policy_ms_by_attempt_count": profile_continue_timings,
         "expanded_skill_decisions": sum(sum(values.values()) for values in expanded_counts.values()),
         "expanded_skill_reason_counts": expanded_counts,
+        "phase_a_skill_reason_counts": phase_a_counts,
+        "support_dependent_activation": {
+            "traces_json": f"{rule_counts['profile_continue']['support_dependent_skill']}/{len(traces)}",
+            "phase_a_skill_replays": f"{phase_a_counts['profile_continue']['support_dependent_skill']}/{sum(phase_a_counts['profile_continue'].values())}",
+        },
         "failures": failures,
     }, indent=2))
     return bool(failures)

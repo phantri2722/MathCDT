@@ -11,11 +11,10 @@ from server.src.modules.practice.repository import PracticeTransaction
 
 from .model import (
     AttemptEvidence, CheckedRevision, ErrorMatch, EvidenceSnapshot,
-    ExerciseMetadata, PublishedHelp, RecommendationInputs, Skill,
+    ExerciseMetadata, PublishedHelp, RecommendationInputs, Skill, TEACHING_ASSISTANCE,
 )
 
 
-TEACHING_ASSISTANCE = ("concept", "hint", "worked_step", "full_solution")
 _OWNED = """
     with owned as (
         select id, exercise_id, original_equation, updated_at, problem_kind, assume_pos

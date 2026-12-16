@@ -410,3 +410,87 @@ def test_signed_api_session_can_reach_profile_skill_practice(adaptation_db, monk
         assert recommendation.json()["exercise"]["exercise_key"] == "linear-two-step-neg-coeff"
         assert client.delete(f"/api/v1/attempts/{attempt}", headers=headers).status_code == 204
         assert client.get("/api/v1/recommendations").json()["reason_code"] == "not_attempted"
+
+
+def test_profile_continue_filters_published_teaching_help_and_serves_phase_a_rules(adaptation_db, monkeypatch):
+    db, url = adaptation_db
+    seed_adaptation(db)
+    db.execute(
+        "insert into accounts (email, password_hash, verified_at) values (%s, %s, now())",
+        ("phasea@example.test", hash_password("test-password")),
+    )
+    owner = db.execute("select id from accounts where email = 'phasea@example.test'").fetchone()[0]
+    exercise = db.execute("select id from exercises where exercise_key = 'linear-two-step'").fetchone()[0]
+    practice = PracticeService(PracticeRepository(url))
+    tutoring = TutoringRepository(url)
+
+    monkeypatch.setattr(
+        "server.src.modules.practice.service.check_stack_step",
+        lambda _original, _prior, step: StackCheck("unsupported" if step == "3*x=2" else "valid", terminal=(step == "x=4")),
+    )
+
+    attempt = practice.create_attempt(owner, exercise, uuid4())
+    submitted = practice.submit_step(owner, attempt.id, 1, "3*x=2", uuid4(), 0)
+    step_id = submitted.current_path.steps[0].id
+    check_id = submitted.current_path.checks[0].id
+
+    # Reserve & finish: 3 published teaching exchanges, 1 published clarification, 1 failed hint
+    with tutoring.transaction() as transaction:
+        for idx, (assistance, status) in enumerate(
+            [
+                ("concept", "published"),
+                ("hint", "published"),
+                ("worked_step", "published"),
+                ("clarification", "published"),
+                ("hint", "failed"),
+            ],
+            start=1,
+        ):
+            req = TutoringRequest(step_id, f"Hỏi {idx}?", "hint" if assistance == "clarification" else assistance, 1, uuid4())
+            ex = transaction.reserve_exchange(
+                owner, attempt.id, req, check_id=check_id, context_manifest={},
+                model_id="test", prompt_version="a" * 64, policy_version="test",
+            )
+            response_kind = "clarification" if assistance == "clarification" else "answer"
+            transaction.finish_exchange(
+                owner, attempt.id, ex.id, status=status,
+                published_response={"kind": response_kind, "assistance_type": assistance} if status == "published" else None,
+                published_assistance=assistance if status == "published" else None,
+                failure_code="provider_error" if status == "failed" else None,
+            )
+
+    evidence = repository.AdaptationRepository(url).load_evidence(owner)
+    assert len(evidence.attempts) == 1
+    assert [h.assistance for h in evidence.attempts[0].help] == ["concept", "hint", "worked_step"]
+
+    app = create_app(url, bytes(32), adaptation_recommendations="profile_continue")
+    with TestClient(app, base_url="https://testserver") as client:
+        login = client.post("/api/v1/auth/login", json={
+            "email": "phasea@example.test", "password": "test-password",
+        })
+        assert login.status_code == 200
+        headers = {"X-CSRF-Token": login.json()["csrf_token"]}
+
+        rec1 = client.get("/api/v1/recommendations")
+        assert rec1.status_code == 200
+        assert rec1.headers["cache-control"] == "no-store"
+        body1 = rec1.json()
+        assert body1["reason_code"] == "support_dependent_skill"
+        assert "MathCDT đã gửi 3 lượt trợ giúp" in body1["explanation"]
+
+        # Complete another exercise on the same skill without tutoring -> mastery.count == 1 -> switches to Tier 2b
+        next_ex_id = int(body1["exercise"]["id"])
+        created = client.post("/api/v1/attempts", headers=headers, json={
+            "exercise_id": str(next_ex_id), "client_attempt_key": str(uuid4()),
+        })
+        assert created.status_code == 201
+        saved = client.post(f"/api/v1/attempts/{created.json()['id']}/steps", headers=headers, json={
+            "position": 1, "equation_text": "x=4", "client_submission_key": str(uuid4()),
+            "expected_state_version": "0",
+        })
+        assert saved.status_code == 201 and saved.json()["completed"]
+
+        rec2 = client.get("/api/v1/recommendations")
+        assert rec2.status_code == 200
+        assert rec2.headers["cache-control"] == "no-store"
+        assert rec2.json()["reason_code"] == "continue_recent_skill"

@@ -1,18 +1,34 @@
 """Deterministic selection from reviewed adaptation evidence."""
 
+from collections import defaultdict
 from dataclasses import dataclass
 from fractions import Fraction
 from typing import Literal
 
 from server.src.modules.practice.model import Exercise
 
-from .model import EvidenceSnapshot, ExerciseMetadata, Observation, RecommendationInputs
+from .model import (
+    AttemptFacts, EvidenceSnapshot, ExerciseMetadata, LearnerProfile,
+    Observation, RecommendationInputs, TEACHING_ASSISTANCE,
+)
 from .patterns import observed_strategies, strategy_notes
 from .service import build_learner_profile, derive_attempt_facts
 
 
-POLICY_VERSION = 2
+POLICY_VERSION = 3
 MIN_SUPPORT_EPISODES = 3
+# Design default (ASSUMPTION-001, DEP-003, pending DEC03 review): counts published teaching
+# exchanges, distinct from MIN_SUPPORT_EPISODES which counts evaluable follow-ups.
+MIN_SUPPORT_DEPENDENT_OFFERS = 3
+
+
+@dataclass(frozen=True)
+class DecisionTrace:
+    intent: str
+    skill_key: str | None = None
+    offered_count: int | None = None
+    mastery_count: int | None = None
+    source_exercise_id: int | None = None
 
 
 @dataclass(frozen=True)
@@ -20,6 +36,7 @@ class ExerciseDecision:
     exercise: Exercise
     reason_code: str
     explanation: str
+    trace: DecisionTrace | None = None
 
 
 @dataclass(frozen=True)
@@ -44,36 +61,195 @@ def _distance(candidate, reference):
     return 0, abs(candidate - reference)
 
 
-def select_next_exercise(inputs: RecommendationInputs, practice_order: tuple[str, ...], *, use_profile=False):
-    stable_order = {key: index for index, key in enumerate(practice_order)}
-    candidates = tuple(exercise for exercise in inputs.exercises if not exercise.has_attempt)
+def _stable_order(practice_order: tuple[str, ...]) -> dict[str, int]:
+    return {key: index for index, key in enumerate(practice_order)}
 
-    def stable(exercise):
-        return stable_order.get(exercise.exercise_key, len(stable_order)), exercise.id
 
-    def metadata(exercise):
-        return inputs.metadata.get(exercise.id, ExerciseMetadata())
+def _stable_key(exercise: Exercise, stable_order: dict[str, int]) -> tuple[int, int]:
+    return stable_order.get(exercise.exercise_key, len(stable_order)), exercise.id
 
-    def comparable(skill_key, attempt):
-        return [
-            item for item in candidates
-            if item.problem_kind == attempt.problem_kind and item.assume_pos == attempt.assume_pos
-            and (primary := metadata(item).primary_skill) is not None and primary.key == skill_key
-        ]
 
-    latest = next(
+def _exercise_metadata(inputs: RecommendationInputs, exercise: Exercise) -> ExerciseMetadata:
+    return inputs.metadata.get(exercise.id, ExerciseMetadata())
+
+
+def _comparable_candidates(
+    candidates: tuple[Exercise, ...],
+    inputs: RecommendationInputs,
+    skill_key: str,
+    problem_kind: str,
+    assume_pos: bool,
+) -> list[Exercise]:
+    return [
+        item for item in candidates
+        if item.problem_kind == problem_kind and item.assume_pos == assume_pos
+        and (primary := _exercise_metadata(inputs, item).primary_skill) is not None and primary.key == skill_key
+    ]
+
+
+def _select_nearest_difficulty(
+    matches: list[Exercise],
+    inputs: RecommendationInputs,
+    reference_difficulty: int | None,
+    stable_order: dict[str, int],
+) -> Exercise:
+    return min(
+        matches,
+        key=lambda item: (
+            _distance(_exercise_metadata(inputs, item).difficulty, reference_difficulty),
+            _stable_key(item, stable_order),
+        ),
+    )
+
+
+def _latest_eligible_attempt(inputs: RecommendationInputs) -> AttemptFacts | None:
+    return next(
         (facts for attempt in inputs.evidence.attempts if (facts := derive_attempt_facts(attempt)).eligible),
         None,
     )
+
+
+def select_support_dependent_skill(
+    inputs: RecommendationInputs,
+    practice_order: tuple[str, ...],
+    *,
+    profile: LearnerProfile | None = None,
+    candidates: tuple[Exercise, ...] | None = None,
+) -> ExerciseDecision | None:
+    """Recommend practice for a skill with repeated published teaching help and no independent mastery."""
+    resolved_profile = profile if profile is not None else build_learner_profile(inputs.evidence)
+    resolved_candidates = (
+        candidates if candidates is not None
+        else tuple(exercise for exercise in inputs.exercises if not exercise.has_attempt)
+    )
+    if not resolved_candidates:
+        return None
+    offered_by_skill: dict[str, int] = defaultdict(int)
+    for (skill_key, assistance), summary in resolved_profile.support.items():
+        if assistance in TEACHING_ASSISTANCE:
+            offered_by_skill[skill_key] += summary.offered.count
+    ordered_attempts = sorted(
+        inputs.evidence.attempts,
+        key=lambda item: (item.updated_at, item.id),
+        reverse=True,
+    )
+    eligible = {}
+    for skill_key, offered_count in offered_by_skill.items():
+        if offered_count < MIN_SUPPORT_DEPENDENT_OFFERS:
+            continue
+        mastery = resolved_profile.mastery.get(skill_key)
+        if mastery is not None and mastery.count != 0:
+            continue
+        reference = next(
+            (
+                attempt for attempt in ordered_attempts
+                if (primary := attempt.metadata.primary_skill) is not None
+                and primary.key == skill_key
+                and any(item.assistance in TEACHING_ASSISTANCE for item in attempt.help)
+            ),
+            None,
+        )
+        if reference is None:
+            continue
+        matches = _comparable_candidates(
+            resolved_candidates, inputs, skill_key, reference.problem_kind, reference.assume_pos,
+        )
+        if matches:
+            eligible[skill_key] = (offered_count, reference, matches)
+    if not eligible:
+        return None
+    chosen_key = min(eligible, key=lambda key: (-eligible[key][0], key))
+    offered_count, reference, matches = eligible[chosen_key]
+    selected = _select_nearest_difficulty(
+        matches, inputs, reference.metadata.difficulty, _stable_order(practice_order),
+    )
+    skill = _exercise_metadata(inputs, selected).primary_skill
+    return ExerciseDecision(
+        selected,
+        "support_dependent_skill",
+        f"MathCDT đã gửi {offered_count} lượt trợ giúp ở kỹ năng «{skill.name_vi}» "
+        "và chưa có bài hoàn thành không cần trợ giúp. Bạn có thể luyện thêm một bài cùng kỹ năng này.",
+        trace=DecisionTrace(
+            intent="support_dependent_skill",
+            skill_key=skill.key,
+            offered_count=offered_count,
+            mastery_count=0,
+            source_exercise_id=reference.exercise_id,
+        ),
+    )
+
+
+def select_recent_skill_exercise(
+    inputs: RecommendationInputs,
+    practice_order: tuple[str, ...],
+    *,
+    latest: AttemptFacts | None = None,
+    candidates: tuple[Exercise, ...] | None = None,
+) -> ExerciseDecision | None:
+    """Continue with a comparable exercise on the most recent eligible attempt's primary skill."""
+    resolved_latest = latest if latest is not None else _latest_eligible_attempt(inputs)
+    if resolved_latest is None:
+        return None
+    primary = resolved_latest.attempt.metadata.primary_skill
+    if primary is None:
+        return None
+    resolved_candidates = (
+        candidates if candidates is not None
+        else tuple(exercise for exercise in inputs.exercises if not exercise.has_attempt)
+    )
+    matches = _comparable_candidates(
+        resolved_candidates,
+        inputs,
+        primary.key,
+        resolved_latest.attempt.problem_kind,
+        resolved_latest.attempt.assume_pos,
+    )
+    if not matches:
+        return None
+    selected = _select_nearest_difficulty(
+        matches, inputs, resolved_latest.attempt.metadata.difficulty, _stable_order(practice_order),
+    )
+    return ExerciseDecision(
+        selected,
+        "continue_recent_skill",
+        f"Bạn vừa luyện tập kỹ năng «{primary.name_vi}». "
+        "Đây là một bài tập khác cùng kỹ năng để bạn tiếp tục luyện thêm.",
+        trace=DecisionTrace(
+            intent="continue_recent_skill",
+            skill_key=primary.key,
+            source_exercise_id=resolved_latest.attempt.exercise_id,
+        ),
+    )
+
+
+def select_next_exercise(
+    inputs: RecommendationInputs,
+    practice_order: tuple[str, ...],
+    *,
+    use_profile=False,
+    use_continue=False,
+):
+    stable_order = _stable_order(practice_order)
+    candidates = tuple(exercise for exercise in inputs.exercises if not exercise.has_attempt)
+
+    def comparable(skill_key, attempt):
+        return _comparable_candidates(candidates, inputs, skill_key, attempt.problem_kind, attempt.assume_pos)
+
+    latest = _latest_eligible_attempt(inputs)
     source = latest.attempt.metadata if latest else ExerciseMetadata()
     if latest and latest.error:
         matches = comparable(latest.error.skill_key, latest.attempt)
         if matches:
-            selected = min(matches, key=lambda item: (_distance(metadata(item).difficulty, source.difficulty), stable(item)))
+            selected = _select_nearest_difficulty(matches, inputs, source.difficulty, stable_order)
             return ExerciseDecision(
                 selected, "recognized_error",
                 f"Bước biến đổi trong bài gần nhất có lỗi «{latest.error.label_vi}». "
                 "Bài này giúp bạn luyện lại kỹ năng đó.",
+                trace=DecisionTrace(
+                    intent="recognized_error",
+                    skill_key=latest.error.skill_key,
+                    source_exercise_id=latest.attempt.exercise_id,
+                ),
             )
     primary = source.primary_skill
     if (
@@ -85,23 +261,30 @@ def select_next_exercise(inputs: RecommendationInputs, practice_order: tuple[str
     ):
         matches = comparable(primary.key, latest.attempt)
         if matches:
-            selected = min(
-                matches,
-                key=lambda item: (_distance(metadata(item).difficulty, source.difficulty), stable(item)),
-            )
+            selected = _select_nearest_difficulty(matches, inputs, source.difficulty, stable_order)
             return ExerciseDecision(
                 selected,
                 "invalid_attempt_practice",
                 f"Bước biến đổi trong bài gần nhất ở kỹ năng «{primary.name_vi}» chưa đúng. "
                 "Bài này giúp bạn luyện lại kỹ năng đó.",
+                trace=DecisionTrace(
+                    intent="invalid_attempt_practice",
+                    skill_key=primary.key,
+                    source_exercise_id=latest.attempt.exercise_id,
+                ),
             )
     if latest and latest.completed and latest.attempt.help and primary and source.difficulty is not None:
-        matches = [item for item in comparable(primary.key, latest.attempt) if metadata(item).difficulty == source.difficulty]
+        matches = [item for item in comparable(primary.key, latest.attempt) if _exercise_metadata(inputs, item).difficulty == source.difficulty]
         if matches:
             return ExerciseDecision(
-                min(matches, key=stable), "follow_up_after_help",
+                min(matches, key=lambda item: _stable_key(item, stable_order)), "follow_up_after_help",
                 "MathCDT đã gửi trợ giúp trong bài vừa hoàn thành. "
                 "Bạn có thể luyện lại kỹ năng đó với một bài có cùng độ khó.",
+                trace=DecisionTrace(
+                    intent="follow_up_after_help",
+                    skill_key=primary.key,
+                    source_exercise_id=latest.attempt.exercise_id,
+                ),
             )
     if not use_profile:
         return None
@@ -118,7 +301,12 @@ def select_next_exercise(inputs: RecommendationInputs, practice_order: tuple[str
         if matches:
             eligible[key] = reference, matches
     if not eligible:
-        return None
+        if not use_continue:
+            return None
+        return (
+            select_support_dependent_skill(inputs, practice_order, profile=profile, candidates=candidates)
+            or select_recent_skill_exercise(inputs, practice_order, latest=latest, candidates=candidates)
+        )
 
     def rank_skill(key):
         performance = profile.performance.get(key)
@@ -128,11 +316,17 @@ def select_next_exercise(inputs: RecommendationInputs, practice_order: tuple[str
     skill_key = min(eligible, key=rank_skill)
     latest_tagged, matches = eligible[skill_key]
     reference = latest_tagged.metadata.difficulty
-    selected = min(matches, key=lambda item: (_distance(metadata(item).difficulty, reference), stable(item)))
-    skill = metadata(selected).primary_skill
+    selected = _select_nearest_difficulty(matches, inputs, reference, stable_order)
+    skill = _exercise_metadata(inputs, selected).primary_skill
     return ExerciseDecision(
         selected, "skill_practice",
         f"Dựa trên các bài đã lưu, bạn có thể luyện thêm kỹ năng «{skill.name_vi}».",
+        trace=DecisionTrace(
+            intent="skill_practice",
+            skill_key=skill.key,
+            mastery_count=profile.mastery[skill_key].count,
+            source_exercise_id=latest_tagged.exercise_id,
+        ),
     )
 
 

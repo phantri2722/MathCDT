@@ -8,6 +8,9 @@ from server.src.modules.mathematics import ProblemKind
 from server.src.modules.practice.model import Exercise, PathCheck, StepRevision
 
 
+TEACHING_ASSISTANCE = ("concept", "hint", "worked_step", "full_solution")
+
+
 @dataclass(frozen=True)
 class Skill:
     key: str

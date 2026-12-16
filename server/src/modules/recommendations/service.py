@@ -30,7 +30,7 @@ class RecommendationService:
         self, practice_service: PracticeService, adaptation: AdaptationRepository | None = None,
         *, mode: str = "baseline",
     ):
-        if mode not in ("baseline", "targeted", "profile") or (mode != "baseline" and adaptation is None):
+        if mode not in ("baseline", "targeted", "profile", "profile_continue") or (mode != "baseline" and adaptation is None):
             raise ValueError("Invalid recommendation adaptation configuration")
         self.practice_service = practice_service
         self.adaptation = adaptation
@@ -40,7 +40,12 @@ class RecommendationService:
         if self.mode == "baseline":
             return _baseline(self.practice_service.list_exercises(owner_id))
         inputs = self.adaptation.load_recommendation_inputs(owner_id)
-        decision = select_next_exercise(inputs, PRACTICE_ORDER, use_profile=self.mode == "profile")
+        decision = select_next_exercise(
+            inputs,
+            PRACTICE_ORDER,
+            use_profile=self.mode in ("profile", "profile_continue"),
+            use_continue=self.mode == "profile_continue",
+        )
         if decision:
             return Recommendation(decision.exercise, decision.reason_code, decision.explanation)
         fallback = _baseline(inputs.exercises)
