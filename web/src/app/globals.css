@@ -319,8 +319,8 @@ html[data-theme="dark"] .exercise-cover {
   background-image: radial-gradient(#a7f3d020 1px, transparent 1px);
   color: #d1fae5;
 }
-html[data-theme="dark"] .exercise-tile:nth-child(3n + 2) .exercise-cover { background-color: #1e2538; color: #dbeafe; }
-html[data-theme="dark"] .exercise-tile:nth-child(3n) .exercise-cover { background-color: #2d2518; color: #fef3c7; }
+html[data-theme="dark"] .exercise-cover[data-cover-group="calculus"] { background-color: #1e2538; color: #dbeafe; }
+html[data-theme="dark"] .exercise-cover[data-cover-group="arithmetic"] { background-color: #2d2518; color: #fef3c7; }
 html[data-theme="dark"] .practice-equation-editor {
   --caret-color: #f3f4f6;
   --selection-background-color: #363d4f;

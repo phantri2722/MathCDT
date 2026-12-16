@@ -1,5 +1,14 @@
 import { test, expect } from "@playwright/test";
-import { adaptAttempt, adaptExercise, adaptSummary, canonicalizeEquationInput, resolveExerciseTitle, STEP_STATUS_LABELS } from "../../src/shared/learning/adapter";
+import {
+  adaptAttempt,
+  adaptExercise,
+  adaptSummary,
+  canonicalizeEquationInput,
+  exerciseCoverGroup,
+  formatDifficultyRank,
+  resolveExerciseTitle,
+  STEP_STATUS_LABELS,
+} from "../../src/shared/learning/adapter";
 import { mathliveToMaxima, maximaToTex } from "../../src/shared/math/maxima";
 import type { AttemptResponse, CheckResponse } from "../../src/shared/learning/types";
 
@@ -135,6 +144,8 @@ test("exercise metadata uses the reviewed server equation and supports unknown b
   const summaries = [{ id: attemptId, exercise_id: exerciseId, original_equation: "2(x+3)=10", state_version: "0", completed: false }];
   const known = adaptExercise({ id: exerciseId, exercise_key: "linear-distribute", equation_text: "2(x+3)=12", has_attempt: true, completed: false }, summaries);
   expect(known.equation).toBe("2(x+3)=12");
+  expect(known.kind).toBe("Giải phương trình");
+  expect(known.title).toBe("Phương trình có dấu ngoặc");
   expect(known.status).toBe("in_progress");
   expect(known.openAttemptId).toBe(attemptId);
   expect(known.completedAttemptId).toBeUndefined();
@@ -176,4 +187,10 @@ test("maxima helpers render pi and factorials, strip quoted MathLive functions, 
   expect(mathliveToMaxima('"union"({1}, {2})')).toBe("union({1}, {2})");
   expect(STEP_STATUS_LABELS.invalid).toBe("Chưa tương đương");
   expect(STEP_STATUS_LABELS.unsupported).toBe("Chưa hỗ trợ");
+  expect(formatDifficultyRank(1)).toBe("Rất cơ bản");
+  expect(formatDifficultyRank(5)).toBe("Nâng cao");
+  expect(formatDifficultyRank(null)).toBeNull();
+  expect(exerciseCoverGroup("equation")).toBe("algebra");
+  expect(exerciseCoverGroup("integral")).toBe("calculus");
+  expect(exerciseCoverGroup("prime_factor")).toBe("arithmetic");
 });

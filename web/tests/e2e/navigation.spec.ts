@@ -124,8 +124,10 @@ test("catalog supports recommendation dismiss/restore, / and ? shortcuts, and di
   await installApi(page);
   await page.goto("/exercises");
 
-  // Dismiss and restore recommendation.
+  // Dismiss and restore recommendation (persisted across reload).
   await page.getByRole("button", { name: "Ẩn đề xuất", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Đã tạm ẩn đề xuất", exact: true })).toBeVisible();
+  await page.reload();
   await expect(page.getByRole("heading", { name: "Đã tạm ẩn đề xuất", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Hiện lại đề xuất", exact: true }).click();
   await expect(page.getByRole("button", { name: "Ẩn đề xuất", exact: true })).toBeVisible();
@@ -250,6 +252,9 @@ test("dark mode maintains WCAG AA text contrast across catalog, practice, histor
       ".catalog-status-filters > button[aria-pressed='false']",
       ".catalog-search-wrap > input",
       ".catalog-topic-filter select",
+      ".catalog-progress-stats",
+      ".catalog-section-heading > span",
+      ".catalog-search-kbd",
       ".exercise-details h3",
       ".exercise-details p",
     ],
@@ -307,4 +312,96 @@ test("dark mode maintains WCAG AA text contrast across catalog, practice, histor
       ".auth-form-field input",
     ],
   );
+});
+
+test("catalog supports unified kind filter, cross-filtered counts, URL persistence, Esc clear, pagination, assignments error, and large font mobile fit", async ({ page }) => {
+  const api = await installApi(page);
+  api.state.exercises = [
+    ...api.state.exercises.map((ex, idx) => ({
+      ...ex,
+      problem_kind: "equation" as const,
+      difficulty_rank: idx === 0 ? 1 : 2,
+      primary_skill_name: idx === 0 ? "Phân phối ngoặc" : "Chuyển vế",
+    })),
+    {
+      id: "5",
+      exercise_key: "calc-diff-1",
+      equation_text: "x^2",
+      problem_kind: "derivative" as const,
+      difficulty_rank: 3,
+      primary_skill_name: "Đạo hàm cơ bản",
+      has_attempt: false,
+      completed: false,
+    },
+  ];
+
+  await page.goto("/exercises");
+  // Root /exercises breadcrumb should not render a redundant self-link.
+  const breadcrumb = page.getByRole("navigation", { name: "Đường dẫn" });
+  await expect(breadcrumb.getByRole("link")).toHaveCount(0);
+  await expect(breadcrumb).toContainText("Bài tập");
+
+  // Unified kind filter includes legacy equation exercises under "Giải phương trình".
+  await page.locator("#catalog-topic").selectOption("Giải phương trình");
+  await expect(page.locator(".exercise-grid > li")).toHaveCount(4);
+
+  // Cross-filtered status tab counts reflect the active kind filter (not all 5).
+  const notStartedTab = page.locator(".catalog-status-filters > button").nth(1);
+  await expect(notStartedTab).toContainText("2");
+
+  // URL persistence restores filters after reload.
+  await expect(page).toHaveURL(/kind=/);
+  await page.reload();
+  await expect(page.locator("#catalog-topic")).toHaveValue("Giải phương trình");
+  await expect(page.locator(".exercise-grid > li")).toHaveCount(4);
+
+  // Clear filters resets state and URL.
+  await page.getByRole("button", { name: "Xóa bộ lọc", exact: true }).click();
+  await expect(page.locator(".exercise-grid > li")).toHaveCount(5);
+  await expect(page).toHaveURL(/\/exercises$/);
+
+  // Escape clears search input.
+  const search = page.locator("#catalog-search");
+  await search.fill("Phân phối");
+  await expect(page.locator(".exercise-grid > li")).toHaveCount(1);
+  await search.press("Escape");
+  await expect(search).toHaveValue("");
+  await expect(page.locator(".exercise-grid > li")).toHaveCount(5);
+
+  // Large font scale scales catalog controls and fits 390px without horizontal overflow.
+  await page.evaluate(() => document.documentElement.setAttribute("data-font-scale", "large"));
+  const searchSize = await search.evaluate(el => parseFloat(getComputedStyle(el).fontSize));
+  expect(searchSize).toBeGreaterThanOrEqual(15);
+  await page.setViewportSize({ width: 390, height: 908 });
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
+  expect(overflow).toBe(false);
+  await page.setViewportSize({ width: 1280, height: 800 });
+
+  // Assignments error surfaces alert + retry instead of failing silently.
+  await page.route("**/api/v1/auth/me", route => route.fulfill({ json: { ...api.state.user, role: "student" } }));
+  await page.route("**/api/v1/assignments", route => route.fulfill({ status: 503, json: { detail: "Unavailable" } }));
+  await page.reload();
+  const assignAlert = page.locator(".catalog-assignments-error");
+  await expect(assignAlert).toBeVisible();
+  await expect(assignAlert.getByRole("button", { name: "Thử lại", exact: true })).toBeVisible();
+  await page.unroute("**/api/v1/assignments");
+  await page.unroute("**/api/v1/auth/me");
+
+  // Pagination appears when > 18 exercises are present.
+  api.state.exercises = Array.from({ length: 20 }, (_, i) => ({
+    id: String(100 + i),
+    exercise_key: `linear-two-step-${i + 1}`,
+    equation_text: `${i + 2}*x-1=5`,
+    problem_kind: "equation" as const,
+    difficulty_rank: 2,
+    has_attempt: false,
+    completed: false,
+  }));
+  await page.reload();
+  await expect(page.locator(".exercise-grid > li")).toHaveCount(18);
+  const pagination = page.getByRole("navigation", { name: "Phân trang bài tập" });
+  await expect(pagination).toContainText("Trang 1 / 2");
+  await pagination.getByRole("button", { name: "Trang sau" }).click();
+  await expect(page.locator(".exercise-grid > li")).toHaveCount(2);
+  await expect(pagination).toContainText("Trang 2 / 2");
 });

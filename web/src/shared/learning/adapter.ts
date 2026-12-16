@@ -1,5 +1,26 @@
 import type { Assignment, AssignmentResponse, Attempt, AttemptResponse, AttemptSummary, AttemptSummaryResponse, CheckResponse, Exercise, ExerciseResponse, ExerciseWithProgress, ProblemKind, StepRevision, StepStatus } from "./types";
 
+export const DIFFICULTY_RANK_LABELS: Record<number, string> = {
+  1: "Rất cơ bản",
+  2: "Cơ bản",
+  3: "Trung bình",
+  4: "Khá",
+  5: "Nâng cao",
+};
+
+export function formatDifficultyRank(rank: number | null | undefined): string | null {
+  if (rank == null) return null;
+  return DIFFICULTY_RANK_LABELS[rank] ?? `Mức ${rank}`;
+}
+
+export function exerciseCoverGroup(problemKind: ProblemKind): "algebra" | "calculus" | "arithmetic" {
+  if (problemKind === "equation") return "algebra";
+  if (problemKind === "derivative" || problemKind === "integral" || problemKind === "vector" || problemKind === "set") {
+    return "calculus";
+  }
+  return "arithmetic";
+}
+
 export const PROBLEM_KIND_LABELS: Record<ProblemKind, string> = {
   equation: "Giải phương trình",
   evaluate: "Tính giá trị biểu thức",
@@ -217,7 +238,7 @@ export function adaptExercise(response: ExerciseResponse, summaries: AttemptSumm
   const kindLabel = problemKind === "equation" && assumePos
     ? "Giải phương trình (ẩn dương)"
     : PROBLEM_KIND_LABELS[problemKind];
-  const info = Object.hasOwn(metadata, response.exercise_key) ? metadata[response.exercise_key] : {
+  const info = Object.hasOwn(metadata, response.exercise_key) ? { ...metadata[response.exercise_key], kind: kindLabel } : {
     code: response.exercise_key,
     title: resolveExerciseTitle(response.exercise_key, problemKind, assumePos),
     topic: kindLabel,
