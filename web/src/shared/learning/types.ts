@@ -76,6 +76,24 @@ export interface StackPreview {
   solution: string | null;
 }
 
+export interface AIGenerateExerciseResponse {
+  equation_text: string;
+  problem_kind: ProblemKind;
+  assume_pos: boolean;
+  statement: string | null;
+  primary_skill_key: string | null;
+  difficulty_rank: number | null;
+  preview: StackPreview;
+}
+
+export interface AIClassifyExerciseResponse {
+  problem_kind: ProblemKind;
+  assume_pos: boolean;
+  primary_skill_key: string | null;
+  difficulty_rank: number | null;
+  preview: StackPreview;
+}
+
 export interface ExerciseResponse {
   id: Identifier;
   exercise_key: string;

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { AuthProvider } from "@/features/accounts/auth-context";
+import { PreferencesProvider } from "@/shared/preferences/preferences-context";
 import "./globals.css";
 
 // Each weight includes both Vietnamese and Latin glyphs.
@@ -30,7 +31,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="vi" className={beVietnamPro.variable} data-scroll-behavior="smooth" suppressHydrationWarning>
       <body>
         <a className="skip-link" href="#main-content">Chuyển đến nội dung chính</a>
-        <AuthProvider>{children}</AuthProvider>
+        <PreferencesProvider>
+          <AuthProvider>{children}</AuthProvider>
+        </PreferencesProvider>
       </body>
     </html>
   );

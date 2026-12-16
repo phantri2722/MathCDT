@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { ApiError, apiRequest } from "@/shared/api/client";
 import { useAuth } from "@/features/accounts/auth-context";
 import { adaptAssignment, adaptAttempt, adaptExercise, adaptSummary, canonicalizeEquationInput } from "./adapter";
-import type { Assignment, AssignmentResponse, Attempt, AttemptResponse, AttemptSummary, AttemptSummaryResponse, ExerciseResponse, ExerciseVisibility, ExerciseWithProgress, ProblemKind, RecommendationResponse, StackPreview, TutorExchange, TutorHistory, TutorRequestInput } from "./types";
+import type { AIClassifyExerciseResponse, AIGenerateExerciseResponse, Assignment, AssignmentResponse, Attempt, AttemptResponse, AttemptSummary, AttemptSummaryResponse, ExerciseResponse, ExerciseVisibility, ExerciseWithProgress, ProblemKind, RecommendationResponse, StackPreview, TutorExchange, TutorHistory, TutorRequestInput } from "./types";
 
 interface LearningContextValue {
   exercises: ExerciseWithProgress[];
@@ -29,10 +29,12 @@ interface LearningContextValue {
   updateExercise: (exerciseId: string, input: { equationText: string; problemKind?: ProblemKind; assumePos?: boolean; statement?: string | null; visibility?: ExerciseVisibility; difficultyRank?: number | null; primarySkillKey?: string | null }) => Promise<ExerciseResponse>;
   deleteExercise: (exerciseId: string) => Promise<void>;
   previewExercise: (input: { equationText: string; problemKind?: ProblemKind; assumePos?: boolean }) => Promise<StackPreview>;
+  aiGenerateExercise: (prompt: string) => Promise<AIGenerateExerciseResponse>;
+  aiClassifyExercise: (input: { equationText: string; statement?: string | null }) => Promise<AIClassifyExerciseResponse>;
   tutorHistories: Record<string, TutorHistory>;
   tutorErrors: Record<string, string>;
   loadTutorHistory: (attemptId: string) => Promise<TutorHistory>;
-  askTutor: (attemptId: string, input: TutorRequestInput) => Promise<TutorExchange>;
+  askTutor: (attemptId: string, input: TutorRequestInput, signal?: AbortSignal) => Promise<TutorExchange>;
   refreshExchange: (attemptId: string, exchangeId: string) => Promise<TutorExchange>;
 }
 const LearningContext = createContext<LearningContextValue | null>(null);
@@ -449,6 +451,30 @@ export function LearningProvider({ children }: { children: ReactNode }) {
     });
   }, [requireSession]);
 
+  const aiGenerateExercise = useCallback(async (prompt: string): Promise<AIGenerateExerciseResponse> => {
+    requireSession();
+    return apiRequest<AIGenerateExerciseResponse>("/exercises/ai-generate", {
+      method: "POST",
+      timeoutMs: 60_000,
+      json: { prompt: prompt.trim() },
+    });
+  }, [requireSession]);
+
+  const aiClassifyExercise = useCallback(async (input: {
+    equationText: string;
+    statement?: string | null;
+  }): Promise<AIClassifyExerciseResponse> => {
+    requireSession();
+    return apiRequest<AIClassifyExerciseResponse>("/exercises/ai-classify", {
+      method: "POST",
+      timeoutMs: 45_000,
+      json: {
+        equation_text: input.equationText.trim(),
+        statement: input.statement?.trim() || null,
+      },
+    });
+  }, [requireSession]);
+
   const updateExercise = useCallback(async (exerciseId: string, input: {
     equationText: string;
     problemKind?: ProblemKind;
@@ -506,7 +532,7 @@ export function LearningProvider({ children }: { children: ReactNode }) {
     await reload();
   }, [requireSession, reload]);
 
-  const askTutor = useCallback(async (attemptId: string, input: TutorRequestInput): Promise<TutorExchange> => {
+  const askTutor = useCallback(async (attemptId: string, input: TutorRequestInput, signal?: AbortSignal): Promise<TutorExchange> => {
     requireSession();
     const attempt = attemptsRef.current[attemptId] ?? await loadAttempt(attemptId);
     const question = input.question.trim(), reasoning = input.reasoning?.trim() || null;
@@ -523,7 +549,7 @@ export function LearningProvider({ children }: { children: ReactNode }) {
       return previous;
     }
     try {
-      const exchange = await apiRequest<TutorExchange>(`/practice/attempts/${identifier(attemptId)}/tutoring/exchanges`, { method: "POST", json: entry.body, timeoutMs: 120000 });
+      const exchange = await apiRequest<TutorExchange>(`/practice/attempts/${identifier(attemptId)}/tutoring/exchanges`, { method: "POST", json: entry.body, timeoutMs: 120000, signal });
       if (!current(startedGeneration, startedOwner) || activeTutorRequests.current.get(attemptId) !== entry.key) throw new ApiError(409, "Phản hồi thuộc yêu cầu cũ. Câu hỏi đang nhập được giữ lại.");
       if (exchange.attempt_id !== attemptId || exchange.client_request_key !== entry.key) throw new ApiError(502, "Máy chủ trả về phản hồi trợ giúp không khớp với yêu cầu.");
       if (attemptsRef.current[attemptId]?.stateVersion !== attempt.stateVersion) {
@@ -540,6 +566,7 @@ export function LearningProvider({ children }: { children: ReactNode }) {
       if (exchange.status !== "pending") void loadTutorHistory(attemptId).catch(() => undefined);
       return exchange;
     } catch (failure) {
+      if (signal?.aborted) throw failure;
       if (current(startedGeneration, startedOwner)) {
         const exchangeId = failureExchangeId(failure);
         if (exchangeId) {
@@ -563,7 +590,7 @@ export function LearningProvider({ children }: { children: ReactNode }) {
   }, [requireSession, loadAttempt, current, mergeExchange, loadTutorHistory, refreshExchange]);
 
   const visible = accountId !== null && cacheOwner.current === accountId && authStatus === "authenticated";
-  const value = useMemo(() => ({ exercises: visible ? exercises : [], assignments: visible ? assignments : [], assignmentsError: visible ? assignmentsError : null, attemptSummaries: visible ? attemptSummaries : [], recommendation: visible ? recommendation : null, recommendationError: visible ? recommendationError : null, ready: visible && ready, loading: visible && loading, error: visible ? error : null, reload, attempts: visible ? attempts : {}, getAttempt, loadAttempt, createAttempt, submitStep, retryCheck, removeLastStep, hideAttempt, createExercise, updateExercise, deleteExercise, previewExercise, tutorHistories: visible ? tutorHistories : {}, tutorErrors: visible ? tutorErrors : {}, loadTutorHistory, askTutor, refreshExchange }), [visible, exercises, assignments, assignmentsError, attemptSummaries, recommendation, recommendationError, ready, loading, error, reload, attempts, getAttempt, loadAttempt, createAttempt, submitStep, retryCheck, removeLastStep, hideAttempt, createExercise, updateExercise, deleteExercise, previewExercise, tutorHistories, tutorErrors, loadTutorHistory, askTutor, refreshExchange]);
+  const value = useMemo(() => ({ exercises: visible ? exercises : [], assignments: visible ? assignments : [], assignmentsError: visible ? assignmentsError : null, attemptSummaries: visible ? attemptSummaries : [], recommendation: visible ? recommendation : null, recommendationError: visible ? recommendationError : null, ready: visible && ready, loading: visible && loading, error: visible ? error : null, reload, attempts: visible ? attempts : {}, getAttempt, loadAttempt, createAttempt, submitStep, retryCheck, removeLastStep, hideAttempt, createExercise, updateExercise, deleteExercise, previewExercise, aiGenerateExercise, aiClassifyExercise, tutorHistories: visible ? tutorHistories : {}, tutorErrors: visible ? tutorErrors : {}, loadTutorHistory, askTutor, refreshExchange }), [visible, exercises, assignments, assignmentsError, attemptSummaries, recommendation, recommendationError, ready, loading, error, reload, attempts, getAttempt, loadAttempt, createAttempt, submitStep, retryCheck, removeLastStep, hideAttempt, createExercise, updateExercise, deleteExercise, previewExercise, aiGenerateExercise, aiClassifyExercise, tutorHistories, tutorErrors, loadTutorHistory, askTutor, refreshExchange]);
   return <LearningContext.Provider value={value}>{children}</LearningContext.Provider>;
 }
 

@@ -119,3 +119,192 @@ for (const width of [1320, 768, 390]) {
     await page.screenshot({ path: `test-results/learning-${width}.png`, fullPage: true });
   });
 }
+
+test("catalog supports recommendation dismiss/restore, / and ? shortcuts, and display preferences persist across reload", async ({ page }) => {
+  await installApi(page);
+  await page.goto("/exercises");
+
+  // Dismiss and restore recommendation.
+  await page.getByRole("button", { name: "Ẩn đề xuất", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Đã tạm ẩn đề xuất", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Hiện lại đề xuất", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Ẩn đề xuất", exact: true })).toBeVisible();
+
+  // `/` focuses catalog search; `?` opens Help modal with keyboard shortcuts.
+  await page.locator(".catalog-intro h1").click();
+  await page.keyboard.press("/");
+  await expect(page.locator("#catalog-search")).toBeFocused();
+  await page.locator(".catalog-intro h1").click();
+  await page.keyboard.press("?");
+  const helpDialog = page.getByRole("dialog", { name: "Luyện tập cùng MathCDT", exact: true });
+  await expect(helpDialog).toBeVisible();
+  await expect(helpDialog).toContainText("Phím tắt nhanh");
+  await page.keyboard.press("Escape");
+
+  // Display preferences modal toggles Dark Mode, Large Font, and Sound, persists across reload, and fits mobile 390px.
+  await page.getByRole("button", { name: "Tùy chỉnh hiển thị", exact: true }).click();
+  const prefsDialog = page.getByRole("dialog", { name: "Tùy chỉnh hiển thị", exact: true });
+  await expect(prefsDialog).toBeVisible();
+  await prefsDialog.getByRole("button", { name: "Tối", exact: true }).click();
+  await prefsDialog.getByRole("button", { name: "Lớn", exact: true }).click();
+  await prefsDialog.getByRole("switch", { name: /Phát âm báo nhẹ/ }).click();
+  await prefsDialog.getByRole("button", { name: "Xong", exact: true }).click();
+
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.locator("html")).toHaveAttribute("data-font-scale", "large");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.locator("html")).toHaveAttribute("data-font-scale", "large");
+
+  await page.setViewportSize({ width: 390, height: 908 });
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
+  expect(overflow).toBe(false);
+});
+
+test("dark mode maintains WCAG AA text contrast across catalog, practice, history, and login", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.localStorage.setItem("mathcdt:ui-preferences", JSON.stringify({ theme: "dark", fontScale: "normal", soundEnabled: false }));
+  });
+  await installApi(page);
+
+  async function assertContrast(selectors: string[], surfaceSelectors: string[] = []) {
+    const results = await page.evaluate(({ selectors, surfaceSelectors }) => {
+      const parseColor = (raw: string): [number, number, number, number] => {
+        const m = raw.match(/rgba?\(\s*([\d.]+)[,\s]+([\d.]+)[,\s]+([\d.]+)(?:[,\s/]+([\d.]+))?\s*\)/i);
+        if (!m) return [0, 0, 0, 0];
+        return [Number(m[1]), Number(m[2]), Number(m[3]), m[4] === undefined ? 1 : Number(m[4])];
+      };
+      const blend = (fg: [number, number, number, number], bg: [number, number, number]): [number, number, number] => {
+        const a = fg[3];
+        return [
+          Math.round(fg[0] * a + bg[0] * (1 - a)),
+          Math.round(fg[1] * a + bg[1] * (1 - a)),
+          Math.round(fg[2] * a + bg[2] * (1 - a)),
+        ];
+      };
+      const luminance = ([r, g, b]: [number, number, number]) => {
+        const lin = [r, g, b].map(v => {
+          const c = v / 255;
+          return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+        });
+        return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+      };
+      const contrastRatio = (a: [number, number, number], b: [number, number, number]) => {
+        const l1 = luminance(a);
+        const l2 = luminance(b);
+        return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+      };
+      const effectiveBg = (el: Element): [number, number, number] => {
+        const layers: [number, number, number, number][] = [];
+        let cur: Element | null = el;
+        while (cur) {
+          const parsed = parseColor(getComputedStyle(cur).backgroundColor);
+          if (parsed[3] > 0) layers.push(parsed);
+          cur = cur.parentElement;
+        }
+        let acc: [number, number, number] = [15, 17, 21];
+        for (let i = layers.length - 1; i >= 0; i--) {
+          acc = blend(layers[i], acc);
+        }
+        return acc;
+      };
+
+      const issues: string[] = [];
+      for (const selector of selectors) {
+        const el = document.querySelector(selector);
+        if (!el) {
+          issues.push(`Missing element: ${selector}`);
+          continue;
+        }
+        const style = getComputedStyle(el);
+        const fg = parseColor(style.color);
+        const bg = effectiveBg(el);
+        const ratio = contrastRatio(blend(fg, bg), bg);
+        if (ratio < 4.5) {
+          issues.push(`${selector}: contrast ${ratio.toFixed(2)} < 4.5 (fg=${style.color}, bg=rgb(${bg.join(", ")}))`);
+        }
+      }
+      for (const selector of surfaceSelectors) {
+        const el = document.querySelector(selector);
+        if (!el) continue;
+        const bg = getComputedStyle(el).backgroundColor;
+        if (bg === "rgb(255, 255, 255)") {
+          issues.push(`${selector}: surface stayed pure white rgb(255, 255, 255) in dark mode`);
+        }
+      }
+      return issues;
+    }, { selectors, surfaceSelectors });
+    expect(results).toEqual([]);
+  }
+
+  await page.goto("/exercises");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.locator(".catalog-eyebrow").first()).toBeVisible();
+  await assertContrast(
+    [
+      ".catalog-intro h1",
+      ".catalog-eyebrow",
+      ".catalog-eyebrow svg",
+      ".catalog-status-filters > button[aria-pressed='true']",
+      ".catalog-status-filters > button[aria-pressed='true'] > span",
+      ".catalog-status-filters > button[aria-pressed='false']",
+      ".catalog-search-wrap > input",
+      ".catalog-topic-filter select",
+      ".exercise-details h3",
+      ".exercise-details p",
+    ],
+    [
+      ".catalog-featured-card",
+      ".catalog-search-wrap > input",
+      ".catalog-topic-filter select",
+      ".catalog-status-filters > button[aria-pressed='true'] > span",
+      ".exercise-tile",
+    ],
+  );
+
+  await page.goto("/practice/11");
+  await expect(page.locator(".practice-step")).toHaveCount(1);
+  await assertContrast(
+    [
+      ".practice-page-heading h1",
+      ".practice-card-heading h2",
+      ".practice-step-number",
+      ".practice-step-feedback",
+      ".practice-composer > label",
+      ".practice-equation-editor",
+    ],
+    [
+      ".practice-card",
+      ".practice-step",
+      ".practice-equation-editor",
+    ],
+  );
+
+  await page.goto("/history");
+  await expect(page.locator("article")).toHaveCount(2);
+  await assertContrast(
+    [
+      "#history-title",
+      "select[aria-label='Lọc lịch sử']",
+      "button[aria-label='Xóa bài làm #11']",
+    ],
+    [
+      "select[aria-label='Lọc lịch sử']",
+    ],
+  );
+
+  await page.route("**/api/v1/auth/me", route => route.fulfill({ status: 401, json: { detail: "Unauthorized" } }));
+  await page.goto("/login");
+  await expect(page.locator(".auth-form-heading h1")).toBeVisible();
+  await assertContrast(
+    [
+      ".auth-form-heading h1",
+      ".auth-form-field > label",
+      ".auth-form-field input",
+    ],
+    [
+      ".auth-form-container",
+      ".auth-form-field input",
+    ],
+  );
+});

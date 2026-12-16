@@ -27,6 +27,8 @@ logging.basicConfig(level=logging.INFO)
 # Optional: without a key, tutoring answers 503 and everything else still works.
 with suppress(RuntimeError):
     os.environ["GEMINI_API_KEY"] = _setting("GEMINI_API_KEY")
+with suppress(RuntimeError):
+    os.environ["GEMINI_AUTHORING_MODEL"] = _setting("GEMINI_AUTHORING_MODEL")
 
 # Optional: without STACK_API_URL, stack_v1 checks report check_failed.
 with suppress(RuntimeError):

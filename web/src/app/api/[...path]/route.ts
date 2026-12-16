@@ -11,6 +11,7 @@ const routes: [RegExp, string[]][] = [
   [/^exercises$/, ["GET", "POST"]],
   [/^exercises\/[1-9]\d*$/, ["PATCH", "DELETE"]],
   [/^exercises\/preview$/, ["POST"]],
+  [/^exercises\/ai-(generate|classify)$/, ["POST"]],
   [/^skills$/, ["GET"]],
   [/^assignments$/, ["GET", "POST"]],
   [/^assignments\/[1-9]\d*$/, ["PATCH", "DELETE"]],

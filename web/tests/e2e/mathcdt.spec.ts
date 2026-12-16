@@ -229,8 +229,7 @@ test("workspace revision keeps prior feedback and updates exact current path che
   await historyButton.click();
   const dialog = page.getByRole("dialog", { name: "Lịch sử bước 1", exact: true });
   await expect(dialog.locator(".practice-history-revision")).toHaveCount(2);
-  await expect(dialog).toContainText("2*X+3=10");
-  await expect(dialog).toContainText("2X+6=10");
+  await expect(dialog.locator(".practice-history-revision .practice-equation math semantics > :first-child")).toHaveText(["2x+6=10", "2x+3=10"]);
   expect(await dialog.locator(".practice-history-check").count()).toBeGreaterThanOrEqual(2);
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
@@ -368,4 +367,130 @@ test("workspace cannot open an inaccessible attempt", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Bài làm không khả dụng", exact: true })).toBeVisible();
   await expect(page.locator("#practice-next-step")).toHaveCount(0);
   await expect(page.locator(".practice-chat")).toHaveCount(0);
+});
+
+test("workspace supports undo after step removal, restores MathStepInput focus, and offers quick tutor action on invalid step", async ({ page }) => {
+  await installApi(page);
+  await openWorkspace(page);
+  await enterStep(page, "2X=4");
+  const draft = page.locator("#practice-next-step");
+  // Focus stays on MathLive after submitting a step.
+  await expect(draft).toBeFocused();
+
+  await typeEquation(draft, "2X+3=10");
+  await page.getByRole("button", { name: "Xóa bước 2", exact: true }).click();
+  const undoBanner = page.locator(".practice-undo-banner");
+  await expect(undoBanner).toBeVisible();
+  await expect(undoBanner).toContainText("Đã xóa bước 2");
+  await undoBanner.getByRole("button", { name: "Hoàn tác", exact: true }).click();
+  await expect(undoBanner).toBeHidden();
+  await expect(page.locator(".practice-step")).toHaveCount(2);
+  // Draft remains preserved after undo.
+  await expect(draft).toHaveJSProperty("value", "2X+3=10");
+
+  // Submitting an invalid step shows quick tutor button that selects the step and focuses the question box.
+  await draft.press("Enter");
+  await expect(page.locator(".practice-step").last()).toHaveAttribute("data-status", "invalid");
+  const quickTutorBtn = page.getByRole("button", { name: "Hỏi trợ giảng về bước này", exact: true });
+  await expect(quickTutorBtn).toBeVisible();
+  await quickTutorBtn.click();
+  await expect(page.locator(".practice-tutor-context").first()).toContainText("BƯỚC 3");
+  await expect(page.locator("#practice-tutor-question")).toBeFocused();
+});
+
+test("workspace exposes 2-tab virtual keyboard, renders inline KaTeX in tutor chat without uppercasing x, and hides raw step syntax in history", async ({ page }) => {
+  const api = await installApi(page);
+  await openWorkspace(page);
+
+  const keyboardMeta = await page.evaluate(() => {
+    const vk = window.mathVirtualKeyboard as unknown as { layouts?: readonly { label?: string; rows?: unknown[][] }[] } | undefined;
+    const layouts = vk?.layouts ?? [];
+    const basicRow4 = layouts[0]?.rows?.[3] ?? [];
+    return {
+      count: layouts.length,
+      labels: layouts.map(l => l.label),
+      basicRow4HasDuplicateMinus: basicRow4.filter(k => k === "-").length > 0,
+    };
+  });
+  expect(keyboardMeta.count).toBe(2);
+  expect(keyboardMeta.labels).toEqual(["Cơ bản", "Hàm & Ký hiệu"]);
+  expect(keyboardMeta.basicRow4HasDuplicateMinus).toBe(false);
+
+  // Input guide mentions 2-tab virtual keyboard.
+  await expect(page.locator(".practice-input-instructions summary")).toContainText("Cách nhập phương trình & ký hiệu được hỗ trợ");
+
+  // Step history modal renders KaTeX without leaking "Biểu thức gốc:".
+  await page.getByRole("button", { name: "Lịch sử bước 1", exact: true }).click();
+  const historyDialog = page.getByRole("dialog", { name: "Lịch sử bước 1" });
+  await expect(historyDialog).toBeVisible();
+  await expect(historyDialog.locator(".practice-equation .katex")).toBeVisible();
+  await expect(historyDialog).not.toContainText("Biểu thức gốc:");
+  await page.keyboard.press("Escape");
+
+  // Tutor message renders inline KaTeX for `2*x+6=10` and preserves lowercase `x` in Vietnamese prose.
+  await page.route("**/api/v1/practice/attempts/11/tutoring/exchanges", async route => {
+    if (route.request().method() !== "POST") return route.fallback();
+    const request = route.request().postDataJSON() as Record<string, string | null>;
+    const exchange: ApiExchange = {
+      exchange_id: "702", attempt_id: "11", client_request_key: request.client_request_key!,
+      selected_step_id: request.selected_step_id, check_id: null, parent_exchange_id: null,
+      attempt_state_version: api.state.attempts["11"].state_version,
+      question: request.question!, reasoning: null, help_level: "hint", presentation: "standard",
+      status: "published", historical: false, published_assistance: "hint", failure_code: null,
+      created_at: "2026-11-06T00:00:00Z", expires_at: "2099-11-06T00:00:00Z",
+      finished_at: "2026-11-06T00:00:01Z", published_at: "2026-11-06T00:00:01Z",
+      published_response: {
+        kind: "answer",
+        assistance_type: "hint",
+        message: "Hãy kiểm tra phép biến đổi `2*x+6=10` và biến x ở bước này.",
+        worked_sequences: [],
+      },
+    };
+    api.state.exchanges["11"] = [...(api.state.exchanges["11"] ?? []), exchange];
+    await route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify(exchange) });
+  });
+  await ask(page, "Kiểm tra giúp mình biến x trong 2*x+6=10.");
+  const tutorBubble = page.locator(".practice-exchange .practice-chat-bubble").last();
+  await expect(tutorBubble.locator(".katex")).toBeVisible();
+  await expect(tutorBubble).toContainText("và biến x ở bước này.");
+});
+
+test("workspace supports HCAI calibrated trust disclaimer, cancelling AI wait, rating AI response, and / shortcut", async ({ page }) => {
+  const api = await installApi(page);
+  await openWorkspace(page);
+
+  await expect(page.locator(".practice-tutor-disclaimer")).toContainText("mang tính tham khảo");
+
+  // Pressing `/` outside inputs focuses the tutor question box.
+  await page.locator(".practice-page-heading h1").click();
+  await page.keyboard.press("/");
+  await expect(page.locator("#practice-tutor-question")).toBeFocused();
+
+  // Slow AI request can be cancelled without losing the question or showing an error box.
+  await page.route("**/api/v1/practice/attempts/11/tutoring/exchanges", async route => {
+    if (route.request().method() !== "POST") return route.fallback();
+    await new Promise(resolve => setTimeout(resolve, 4000));
+    await route.fulfill({ status: 201, json: {} });
+  });
+  const question = page.locator("#practice-tutor-question");
+  await question.fill("Giải thích bước này giúp mình.");
+  await page.getByRole("button", { name: "Gửi câu hỏi cho trợ giảng", exact: true }).click();
+  const cancelBtn = page.getByRole("button", { name: "Hủy chờ", exact: true });
+  await expect(cancelBtn).toBeVisible();
+  await cancelBtn.click();
+  await expect(page.locator(".practice-tutor-cancelled")).toContainText("Đã hủy chờ phản hồi");
+  await expect(page.locator(".practice-tutor-error")).toHaveCount(0);
+  await expect(question).toHaveValue("Giải thích bước này giúp mình.");
+
+  // Restore default tutor route, send question, rate "Chưa rõ", and click "Yêu cầu giải thích dễ hiểu hơn".
+  await page.unroute("**/api/v1/practice/attempts/11/tutoring/exchanges");
+  await page.getByRole("button", { name: "Gửi câu hỏi cho trợ giảng", exact: true }).click();
+  const unclearBtn = page.getByRole("button", { name: "Chưa rõ", exact: true }).last();
+  await expect(unclearBtn).toBeVisible();
+  await unclearBtn.click();
+  await expect(unclearBtn).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Yêu cầu giải thích dễ hiểu hơn", exact: true }).click();
+  await expect(page.locator("#practice-presentation")).toHaveValue("simpler");
+  await expect(question).toBeFocused();
+  expect(api.state.exchanges["11"].length).toBeGreaterThanOrEqual(1);
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, BookOpen, CalendarClock, ChevronDown, ClipboardCheck, Compass, Info, Keyboard, Pencil, Plus, RotateCcw, Search, SearchX, Trash2, X } from "lucide-react";
 import { apiRequest } from "@/shared/api/client";
@@ -31,7 +31,7 @@ function StatusTag({ status }: { status: ExerciseWithProgress["status"] }) {
 
 export function ExerciseCatalog() {
   const { user } = useAuth();
-  const { exercises, assignments, recommendation, recommendationError, createAttempt, updateExercise, deleteExercise, previewExercise, ready, loading, error, reload } = useLearning();
+  const { exercises, assignments, recommendation, recommendationError, createAttempt, updateExercise, deleteExercise, previewExercise, aiClassifyExercise, ready, loading, error, reload } = useLearning();
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<StatusFilter>("all");
@@ -44,13 +44,42 @@ export function ExerciseCatalog() {
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [authorForm, setAuthorForm] = useState<AuthorFormValue>(() => emptyAuthorForm("public"));
   const [skills, setSkills] = useState<SkillSummary[]>([]);
+  const [skillsError, setSkillsError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [authorError, setAuthorError] = useState<string | null>(null);
+  const [recommendationDismissed, setRecommendationDismissed] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const canAuthor = user?.role === "teacher" || user?.role === "admin";
+  const loadSkills = useCallback(async () => {
+    setSkillsError(null);
+    try {
+      const rows = await apiRequest<SkillSummary[]>("/skills");
+      setSkills(rows);
+    } catch (failure) {
+      setSkills([]);
+      setSkillsError(failure instanceof Error ? failure.message : "Chưa thể tải danh sách kỹ năng.");
+    }
+  }, []);
   useEffect(() => {
     if (!canAuthor) return;
-    void apiRequest<SkillSummary[]>("/skills").then(setSkills).catch(() => setSkills([]));
-  }, [canAuthor]);
+    void loadSkills();
+  }, [canAuthor, loadSkills]);
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (document.querySelector("dialog[open]")) return;
+      const editable = event.composedPath().some((node) => {
+        if (!(node instanceof HTMLElement)) return false;
+        const tag = node.tagName;
+        return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || tag === "MATH-FIELD" || node.isContentEditable;
+      });
+      if (editable) return;
+      event.preventDefault();
+      searchInputRef.current?.focus();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
   const kinds = useMemo(() => Array.from(new Set(exercises.map(item => item.kind))), [exercises]);
   const matching = useMemo(() => exercises.filter(item =>
     (status === "all" || item.status === status) && (kind === "all" || item.kind === kind)
@@ -135,11 +164,21 @@ export function ExerciseCatalog() {
         {fresh && <Button size="md" disabled={!!pending} onClick={() => void begin(fresh.id)}>{pending ? "Đang mở bài…" : "Bắt đầu luyện tập"}<ArrowRight size={16} aria-hidden="true" /></Button>}
       </section>}
       <section className="catalog-featured-card catalog-recommendation" aria-labelledby="recommendation-title">
-        <div className="catalog-card-heading"><span className="catalog-eyebrow"><Compass size={16} aria-hidden="true" />ĐỀ XUẤT CHO BẠN</span></div>
-        <h2 id="recommendation-title">{recommendationError ? "Chưa tải được đề xuất" : suggestedDetail?.title || (suggested ? "Bài luyện tiếp theo" : "Chọn bài bạn muốn luyện tiếp")}</h2>
-        {suggested && <p className="catalog-featured-equation">{equation(suggested.equation_text)}</p>}
-        <p className="catalog-recommendation-copy" role={recommendationError ? "status" : undefined}>{recommendationError || recommendation?.explanation || "Bạn có thể chọn bài trong danh sách bên dưới."}</p>
-        <div className="catalog-card-bottom">{recommendationError ? <Button variant="outline" onClick={() => void reload()} disabled={loading}>Tải lại đề xuất</Button> : suggested ? <Button className="catalog-secondary-action" size="md" variant="secondary" disabled={!!pending} onClick={() => void begin(suggested.id)}>{pending === suggested.id ? "Đang mở bài…" : "Bắt đầu bài này"}<ArrowRight size={15} aria-hidden="true" /></Button> : <a className="catalog-row-action" href="#exercise-list" onClick={resetFilters}>Xem danh sách bài tập<ArrowRight size={15} aria-hidden="true" /></a>}</div>
+        <div className="catalog-card-heading"><span className="catalog-eyebrow"><Compass size={16} aria-hidden="true" />ĐỀ XUẤT CHO BẠN</span>{suggested && !recommendationError && !recommendationDismissed && <Button variant="text" size="sm" className="catalog-dismiss-rec" onClick={() => setRecommendationDismissed(true)}>Ẩn đề xuất</Button>}</div>
+        {recommendationDismissed ? (
+          <>
+            <h2 id="recommendation-title">Đã tạm ẩn đề xuất</h2>
+            <p className="catalog-recommendation-copy">Bạn đã tạm ẩn đề xuất bài tập. Bạn có thể tự chọn bài trong danh sách bên dưới.</p>
+            <div className="catalog-card-bottom"><Button variant="outline" size="sm" onClick={() => setRecommendationDismissed(false)}>Hiện lại đề xuất</Button></div>
+          </>
+        ) : (
+          <>
+            <h2 id="recommendation-title">{recommendationError ? "Chưa tải được đề xuất" : suggestedDetail?.title || (suggested ? "Bài luyện tiếp theo" : "Chọn bài bạn muốn luyện tiếp")}</h2>
+            {suggested && <p className="catalog-featured-equation">{equation(suggested.equation_text)}</p>}
+            <p className="catalog-recommendation-copy" role={recommendationError ? "status" : undefined}>{recommendationError || recommendation?.explanation || "Bạn có thể chọn bài trong danh sách bên dưới."}</p>
+            <div className="catalog-card-bottom">{recommendationError ? <Button variant="outline" onClick={() => void reload()} disabled={loading}>Tải lại đề xuất</Button> : suggested ? <Button className="catalog-secondary-action" size="md" variant="secondary" disabled={!!pending} onClick={() => void begin(suggested.id)}>{pending === suggested.id ? "Đang mở bài…" : "Bắt đầu bài này"}<ArrowRight size={15} aria-hidden="true" /></Button> : <a className="catalog-row-action" href="#exercise-list" onClick={resetFilters}>Xem danh sách bài tập<ArrowRight size={15} aria-hidden="true" /></a>}</div>
+          </>
+        )}
       </section>
     </div>
     {user?.role === "student" && assignments.length > 0 && (
@@ -153,7 +192,7 @@ export function ExerciseCatalog() {
         </div>
         <div className="mt-4 grid gap-3 md:grid-cols-2">
           {assignments.map(item => (
-            <article key={item.id} className="catalog-assigned-card flex flex-col justify-between gap-3 rounded-xl border border-neutral-40 bg-white p-4">
+            <article key={item.id} className="catalog-assigned-card flex flex-col justify-between gap-3 rounded-xl border border-neutral-40 bg-neutral-10 p-4">
               <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2">
                   <StatusTag status={item.status} />
@@ -193,7 +232,7 @@ export function ExerciseCatalog() {
     <section aria-labelledby="exercise-list-title" id="exercise-list">
       <div className="catalog-section-header"><h2 id="exercise-list-title">Danh sách bài tập</h2><span>{exercises.length} bài tập</span></div>
       <div className="catalog-filters">
-        <div className="catalog-search-wrap"><Search size={17} aria-hidden="true" /><label className="sr-only" htmlFor="catalog-search">Tìm bài tập</label><input id="catalog-search" type="search" placeholder="Tìm tên bài hoặc phương trình..." value={query} onChange={event => setQuery(event.target.value)} />{query && <button type="button" aria-label="Xóa từ khóa tìm kiếm" onClick={() => setQuery("")}><X size={15} aria-hidden="true" /></button>}</div>
+        <div className="catalog-search-wrap"><Search size={17} aria-hidden="true" /><label className="sr-only" htmlFor="catalog-search">Tìm bài tập</label><input ref={searchInputRef} id="catalog-search" type="search" placeholder="Tìm tên bài hoặc phương trình..." value={query} onChange={event => setQuery(event.target.value)} />{query && <button type="button" aria-label="Xóa từ khóa tìm kiếm" onClick={() => setQuery("")}><X size={15} aria-hidden="true" /></button>}</div>
         <div className="catalog-topic-filter"><label className="sr-only" htmlFor="catalog-topic">Lọc theo dạng bài</label><select id="catalog-topic" value={kind} onChange={event => setKind(event.target.value)}><option value="all">Tất cả dạng bài</option>{kinds.map(value => <option value={value} key={value}>{value}</option>)}</select><ChevronDown size={16} aria-hidden="true" /></div>
       </div>
       <div className="catalog-status-filters" role="group" aria-label="Lọc theo trạng thái bài tập">{statusFilters.map(filter => <button key={filter.value} type="button" aria-pressed={status === filter.value} onClick={() => setStatus(filter.value)}>{filter.label}<span>{filter.value === "all" ? exercises.length : exercises.filter(item => item.status === filter.value).length}</span></button>)}</div>
@@ -218,7 +257,7 @@ export function ExerciseCatalog() {
           {canManageExercise(item) && <Button variant="text" size="sm" className="catalog-secondary-action-item" onClick={() => { setDeletingExercise(item); setDeleteError(null); }} aria-label={`Xóa: ${item.title}`}><Trash2 size={14} aria-hidden="true" />Xóa</Button>}</div>
         </li>)}
       </ul> : <div className="catalog-empty"><SearchX size={36} strokeWidth={1.25} aria-hidden="true" /><h3>{exercises.length ? "Không tìm thấy bài tập" : "Chưa có bài tập"}</h3><p>{exercises.length ? "Thử từ khóa khác hoặc đặt lại bộ lọc để xem các bài hiện có." : "Ngân hàng bài tập hiện đang trống. Hãy quay lại sau."}</p>{exercises.length > 0 && <Button variant="outline" size="md" onClick={resetFilters}>Đặt lại bộ lọc</Button>}</div>}</div>
-      <div className="catalog-table-footer"><p>Hiển thị {matching.length} / {exercises.length} bài tập</p><div className="catalog-keyboard-tip"><Keyboard size={14} aria-hidden="true" /><span>Nhấn Enter để gửi từng bước giải khi luyện tập.</span></div></div>
+      <div className="catalog-table-footer"><p>Hiển thị {matching.length} / {exercises.length} bài tập</p><div className="catalog-keyboard-tip"><Keyboard size={14} aria-hidden="true" /><span>Nhấn / để tìm nhanh bài tập · Enter để gửi từng bước giải.</span></div></div>
     </section>
     <aside className="catalog-filters-note"><Info size={16} aria-hidden="true" /><p><strong>Luyện tập theo cách của bạn.</strong> Bài làm được lưu vào tài khoản sau khi máy chủ xác nhận. Khi cần, hãy chọn bước giải đang làm và mức trợ giúp phù hợp.</p></aside>
     <Modal open={Boolean(editingExercise)} onClose={() => { setEditingExercise(null); }} title="Chỉnh sửa bài tập">
@@ -227,11 +266,14 @@ export function ExerciseCatalog() {
           value={authorForm}
           onChange={setAuthorForm}
           skills={skills}
+          skillsError={skillsError}
+          onRetrySkills={() => void loadSkills()}
           onPreview={previewExercise}
+          onAiClassify={aiClassifyExercise}
           editing
           idPrefix="catalog-author"
         />
-        {authorError && <p role="alert" className="text-rose-600">{authorError}</p>}
+        {authorError && <p role="alert" className="text-danger">{authorError}</p>}
         <div className="flex justify-end gap-2 pt-2">
           <Button variant="outline" disabled={saving} onClick={() => { setEditingExercise(null); }}>Hủy</Button>
           <Button disabled={saving || !authorForm.equationText.trim()} onClick={() => void handleSave()}>{saving ? "Đang lưu…" : "Lưu thay đổi"}</Button>
@@ -241,10 +283,10 @@ export function ExerciseCatalog() {
     <Modal open={Boolean(deletingExercise)} onClose={() => { setDeletingExercise(null); setDeleteError(null); }} title="Xóa bài tập">
       <div className="flex flex-col gap-3 text-sm">
         <p>Bạn có chắc muốn xóa bài tập <strong>{deletingExercise?.title}</strong>? Bài tập đã có người làm vẫn giữ lịch sử nhưng sẽ không hiện trong danh sách mới.</p>
-        {deleteError && <p role="alert" className="text-rose-600">{deleteError}</p>}
+        {deleteError && <p role="alert" className="text-danger">{deleteError}</p>}
         <div className="flex justify-end gap-2 pt-2">
           <Button variant="outline" disabled={deleting} onClick={() => { setDeletingExercise(null); setDeleteError(null); }}>Hủy</Button>
-          <Button disabled={deleting} onClick={() => void handleDelete()}>{deleting ? "Đang xóa…" : "Xóa bài tập"}</Button>
+          <Button tone="danger" disabled={deleting} onClick={() => void handleDelete()}>{deleting ? "Đang xóa…" : "Xóa bài tập"}</Button>
         </div>
       </div>
     </Modal>

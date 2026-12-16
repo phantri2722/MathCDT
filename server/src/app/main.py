@@ -20,6 +20,8 @@ from server.src.modules.accounts import (
     build_accounts_router,
 )
 from server.src.modules.practice import (
+    AuthoringAIError,
+    ExerciseAuthoringProvider,
     PracticeConflict,
     PracticeForbidden,
     PracticeNotFound,
@@ -46,6 +48,7 @@ def create_app(
     base_url: str = "http://127.0.0.1:8000",
     *,
     tutor_provider: GeminiTutor | None = None,
+    authoring_provider: ExerciseAuthoringProvider | None = None,
     adaptation_recommendations: str = "baseline",
     adaptation_tutoring: str = "off",
 ) -> FastAPI:
@@ -54,7 +57,10 @@ def create_app(
     app = FastAPI(title="MathCDT API", version="1.0.0")
     accounts = AccountService(database_url, secret_key, base_url)
     resolver = session_resolver or SignedSessionResolver(accounts)
-    service = PracticeService(PracticeRepository(database_url))
+    service = PracticeService(
+        PracticeRepository(database_url),
+        authoring_provider=authoring_provider,
+    )
     adaptation = AdaptationRepository(database_url)
     provider = tutor_provider if tutor_provider is not None else GeminiTutor(load_system_instruction())
     tutor_service = TutoringService(
@@ -135,6 +141,20 @@ def create_app(
     @app.exception_handler(PracticeValidationError)
     async def practice_validation(_request: Request, error: PracticeValidationError):
         return JSONResponse(status_code=422, content={"detail": str(error)})
+
+    @app.exception_handler(AuthoringAIError)
+    async def authoring_ai_failure(_request: Request, error: AuthoringAIError):
+        mapping = {
+            "configuration": (503, "Chưa cấu hình khóa AI (GEMINI_API_KEY) trên máy chủ."),
+            "quota": (429, "Dịch vụ AI đang quá tải hoặc hết hạn mức. Vui lòng thử lại sau."),
+            "timeout": (504, "Trợ lý AI phản hồi quá lâu. Vui lòng thử lại."),
+            "blocked": (422, "Yêu cầu bị bộ lọc an toàn AI từ chối. Hãy diễn đạt lại rõ ràng hơn."),
+        }
+        status_code, detail = mapping.get(
+            error.code,
+            (502, "Trợ lý AI chưa thể xử lý yêu cầu lúc này. Vui lòng thử lại."),
+        )
+        return JSONResponse(status_code=status_code, content={"detail": detail})
 
     @app.exception_handler(psycopg.Error)
     async def database_failure(request: Request, _error: psycopg.Error):

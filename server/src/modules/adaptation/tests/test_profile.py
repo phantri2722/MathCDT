@@ -113,9 +113,15 @@ def test_suggestions_use_only_sufficient_comparable_episodes():
     unfinished = attempt(99)
     helped = tuple(replace(support_attempt(), id=number) for number in range(1, 4))
     sparse = EvidenceSnapshot(NOW, (unfinished, *helped[:2]))
-    assert select_support_suggestion(sparse, unfinished.id).help_level == "concept"
+    sparse_suggestion = select_support_suggestion(sparse, unfinished.id)
+    assert sparse_suggestion.help_level == "concept"
+    assert sparse_suggestion.based_on_history is False
+    assert SKILL.name_vi in sparse_suggestion.label
     enough = EvidenceSnapshot(NOW, (unfinished, *helped))
-    assert select_support_suggestion(enough, unfinished.id).help_level == "hint"
+    enough_suggestion = select_support_suggestion(enough, unfinished.id)
+    assert enough_suggestion.help_level == "hint"
+    assert enough_suggestion.based_on_history is True
+    assert SKILL.name_vi in enough_suggestion.label
     assert select_support_suggestion(
         EvidenceSnapshot(NOW, (attempt(99, complete=True), *helped)), unfinished.id,
     ) is None

@@ -22,6 +22,7 @@ from server.src.modules.mathematics import (
     validate_stack_equation,
 )
 
+from .authoring_ai import ExerciseAuthoringProvider, GeminiExerciseAuthoringProvider
 from .model import (
     AttemptState,
     Exercise,
@@ -167,9 +168,34 @@ def _check_and_save(
             transaction.add_error_observation(check_id, patterns[match])
 
 
+def _sanitize_ai_metadata(
+    problem_kind: ProblemKind,
+    assume_pos: bool,
+    primary_skill_key: str | None,
+    difficulty_rank: int | None,
+    valid_skill_keys: set[str],
+) -> tuple[bool, str | None, int | None]:
+    clean_assume_pos = bool(assume_pos) if problem_kind == "equation" else False
+    clean_skill = (
+        primary_skill_key.strip()
+        if isinstance(primary_skill_key, str) and primary_skill_key.strip() in valid_skill_keys
+        else None
+    )
+    if isinstance(difficulty_rank, int) and not isinstance(difficulty_rank, bool):
+        clean_difficulty = max(1, min(5, difficulty_rank))
+    else:
+        clean_difficulty = None
+    return clean_assume_pos, clean_skill, clean_difficulty
+
+
 class PracticeService:
-    def __init__(self, repository: PracticeRepository):
+    def __init__(
+        self,
+        repository: PracticeRepository,
+        authoring_provider: ExerciseAuthoringProvider | None = None,
+    ):
         self.repository = repository
+        self.authoring_provider = authoring_provider or GeminiExerciseAuthoringProvider()
 
     def create_attempt(
         self,
@@ -490,6 +516,110 @@ class PracticeService:
             "message": res.message,
             "params": {},
             "solution": res.solution,
+        }
+
+    def ai_generate_exercise(self, actor: VerifiedAccount, prompt: str) -> dict:
+        if actor.role not in ("teacher", "admin"):
+            raise PracticeForbidden("Role not permitted")
+        cleaned_prompt = prompt.strip()
+        if not cleaned_prompt:
+            raise PracticeValidationError("Vui lòng nhập mô tả bài tập cần tạo.")
+
+        skills = self.list_skills(actor)
+        valid_skill_keys = {skill.skill_key for skill in skills}
+
+        def _evaluate_candidate(candidate):
+            eq = candidate.equation_text.strip()
+            assume_pos, skill_key, difficulty_rank = _sanitize_ai_metadata(
+                candidate.problem_kind,
+                candidate.assume_pos,
+                candidate.primary_skill_key,
+                candidate.difficulty_rank,
+                valid_skill_keys,
+            )
+            preview = self.preview_exercise(
+                actor,
+                eq,
+                problem_kind=candidate.problem_kind,
+                assume_pos=assume_pos,
+            )
+            if preview["status"] != "invalid" and is_trivially_already_solved(
+                eq, kind=candidate.problem_kind
+            ):
+                preview = {
+                    "status": "invalid",
+                    "reason": "already_solved",
+                    "message": "The equation is already in solved form",
+                    "params": {},
+                    "solution": None,
+                }
+            return eq, assume_pos, skill_key, difficulty_rank, preview
+
+        candidate = self.authoring_provider.generate_exercise(cleaned_prompt, skills)
+        eq, assume_pos, skill_key, difficulty_rank, preview = _evaluate_candidate(candidate)
+
+        if preview["status"] == "invalid" or preview.get("reason") == "already_solved":
+            feedback = (
+                preview.get("message")
+                or preview.get("reason")
+                or "Biểu thức chưa hợp lệ theo cú pháp STACK"
+            )
+            candidate = self.authoring_provider.generate_exercise(
+                cleaned_prompt,
+                skills,
+                feedback=str(feedback),
+            )
+            eq, assume_pos, skill_key, difficulty_rank, preview = _evaluate_candidate(candidate)
+
+        return {
+            "equation_text": eq,
+            "problem_kind": candidate.problem_kind,
+            "assume_pos": assume_pos,
+            "statement": _normalize_statement(candidate.statement),
+            "primary_skill_key": skill_key,
+            "difficulty_rank": difficulty_rank,
+            "preview": preview,
+        }
+
+    def ai_classify_exercise(
+        self,
+        actor: VerifiedAccount,
+        equation_text: str,
+        *,
+        statement: str | None = None,
+    ) -> dict:
+        if actor.role not in ("teacher", "admin"):
+            raise PracticeForbidden("Role not permitted")
+        cleaned_equation = equation_text.strip()
+        if not cleaned_equation:
+            raise PracticeValidationError("Vui lòng nhập biểu thức hoặc phương trình trước khi phân loại.")
+
+        skills = self.list_skills(actor)
+        valid_skill_keys = {skill.skill_key for skill in skills}
+        candidate = self.authoring_provider.classify_exercise(
+            cleaned_equation,
+            _normalize_statement(statement),
+            skills,
+        )
+        assume_pos, skill_key, difficulty_rank = _sanitize_ai_metadata(
+            candidate.problem_kind,
+            candidate.assume_pos,
+            candidate.primary_skill_key,
+            candidate.difficulty_rank,
+            valid_skill_keys,
+        )
+        preview = self.preview_exercise(
+            actor,
+            cleaned_equation,
+            problem_kind=candidate.problem_kind,
+            assume_pos=assume_pos,
+        )
+        return {
+            "problem_kind": candidate.problem_kind,
+            "assume_pos": assume_pos,
+            "primary_skill_key": skill_key,
+            "difficulty_rank": difficulty_rank,
+            "preview": preview,
         }
 
     def delete_exercise(self, actor: VerifiedAccount, exercise_id: int) -> None:

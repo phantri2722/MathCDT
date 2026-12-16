@@ -38,6 +38,7 @@ type MathStepInputProps = {
   ariaLabel: string;
   fallback: React.ReactNode;
   keyLabels?: { or: string; and: string };
+  focusRef?: React.MutableRefObject<(() => void) | null>;
 };
 
 let keyboardSet = false;
@@ -51,33 +52,128 @@ function setVirtualKeyboardContainer(target: HTMLElement) {
     vk.container = target;
   }
 }
-const keyboardLayout = (k: { or: string; and: string }) => ({
-  rows: [
-    ["7", "8", "9", "+", "-", "x", "y", "[backspace]"],
-    [
-      "4",
-      "5",
-      "6",
-      "\\times",
-      { label: "÷", insert: "\\frac{#@}{#?}" },
-      "#@^{#?}",
-      "\\sqrt{#0}",
-      "\\left|#0\\right|",
+const VIETNAMESE_CHARS_RE = /[\u00C0-\u024F\u1E00-\u1EFF]/;
+const DELIMITED_MATH_RE = /(`[^`\n]+`|\$(?!\d+(?:[.,]\d+)?(?:\s|$))[^$\n]+\$)/g;
+const INLINE_MATH_RE = /(?<![\w/])((?:(?:gcd|lcm|sqrt|abs|binomial|C|ln|lg|logbase|sin|cos|tan|exp|union|intersection|setdifference)\([^()\n]+\)|[A-Za-z0-9_()^*/+\-.[\]{}]+(?:\s*(?:<=|>=|[=<>])\s*[A-Za-z0-9_()^*/+\-.[\]{}]+)+|[A-Za-z0-9_()]+\^[A-Za-z0-9_()]+))(?![\w])/g;
+
+function renderInlineMathSpan(raw: string, key: string): React.ReactNode {
+  if (raw.startsWith("`") && raw.endsWith("`")) {
+    const inner = raw.slice(1, -1).trim();
+    if (inner && !VIETNAMESE_CHARS_RE.test(inner) && !inner.includes(".") && maximaToTex(inner) !== null) {
+      return <MaximaMath key={key} value={inner} />;
+    }
+    return <code key={key}>{inner}</code>;
+  }
+  if (raw.startsWith("$") && raw.endsWith("$")) {
+    const inner = raw.slice(1, -1).trim();
+    if (inner && maximaToTex(inner) !== null) {
+      return <MaximaMath key={key} value={inner} />;
+    }
+    const html = katex.renderToString(inner, { throwOnError: false, strict: false });
+    return <span key={key} dangerouslySetInnerHTML={{ __html: html }} />;
+  }
+  return raw;
+}
+
+function renderProseSegment(segment: string, keyPrefix: string): React.ReactNode[] {
+  const parts: React.ReactNode[] = [];
+  let lastIndex = 0;
+  INLINE_MATH_RE.lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = INLINE_MATH_RE.exec(segment)) !== null) {
+    const expr = match[1];
+    const hasOperators = /[=<>^*+/]|^[A-Za-z]+\(/.test(expr);
+    if (!hasOperators || VIETNAMESE_CHARS_RE.test(expr) || maximaToTex(expr) === null) {
+      continue;
+    }
+    if (match.index > lastIndex) {
+      parts.push(segment.slice(lastIndex, match.index));
+    }
+    parts.push(<MaximaMath key={`${keyPrefix}-m-${match.index}`} value={expr} />);
+    lastIndex = match.index + expr.length;
+  }
+  if (lastIndex < segment.length) {
+    parts.push(segment.slice(lastIndex));
+  }
+  return parts;
+}
+
+/** Renders Vietnamese prose with inline KaTeX for delimited (`...`, $...$) and standalone math expressions. */
+export function MathRichText({ text }: { text: string }) {
+  const nodes: React.ReactNode[] = [];
+  let lastIndex = 0;
+  DELIMITED_MATH_RE.lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = DELIMITED_MATH_RE.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      nodes.push(...renderProseSegment(text.slice(lastIndex, match.index), `p-${lastIndex}`));
+    }
+    nodes.push(renderInlineMathSpan(match[0], `d-${match.index}`));
+    lastIndex = match.index + match[0].length;
+  }
+  if (lastIndex < text.length) {
+    nodes.push(...renderProseSegment(text.slice(lastIndex), `p-${lastIndex}`));
+  }
+  return <>{nodes}</>;
+}
+
+const keyboardLayouts = (k: { or: string; and: string }) => [
+  {
+    label: "Cơ bản",
+    rows: [
+      ["7", "8", "9", "+", "-", "x", "y", "[backspace]"],
+      [
+        "4",
+        "5",
+        "6",
+        "\\times",
+        { label: "÷", insert: "\\frac{#@}{#?}" },
+        "#@^{#?}",
+        "\\sqrt{#0}",
+        "\\left|#0\\right|",
+      ],
+      ["1", "2", "3", "(", ")", "=", "<", ">"],
+      [
+        "0",
+        ".",
+        ",",
+        "\\le",
+        "\\ge",
+        { label: k.or, insert: "\\lor " },
+        { label: k.and, insert: "\\land " },
+        "[left]",
+        "[right]",
+      ],
     ],
-    ["1", "2", "3", "(", ")", "=", "<", ">"],
-    [
-      "0",
-      ".",
-      "-",
-      "\\le",
-      "\\ge",
-      { label: k.or, insert: "\\lor " },
-      { label: k.and, insert: "\\land " },
-      "[left]",
-      "[right]",
+  },
+  {
+    label: "Hàm & Ký hiệu",
+    rows: [
+      [
+        { label: "sin", insert: "\\sin\\left(#0\\right)" },
+        { label: "cos", insert: "\\cos\\left(#0\\right)" },
+        { label: "tan", insert: "\\tan\\left(#0\\right)" },
+        { label: "ln", insert: "\\ln\\left(#0\\right)" },
+        { label: "lg", insert: "\\lg\\left(#0\\right)" },
+        { label: "log_b", insert: "\\mathrm{logbase}\\left(#?,#?\\right)" },
+        { label: "e^x", insert: "e^{#0}" },
+        "[backspace]",
+      ],
+      ["a", "b", "c", "n", "k", "t", "z", "\\pi"],
+      [
+        { label: "C(n,k)", insert: "\\mathrm{C}\\left(#?,#?\\right)" },
+        { label: "n!", insert: "!" },
+        { label: "gcd", insert: "\\mathrm{gcd}\\left(#?,#?\\right)" },
+        { label: "lcm", insert: "\\mathrm{lcm}\\left(#?,#?\\right)" },
+        { label: "{ }", insert: "\\left\\{#0\\right\\}" },
+        { label: "[ ]", insert: "\\left[#0\\right]" },
+        { label: "∪", insert: "\\mathrm{union}\\left(#?,#?\\right)" },
+        { label: "∩", insert: "\\mathrm{intersection}\\left(#?,#?\\right)" },
+      ],
+      ["e", ",", "(", ")", "+", "-", "[left]", "[right]"],
     ],
-  ],
-});
+  },
+];
 
 /** MathLive field for one STACK step; reports Maxima strings and falls back until loaded. */
 export function MathStepInput({
@@ -89,6 +185,7 @@ export function MathStepInput({
   ariaLabel,
   fallback,
   keyLabels = { or: "hoặc", and: "và" },
+  focusRef,
 }: MathStepInputProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const fieldRef = useRef<MathfieldElement | null>(null);
@@ -145,9 +242,7 @@ export function MathStepInput({
         mf.mathVirtualKeyboardPolicy = "auto";
         if (!keyboardSet) {
           keyboardSet = true;
-          window.mathVirtualKeyboard.layouts = [
-            keyboardLayout(handlers.current.keyLabels),
-          ];
+          window.mathVirtualKeyboard.layouts = keyboardLayouts(handlers.current.keyLabels);
         }
         mf.addEventListener("input", onInput);
         mf.addEventListener("keydown", onKeyDown, true);
@@ -181,6 +276,12 @@ export function MathStepInput({
       }
     };
   }, [id]);
+
+  useEffect(() => {
+    if (!focusRef) return;
+    focusRef.current = ready ? () => { fieldRef.current?.focus(); } : null;
+    return () => { focusRef.current = null; };
+  }, [ready, focusRef]);
 
   useEffect(() => {
     const field = fieldRef.current;

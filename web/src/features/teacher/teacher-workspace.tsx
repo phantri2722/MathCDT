@@ -1,20 +1,23 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   BookPlus,
   CalendarClock,
   CheckCircle2,
   ChevronDown,
+  CircleHelp,
   ClipboardList,
   Clock3,
   Eye,
   GraduationCap,
+  LoaderCircle,
   Pencil,
   Plus,
   Search,
   Send,
   Trash2,
+  TriangleAlert,
   Users,
   X,
 } from "lucide-react";
@@ -22,6 +25,8 @@ import { apiRequest } from "@/shared/api/client";
 import { useAuth } from "@/features/accounts/auth-context";
 import {
   PROBLEM_KIND_LABELS,
+  STEP_STATUS_LABELS,
+  STEP_STATUS_TONES,
   adaptAttempt,
   adaptSummary,
   resolveExerciseTitle,
@@ -32,6 +37,7 @@ import {
   type AttemptSummary,
   type AttemptSummaryResponse,
   type SkillSummary,
+  type StepStatus,
 } from "@/shared/learning";
 import { MaximaMath } from "@/shared/math/math-step-input";
 import { Modal } from "@/shared/ui/dialog";
@@ -58,6 +64,7 @@ interface AccountListResponse {
 }
 
 type TeacherTab = "assign" | "list" | "students";
+const TAB_ORDER: TeacherTab[] = ["assign", "list", "students"];
 
 const statusLabels: Record<Assignment["status"], string> = {
   not_started: "Chưa bắt đầu",
@@ -65,13 +72,12 @@ const statusLabels: Record<Assignment["status"], string> = {
   completed: "Hoàn thành",
 };
 
-const stepStatusInfo: Record<string, { label: string; tone: "success" | "danger" | "warning" | "neutral" }> = {
-  valid: { label: "Hợp lệ", tone: "success" },
-  invalid: { label: "Chưa đúng", tone: "danger" },
-  unsupported: { label: "Ngoài phạm vi", tone: "warning" },
-  check_failed: { label: "Lỗi kiểm tra", tone: "warning" },
-  outdated: { label: "Cần kiểm tra lại", tone: "neutral" },
-};
+function StepStatusIcon({ status }: { status: StepStatus }) {
+  if (status === "valid") return <CheckCircle2 size={12} aria-hidden="true" />;
+  if (status === "invalid" || status === "check_failed") return <TriangleAlert size={12} aria-hidden="true" />;
+  if (status === "pending") return <LoaderCircle size={12} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />;
+  return <CircleHelp size={12} aria-hidden="true" />;
+}
 
 function formatDateTime(iso: string | null): string {
   if (!iso) return "";
@@ -96,14 +102,19 @@ function toDatetimeLocalValue(iso: string | null): string {
 
 export function TeacherWorkspace() {
   const { user } = useAuth();
-  const { exercises, assignments, ready, error, reload, createExercise, previewExercise } = useLearning();
+  const { exercises, assignments, ready, error, reload, createExercise, previewExercise, aiGenerateExercise, aiClassifyExercise } = useLearning();
   const isStaff = user?.role === "teacher" || user?.role === "admin";
 
   const [tab, setTab] = useState<TeacherTab>("assign");
   const [skills, setSkills] = useState<SkillSummary[]>([]);
+  const [skillsError, setSkillsError] = useState<string | null>(null);
   const [students, setStudents] = useState<StudentAccount[]>([]);
   const [studentQuery, setStudentQuery] = useState("");
   const [loadingStudents, setLoadingStudents] = useState(false);
+  const [studentsError, setStudentsError] = useState<string | null>(null);
+  const tabRefs = useRef<Record<TeacherTab, HTMLButtonElement | null>>({ assign: null, list: null, students: null });
+  const bankSearchRef = useRef<HTMLInputElement>(null);
+  const studentSearchRef = useRef<HTMLInputElement>(null);
 
   // Tab 1: Create & Assign state
   const [selectedStudents, setSelectedStudents] = useState<StudentAccount[]>([]);
@@ -140,22 +151,35 @@ export function TeacherWorkspace() {
 
   const fetchStudents = useCallback(async (q: string) => {
     setLoadingStudents(true);
+    setStudentsError(null);
     try {
       const params = new URLSearchParams({ role: "student", limit: "50" });
       if (q.trim()) params.set("q", q.trim());
       const res = await apiRequest<AccountListResponse>(`/accounts?${params.toString()}`);
       setStudents(res.items);
-    } catch {
+    } catch (failure) {
       setStudents([]);
+      setStudentsError(failure instanceof Error ? failure.message : "Chưa thể tải danh sách học sinh.");
     } finally {
       setLoadingStudents(false);
     }
   }, []);
 
+  const loadSkills = useCallback(async () => {
+    setSkillsError(null);
+    try {
+      const rows = await apiRequest<SkillSummary[]>("/skills");
+      setSkills(rows);
+    } catch (failure) {
+      setSkills([]);
+      setSkillsError(failure instanceof Error ? failure.message : "Chưa thể tải danh sách kỹ năng.");
+    }
+  }, []);
+
   useEffect(() => {
     if (!isStaff) return;
-    void apiRequest<SkillSummary[]>("/skills").then(setSkills).catch(() => setSkills([]));
-  }, [isStaff]);
+    void loadSkills();
+  }, [isStaff, loadSkills]);
 
   useEffect(() => {
     if (!isStaff) return;
@@ -164,6 +188,22 @@ export function TeacherWorkspace() {
     }, 180);
     return () => clearTimeout(handle);
   }, [isStaff, studentQuery, fetchStudents]);
+
+  const hasUnsavedDraft = Boolean(
+    authorForm.equationText.trim() ||
+    authorForm.statement.trim() ||
+    note.trim() ||
+    dueAtLocal.trim(),
+  );
+  useEffect(() => {
+    if (!hasUnsavedDraft) return;
+    const warnBeforeLeaving = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warnBeforeLeaving);
+    return () => window.removeEventListener("beforeunload", warnBeforeLeaving);
+  }, [hasUnsavedDraft]);
 
   const sortedStudents = useMemo(() => {
     return [...students].sort((a, b) => Number(isStudentVerified(b)) - Number(isStudentVerified(a)));
@@ -222,10 +262,12 @@ export function TeacherWorkspace() {
     if (sourceMode === "existing") {
       if (!selectedExerciseId) {
         setAssignError("Vui lòng chọn một bài tập từ ngân hàng.");
+        bankSearchRef.current?.focus();
         return;
       }
       if (selectedStudents.length === 0) {
         setAssignError("Vui lòng chọn ít nhất một học sinh trước khi giao bài.");
+        studentSearchRef.current?.focus();
         return;
       }
     } else if (!authorForm.equationText.trim()) {
@@ -407,11 +449,33 @@ export function TeacherWorkspace() {
         </div>
       </header>
 
-      <div className="teacher-tabs" role="tablist" aria-label="Chức năng giảng viên">
+      <div
+        className="teacher-tabs"
+        role="tablist"
+        aria-label="Chức năng giảng viên"
+        onKeyDown={(event) => {
+          const currentIdx = TAB_ORDER.indexOf(tab);
+          let nextIdx = -1;
+          if (event.key === "ArrowRight") nextIdx = (currentIdx + 1) % TAB_ORDER.length;
+          else if (event.key === "ArrowLeft") nextIdx = (currentIdx - 1 + TAB_ORDER.length) % TAB_ORDER.length;
+          else if (event.key === "Home") nextIdx = 0;
+          else if (event.key === "End") nextIdx = TAB_ORDER.length - 1;
+          if (nextIdx >= 0) {
+            event.preventDefault();
+            const nextTab = TAB_ORDER[nextIdx];
+            setTab(nextTab);
+            requestAnimationFrame(() => tabRefs.current[nextTab]?.focus());
+          }
+        }}
+      >
         <button
+          ref={(el) => { tabRefs.current.assign = el; }}
+          id="teacher-tab-assign"
           type="button"
           role="tab"
           aria-selected={tab === "assign"}
+          aria-controls="teacher-panel-assign"
+          tabIndex={tab === "assign" ? 0 : -1}
           className={`teacher-tab ${tab === "assign" ? "is-active" : ""}`}
           onClick={() => setTab("assign")}
         >
@@ -419,9 +483,13 @@ export function TeacherWorkspace() {
           Tạo &amp; giao bài
         </button>
         <button
+          ref={(el) => { tabRefs.current.list = el; }}
+          id="teacher-tab-list"
           type="button"
           role="tab"
           aria-selected={tab === "list"}
+          aria-controls="teacher-panel-list"
+          tabIndex={tab === "list" ? 0 : -1}
           className={`teacher-tab ${tab === "list" ? "is-active" : ""}`}
           onClick={() => setTab("list")}
         >
@@ -430,9 +498,13 @@ export function TeacherWorkspace() {
           <span className="teacher-tab-count">({assignments.length})</span>
         </button>
         <button
+          ref={(el) => { tabRefs.current.students = el; }}
+          id="teacher-tab-students"
           type="button"
           role="tab"
           aria-selected={tab === "students"}
+          aria-controls="teacher-panel-students"
+          tabIndex={tab === "students" ? 0 : -1}
           className={`teacher-tab ${tab === "students" ? "is-active" : ""}`}
           onClick={() => setTab("students")}
         >
@@ -442,19 +514,25 @@ export function TeacherWorkspace() {
       </div>
 
       {tab === "assign" && (
-        <div className="teacher-assign-grid">
+        <div
+          id="teacher-panel-assign"
+          role="tabpanel"
+          aria-labelledby="teacher-tab-assign"
+          className="teacher-assign-grid"
+        >
           {/* Primary column: Exercise content */}
           <section className="teacher-card" aria-labelledby="author-assign-title">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 id="author-assign-title" className="text-base font-semibold text-neutral-100">
                 Nội dung bài tập
               </h2>
-              <div className="inline-flex rounded-lg bg-neutral-20 p-0.5 text-xs">
+              <div className="inline-flex rounded-lg border border-neutral-30 bg-neutral-20 p-0.5 text-xs" role="group" aria-label="Nguồn bài tập">
                 <button
                   type="button"
+                  aria-pressed={sourceMode === "new"}
                   className={`min-h-[30px] rounded-md px-3 py-1 transition-colors ${
                     sourceMode === "new"
-                      ? "bg-white font-medium text-neutral-100 shadow-xs"
+                      ? "bg-surface-elevated font-medium text-neutral-100 shadow-xs"
                       : "text-neutral-70 hover:text-neutral-100"
                   }`}
                   onClick={() => {
@@ -466,9 +544,10 @@ export function TeacherWorkspace() {
                 </button>
                 <button
                   type="button"
+                  aria-pressed={sourceMode === "existing"}
                   className={`min-h-[30px] rounded-md px-3 py-1 transition-colors ${
                     sourceMode === "existing"
-                      ? "bg-white font-medium text-neutral-100 shadow-xs"
+                      ? "bg-surface-elevated font-medium text-neutral-100 shadow-xs"
                       : "text-neutral-70 hover:text-neutral-100"
                   }`}
                   onClick={() => {
@@ -490,7 +569,11 @@ export function TeacherWorkspace() {
                     setAssignError(null);
                   }}
                   skills={skills}
+                  skillsError={skillsError}
+                  onRetrySkills={() => void loadSkills()}
                   onPreview={previewExercise}
+                  onAiGenerate={aiGenerateExercise}
+                  onAiClassify={aiClassifyExercise}
                   idPrefix="teacher-assign"
                 />
               ) : (
@@ -502,8 +585,10 @@ export function TeacherWorkspace() {
                       aria-hidden="true"
                     />
                     <input
+                      ref={bankSearchRef}
                       type="search"
-                      className="w-full rounded-[10px] border border-neutral-50 bg-white py-2 pr-3 pl-9 text-sm text-neutral-90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-focus"
+                      aria-label="Tìm bài tập trong ngân hàng"
+                      className="w-full rounded-[10px] border border-neutral-50 bg-surface-input py-2 pr-3 pl-9 text-sm text-neutral-90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-focus focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus-ring"
                       placeholder="Tìm theo tên bài, đề bài hoặc phương trình..."
                       value={bankQuery}
                       onChange={(event) => setBankQuery(event.target.value)}
@@ -521,7 +606,7 @@ export function TeacherWorkspace() {
                           className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3.5 py-2.5 text-sm transition-colors ${
                             selectedExerciseId === item.id
                               ? "border-primary bg-primary-bg"
-                              : "border-neutral-40 bg-white hover:border-primary"
+                              : "border-neutral-40 bg-neutral-10 hover:border-primary"
                           }`}
                         >
                           <input
@@ -569,7 +654,7 @@ export function TeacherWorkspace() {
                 {selectedStudents.length > 0 ? (
                   <button
                     type="button"
-                    className="text-xs font-medium text-neutral-60 hover:text-neutral-100"
+                    className="inline-flex min-h-[28px] items-center rounded-md px-2 py-1 text-xs font-medium text-neutral-60 hover:bg-neutral-20 hover:text-neutral-100"
                     onClick={() => setSelectedStudents([])}
                   >
                     Bỏ chọn
@@ -578,7 +663,7 @@ export function TeacherWorkspace() {
                   verifiedStudents.length > 0 && (
                     <button
                       type="button"
-                      className="text-xs font-medium text-neutral-60 hover:text-neutral-100"
+                      className="inline-flex min-h-[28px] items-center rounded-md px-2 py-1 text-xs font-medium text-neutral-60 hover:bg-neutral-20 hover:text-neutral-100"
                       onClick={selectAllVerified}
                     >
                       Chọn tất cả
@@ -594,8 +679,9 @@ export function TeacherWorkspace() {
                   aria-hidden="true"
                 />
                 <input
+                  ref={studentSearchRef}
                   type="search"
-                  className="w-full rounded-[10px] border border-neutral-50 bg-white py-2 pr-3 pl-9 text-sm text-neutral-90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-focus"
+                  className="w-full rounded-[10px] border border-neutral-50 bg-surface-input py-2 pr-3 pl-9 text-sm text-neutral-90 placeholder:text-neutral-60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-focus focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus-ring"
                   placeholder="Tìm email học sinh..."
                   value={studentQuery}
                   onChange={(event) => setStudentQuery(event.target.value)}
@@ -623,6 +709,13 @@ export function TeacherWorkspace() {
               <div className="teacher-student-list mt-2.5">
                 {loadingStudents ? (
                   <p className="py-4 text-center text-xs text-neutral-60">Đang tìm học sinh…</p>
+                ) : studentsError ? (
+                  <div role="alert" className="flex flex-col items-center gap-2 rounded-lg border border-danger-border bg-danger-bg px-3 py-3 text-center text-xs text-danger">
+                    <p>{studentsError}</p>
+                    <Button variant="outline" size="sm" onClick={() => void fetchStudents(studentQuery)}>
+                      Thử lại
+                    </Button>
+                  </div>
                 ) : sortedStudents.length === 0 ? (
                   <p className="py-4 text-center text-xs text-neutral-60">Không tìm thấy học sinh phù hợp.</p>
                 ) : (
@@ -644,7 +737,7 @@ export function TeacherWorkspace() {
                         <div className="min-w-0 flex-1">
                           <div className="truncate font-medium text-neutral-90">{student.email}</div>
                           {!verified && (
-                            <div className="text-[11px] text-neutral-60">Chưa xác thực email</div>
+                            <div className="text-xs text-neutral-60">Chưa xác thực email</div>
                           )}
                         </div>
                       </label>
@@ -662,7 +755,7 @@ export function TeacherWorkspace() {
                   </span>
                   <textarea
                     rows={2}
-                    className="rounded-[10px] border border-neutral-50 bg-white px-3 py-2 text-sm text-neutral-90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-focus"
+                    className="rounded-[10px] border border-neutral-50 bg-surface-input px-3 py-2 text-sm text-neutral-90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-focus focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus-ring"
                     placeholder="vd: Ôn lại quy tắc chuyển vế nhé."
                     value={note}
                     onChange={(event) => setNote(event.target.value)}
@@ -675,7 +768,7 @@ export function TeacherWorkspace() {
                   </span>
                   <input
                     type="datetime-local"
-                    className="rounded-[10px] border border-neutral-50 bg-white px-3 py-2 text-sm text-neutral-90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-focus"
+                    className="rounded-[10px] border border-neutral-50 bg-surface-input px-3 py-2 text-sm text-neutral-90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-focus focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus-ring"
                     value={dueAtLocal}
                     onChange={(event) => setDueAtLocal(event.target.value)}
                   />
@@ -701,8 +794,8 @@ export function TeacherWorkspace() {
               )
             )}
 
-            {assignError && <p role="alert" className="text-xs text-rose-600">{assignError}</p>}
-            {assignSuccess && <p role="status" className="text-xs text-emerald-700">{assignSuccess}</p>}
+            {assignError && <p role="alert" className="text-xs text-danger">{assignError}</p>}
+            {assignSuccess && <p role="status" className="text-xs text-success">{assignSuccess}</p>}
 
             <Button
               size="md"
@@ -722,7 +815,12 @@ export function TeacherWorkspace() {
       )}
 
       {tab === "list" && (
-        <section className="teacher-card" aria-labelledby="assigned-list-title">
+        <section
+          id="teacher-panel-list"
+          role="tabpanel"
+          aria-labelledby="teacher-tab-list"
+          className="teacher-card"
+        >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 id="assigned-list-title" className="text-base font-semibold text-neutral-100">
               Danh sách bài đã giao
@@ -730,14 +828,16 @@ export function TeacherWorkspace() {
             <div className="flex flex-wrap items-center gap-2">
               <input
                 type="search"
-                className="rounded-[10px] border border-neutral-50 bg-white px-3 py-1.5 text-sm text-neutral-90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-focus"
+                aria-label="Lọc bài đã giao theo email hoặc đề bài"
+                className="rounded-[10px] border border-neutral-50 bg-surface-input px-3 py-1.5 text-sm text-neutral-90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-focus focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus-ring"
                 placeholder="Lọc theo email hoặc đề bài..."
                 value={listQuery}
                 onChange={(event) => setListQuery(event.target.value)}
               />
               <div className="relative">
                 <select
-                  className="appearance-none rounded-[10px] border border-neutral-50 bg-white py-1.5 pr-9 pl-3 text-sm text-neutral-90 focus:border-primary focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-primary-focus"
+                  aria-label="Lọc bài đã giao theo trạng thái"
+                  className="appearance-none rounded-[10px] border border-neutral-50 bg-surface-input py-1.5 pr-9 pl-3 text-sm text-neutral-90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-focus focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus-ring"
                   value={listStatus}
                   onChange={(event) => setListStatus(event.target.value as "all" | Assignment["status"])}
                 >
@@ -819,20 +919,33 @@ export function TeacherWorkspace() {
       )}
 
       {tab === "students" && (
-        <div className="teacher-inspector-grid">
+        <div
+          id="teacher-panel-students"
+          role="tabpanel"
+          aria-labelledby="teacher-tab-students"
+          className="teacher-inspector-grid"
+        >
           <section className="teacher-card" aria-labelledby="students-browse-title">
             <h2 id="students-browse-title" className="text-base font-semibold text-neutral-100">
               Danh sách học sinh
             </h2>
             <input
               type="search"
-              className="mt-3 w-full rounded-[10px] border border-neutral-50 bg-white px-3 py-2 text-sm text-neutral-90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-focus"
+              aria-label="Tìm học sinh theo email"
+              className="mt-3 w-full rounded-[10px] border border-neutral-50 bg-surface-input px-3 py-2 text-sm text-neutral-90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-focus focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus-ring"
               placeholder="Tìm email học sinh..."
               value={studentQuery}
               onChange={(event) => setStudentQuery(event.target.value)}
             />
             <div className="teacher-student-list mt-3">
-              {sortedStudents.map((student) => (
+              {studentsError ? (
+                <div role="alert" className="flex flex-col items-center gap-2 rounded-lg border border-danger-border bg-danger-bg px-3 py-3 text-center text-xs text-danger">
+                  <p>{studentsError}</p>
+                  <Button variant="outline" size="sm" onClick={() => void fetchStudents(studentQuery)}>
+                    Thử lại
+                  </Button>
+                </div>
+              ) : sortedStudents.map((student) => (
                 <button
                   key={student.id}
                   type="button"
@@ -842,7 +955,7 @@ export function TeacherWorkspace() {
                   <div className="min-w-0 flex-1">
                     <div className="truncate font-medium text-neutral-90">{student.email}</div>
                     {!isStudentVerified(student) && (
-                      <div className="text-[11px] text-neutral-60">Chưa xác thực</div>
+                      <div className="text-xs text-neutral-60">Chưa xác thực</div>
                     )}
                   </div>
                 </button>
@@ -872,7 +985,7 @@ export function TeacherWorkspace() {
                   </Button>
                 </div>
 
-                {attemptsError && <p role="alert" className="text-sm text-rose-600">{attemptsError}</p>}
+                {attemptsError && <p role="alert" className="text-sm text-danger">{attemptsError}</p>}
 
                 {loadingAttempts ? (
                   <p className="py-6 text-center text-sm text-neutral-60">Đang tải bài làm…</p>
@@ -927,7 +1040,7 @@ export function TeacherWorkspace() {
                     {inspectedAttempt.statement && (
                       <p className="mt-1 text-xs text-neutral-70">{inspectedAttempt.statement}</p>
                     )}
-                    <div className="mt-2 rounded-lg bg-white px-3 py-2 text-sm">
+                    <div className="mt-2 rounded-lg bg-neutral-10 px-3 py-2 text-sm">
                       <span className="mr-2 text-xs text-neutral-60">Đề bài:</span>
                       <MaximaMath value={inspectedAttempt.originalEquation} />
                     </div>
@@ -936,15 +1049,18 @@ export function TeacherWorkspace() {
                     ) : (
                       <ol className="mt-3 space-y-2">
                         {inspectedAttempt.steps.map((step) => {
-                          const info = stepStatusInfo[step.status] ?? stepStatusInfo.outdated;
+                          const status: StepStatus = step.status in STEP_STATUS_LABELS ? step.status : "outdated";
                           return (
-                            <li key={step.id} className="rounded-lg border border-neutral-40 bg-white px-3 py-2 text-sm">
+                            <li key={step.id} className="rounded-lg border border-neutral-40 bg-neutral-10 px-3 py-2 text-sm">
                               <div className="flex flex-wrap items-center justify-between gap-2">
                                 <div className="flex items-center gap-2">
                                   <span className="text-xs font-medium text-neutral-60">Bước {step.position}:</span>
                                   <MaximaMath value={step.equation} />
                                 </div>
-                                <Tag tone={info.tone}>{info.label}</Tag>
+                                <Tag tone={STEP_STATUS_TONES[status]}>
+                                  <StepStatusIcon status={status} />
+                                  {STEP_STATUS_LABELS[status]}
+                                </Tag>
                               </div>
                               {step.feedback && (
                                 <p className="mt-1 text-xs text-neutral-70">{step.feedback}</p>
@@ -975,7 +1091,7 @@ export function TeacherWorkspace() {
             <span>Lời nhắn cho học sinh</span>
             <textarea
               rows={2}
-              className="rounded-[10px] border border-neutral-50 bg-white px-3 py-2 text-neutral-90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-focus"
+              className="rounded-[10px] border border-neutral-50 bg-surface-input px-3 py-2 text-neutral-90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-focus focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus-ring"
               value={editNote}
               onChange={(event) => setEditNote(event.target.value)}
             />
@@ -984,12 +1100,12 @@ export function TeacherWorkspace() {
             <span>Hạn hoàn thành</span>
             <input
               type="datetime-local"
-              className="rounded-[10px] border border-neutral-50 bg-white px-3 py-2 text-neutral-90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-focus"
+              className="rounded-[10px] border border-neutral-50 bg-surface-input px-3 py-2 text-neutral-90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-focus focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus-ring"
               value={editDueLocal}
               onChange={(event) => setEditDueLocal(event.target.value)}
             />
           </label>
-          {editError && <p role="alert" className="text-rose-600">{editError}</p>}
+          {editError && <p role="alert" className="text-danger">{editError}</p>}
           <div className="flex justify-end gap-2 pt-2">
             <Button variant="outline" disabled={savingEdit} onClick={() => setEditingAssignment(null)}>
               Hủy
@@ -1011,7 +1127,7 @@ export function TeacherWorkspace() {
             Bạn có chắc muốn thu hồi bài giao cho <strong>{revokingAssignment?.studentEmail}</strong>?
             Các bài làm học sinh đã bắt đầu vẫn được giữ nguyên trong lịch sử.
           </p>
-          {revokeError && <p role="alert" className="text-rose-600">{revokeError}</p>}
+          {revokeError && <p role="alert" className="text-danger">{revokeError}</p>}
           <div className="flex justify-end gap-2 pt-2">
             <Button variant="outline" disabled={revoking} onClick={() => setRevokingAssignment(null)}>
               Hủy

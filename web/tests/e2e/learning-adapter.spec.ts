@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
-import { adaptAttempt, adaptExercise, adaptSummary, canonicalizeEquationInput, resolveExerciseTitle } from "../../src/shared/learning/adapter";
+import { adaptAttempt, adaptExercise, adaptSummary, canonicalizeEquationInput, resolveExerciseTitle, STEP_STATUS_LABELS } from "../../src/shared/learning/adapter";
+import { mathliveToMaxima, maximaToTex } from "../../src/shared/math/maxima";
 import type { AttemptResponse, CheckResponse } from "../../src/shared/learning/types";
 
 const exerciseId = "9223372036854775806";
@@ -166,4 +167,13 @@ test("equation input accepts capital X without lowercasing other identifiers or 
   const response = savedAttempt();
   response.steps.find(step => step.id === "103")!.equation_text = "2X+6=10";
   expect(adaptAttempt(response, exerciseId).steps[0].equation).toBe("2X+6=10");
+});
+
+test("maxima helpers render pi and factorials, strip quoted MathLive functions, and unify step labels", () => {
+  expect(maximaToTex("S = pi*5^2")).toContain("\\pi");
+  expect(maximaToTex("5!")).toBe("5!");
+  expect(mathliveToMaxima('"logbase"(x, 2)')).toBe("logbase(x, 2)");
+  expect(mathliveToMaxima('"union"({1}, {2})')).toBe("union({1}, {2})");
+  expect(STEP_STATUS_LABELS.invalid).toBe("Chưa tương đương");
+  expect(STEP_STATUS_LABELS.unsupported).toBe("Chưa hỗ trợ");
 });

@@ -130,6 +130,33 @@ class PreviewExerciseResponse(BaseModel):
     solution: str | None = None
 
 
+class AIGenerateExerciseRequest(RequestModel):
+    prompt: Annotated[str, StringConstraints(min_length=1, max_length=2000)]
+
+
+class AIGenerateExerciseResponse(BaseModel):
+    equation_text: str
+    problem_kind: ProblemKind
+    assume_pos: bool = False
+    statement: str | None = None
+    primary_skill_key: str | None = None
+    difficulty_rank: int | None = None
+    preview: PreviewExerciseResponse
+
+
+class AIClassifyExerciseRequest(RequestModel):
+    equation_text: Annotated[str, StringConstraints(min_length=1, max_length=1024)]
+    statement: Annotated[str, StringConstraints(max_length=2000)] | None = None
+
+
+class AIClassifyExerciseResponse(BaseModel):
+    problem_kind: ProblemKind
+    assume_pos: bool = False
+    primary_skill_key: str | None = None
+    difficulty_rank: int | None = None
+    preview: PreviewExerciseResponse
+
+
 class StepResponse(BaseModel):
     id: str
     position: int
@@ -403,6 +430,40 @@ def build_practice_router(
                 problem_kind=request.problem_kind,
                 assume_pos=request.assume_pos,
             )
+        )
+
+    @router.post("/exercises/ai-generate", response_model=AIGenerateExerciseResponse)
+    def ai_generate_exercise(
+        request: AIGenerateExerciseRequest,
+        actor: Annotated[VerifiedAccount, Depends(write_caller)],
+    ) -> AIGenerateExerciseResponse:
+        result = service.ai_generate_exercise(actor, request.prompt)
+        return AIGenerateExerciseResponse(
+            equation_text=result["equation_text"],
+            problem_kind=result["problem_kind"],
+            assume_pos=result["assume_pos"],
+            statement=result["statement"],
+            primary_skill_key=result["primary_skill_key"],
+            difficulty_rank=result["difficulty_rank"],
+            preview=PreviewExerciseResponse(**result["preview"]),
+        )
+
+    @router.post("/exercises/ai-classify", response_model=AIClassifyExerciseResponse)
+    def ai_classify_exercise(
+        request: AIClassifyExerciseRequest,
+        actor: Annotated[VerifiedAccount, Depends(write_caller)],
+    ) -> AIClassifyExerciseResponse:
+        result = service.ai_classify_exercise(
+            actor,
+            request.equation_text,
+            statement=request.statement,
+        )
+        return AIClassifyExerciseResponse(
+            problem_kind=result["problem_kind"],
+            assume_pos=result["assume_pos"],
+            primary_skill_key=result["primary_skill_key"],
+            difficulty_rank=result["difficulty_rank"],
+            preview=PreviewExerciseResponse(**result["preview"]),
         )
 
     @router.post("/exercises", response_model=ExerciseResponse, status_code=201)

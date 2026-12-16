@@ -183,5 +183,19 @@ def select_support_suggestion(evidence: EvidenceSnapshot, attempt_id: int) -> Su
             if rate is not None:
                 rates[level] = rate
     if "hint" in rates and ("concept" not in rates or rates["hint"] > rates["concept"]):
-        return SupportSuggestion("hint", "Bạn có thể thử một gợi ý.", True)
-    return SupportSuggestion("concept", "Bạn có thể xem lại khái niệm.", bool(rates))
+        return SupportSuggestion(
+            "hint",
+            f"Từ các bài trước thuộc kỹ năng «{primary.name_vi}», gợi ý thường giúp bạn đi tiếp hiệu quả hơn.",
+            True,
+        )
+    if rates:
+        return SupportSuggestion(
+            "concept",
+            f"Từ các bài trước thuộc kỹ năng «{primary.name_vi}», xem lại khái niệm thường giúp bạn giải chắc hơn.",
+            True,
+        )
+    return SupportSuggestion(
+        "concept",
+        f"Bạn có thể bắt đầu bằng việc xem lại khái niệm cho kỹ năng «{primary.name_vi}» trước khi nhận gợi ý sâu hơn.",
+        False,
+    )

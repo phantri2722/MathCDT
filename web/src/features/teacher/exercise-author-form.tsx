@@ -1,9 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { AlertTriangle, CheckCircle2, ChevronDown, Eye, Keyboard, Sigma } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ChevronDown, Eye, Keyboard, LoaderCircle, Sigma, Sparkles } from "lucide-react";
 import { translateApiMessage } from "@/shared/api/client";
-import { PROBLEM_KIND_LABELS, type ExerciseVisibility, type ProblemKind, type SkillSummary, type StackPreview } from "@/shared/learning";
+import {
+  PROBLEM_KIND_LABELS,
+  type AIClassifyExerciseResponse,
+  type AIGenerateExerciseResponse,
+  type ExerciseVisibility,
+  type ProblemKind,
+  type SkillSummary,
+  type StackPreview,
+} from "@/shared/learning";
 import { MathStepInput, MaximaMath } from "@/shared/math/math-step-input";
 import { Button } from "@/shared/ui/primitives";
 import { SkillPicker } from "./skill-picker";
@@ -59,18 +67,32 @@ function previewStatusLabel(preview: StackPreview): { label: string; warn: boole
   return { label: preview.message || "Chưa thể giải tự động biểu thức này.", warn: true };
 }
 
+const AI_PROMPT_SUGGESTIONS = [
+  "Phương trình bậc nhất có phân số, độ khó trung bình",
+  "Tính đạo hàm của tích đa thức và sin(x)",
+  "Bài toán thực tế dùng định lý Pythagore",
+];
+
 export function ExerciseAuthorForm({
   value,
   onChange,
   skills,
+  skillsError,
+  onRetrySkills,
   onPreview,
+  onAiGenerate,
+  onAiClassify,
   editing = false,
   idPrefix = "author",
 }: {
   value: AuthorFormValue;
   onChange: (next: AuthorFormValue) => void;
   skills: SkillSummary[];
+  skillsError?: string | null;
+  onRetrySkills?: () => void;
   onPreview: (input: { equationText: string; problemKind: ProblemKind; assumePos: boolean }) => Promise<StackPreview>;
+  onAiGenerate?: (prompt: string) => Promise<AIGenerateExerciseResponse>;
+  onAiClassify?: (input: { equationText: string; statement?: string | null }) => Promise<AIClassifyExerciseResponse>;
   editing?: boolean;
   idPrefix?: string;
 }) {
@@ -79,13 +101,81 @@ export function ExerciseAuthorForm({
   const [previewing, setPreviewing] = useState(false);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [classificationOpen, setClassificationOpen] = useState(editing);
+  const [aiPrompt, setAiPrompt] = useState("");
+  const [aiGenerating, setAiGenerating] = useState(false);
+  const [aiClassifying, setAiClassifying] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const [aiNotice, setAiNotice] = useState<string | null>(null);
+
+  const aiBusy = aiGenerating || aiClassifying;
 
   function patch(partial: Partial<AuthorFormValue>, clearPreview = false) {
     if (clearPreview) {
       setPreview(null);
       setPreviewError(null);
     }
+    setAiError(null);
+    setAiNotice(null);
     onChange({ ...value, ...partial });
+  }
+
+  async function runAiGenerate() {
+    if (!onAiGenerate || !aiPrompt.trim() || aiBusy || previewing) return;
+    setAiGenerating(true);
+    setAiError(null);
+    setAiNotice(null);
+    setPreviewError(null);
+    try {
+      const result = await onAiGenerate(aiPrompt.trim());
+      onChange({
+        ...value,
+        equationText: result.equation_text,
+        problemKind: result.problem_kind,
+        assumePos: result.problem_kind === "equation" ? result.assume_pos : false,
+        statement: result.statement ?? "",
+        primarySkillKey: result.primary_skill_key ?? "",
+        difficultyRank: result.difficulty_rank ? String(result.difficulty_rank) : "",
+      });
+      setPreview(result.preview);
+      setClassificationOpen(true);
+      setAiNotice("AI đã tạo bản nháp và phân loại bên dưới. Bạn có thể chỉnh sửa lại trước khi lưu hoặc giao bài.");
+    } catch (failure) {
+      setAiError(failure instanceof Error ? failure.message : "Chưa thể tạo bài tập bằng AI.");
+    } finally {
+      setAiGenerating(false);
+    }
+  }
+
+  async function runAiClassify() {
+    if (!onAiClassify || !value.equationText.trim() || aiBusy || previewing) return;
+    setAiClassifying(true);
+    setAiError(null);
+    setAiNotice(null);
+    setPreviewError(null);
+    try {
+      const result = await onAiClassify({
+        equationText: value.equationText,
+        statement: value.statement.trim() || null,
+      });
+      onChange({
+        ...value,
+        problemKind: result.problem_kind,
+        assumePos: result.problem_kind === "equation" ? result.assume_pos : false,
+        primarySkillKey: result.primary_skill_key ?? "",
+        difficultyRank: result.difficulty_rank ? String(result.difficulty_rank) : "",
+      });
+      setPreview(result.preview);
+      setClassificationOpen(true);
+      setAiNotice(
+        result.preview.status === "invalid"
+          ? "AI đã phân loại dạng toán, kỹ năng và độ khó. Hãy kiểm tra cảnh báo cú pháp bên dưới."
+          : "AI đã tự phân loại dạng toán, kỹ năng và độ khó cho bài tập này.",
+      );
+    } catch (failure) {
+      setAiError(failure instanceof Error ? failure.message : "Chưa thể phân loại tự động.");
+    } finally {
+      setAiClassifying(false);
+    }
   }
 
   async function runPreview() {
@@ -121,13 +211,86 @@ export function ExerciseAuthorForm({
 
   return (
     <div className="flex flex-col gap-4 text-sm">
+      {!editing && onAiGenerate && (
+        <div className="rounded-xl border border-primary/25 bg-primary-bg/50 p-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <label htmlFor={`${idPrefix}-ai-prompt`} className="inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-100">
+              <Sparkles size={14} className="text-primary" aria-hidden="true" />
+              Tạo nhanh bằng AI
+            </label>
+            <span className="text-[11px] text-neutral-60">Tự sinh công thức, dạng toán, kỹ năng &amp; độ khó</span>
+          </div>
+          <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-start">
+            <textarea
+              id={`${idPrefix}-ai-prompt`}
+              rows={2}
+              disabled={aiBusy}
+              className="w-full flex-1 rounded-[10px] border border-neutral-50 bg-surface-input px-3 py-2 text-sm text-neutral-90 placeholder:text-neutral-60 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-focus focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus-ring"
+              placeholder="Mô tả bài toán muốn tạo (vd: Tạo bài phương trình bậc hai nghiệm đẹp, độ khó trung bình)..."
+              value={aiPrompt}
+              onChange={(event) => {
+                setAiPrompt(event.target.value);
+                setAiError(null);
+              }}
+              onKeyDown={(event) => {
+                if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
+                  event.preventDefault();
+                  void runAiGenerate();
+                }
+              }}
+            />
+            <Button
+              type="button"
+              size="sm"
+              className="shrink-0 sm:mt-0.5"
+              disabled={aiBusy || previewing || !aiPrompt.trim()}
+              onClick={() => void runAiGenerate()}
+            >
+              {aiGenerating ? (
+                <LoaderCircle size={14} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
+              ) : (
+                <Sparkles size={14} aria-hidden="true" />
+              )}
+              {aiGenerating ? "Đang tạo…" : "Tạo bài bằng AI"}
+            </Button>
+          </div>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {AI_PROMPT_SUGGESTIONS.map((suggestion) => (
+              <button
+                key={suggestion}
+                type="button"
+                disabled={aiBusy}
+                onClick={() => {
+                  setAiPrompt(suggestion);
+                  setAiError(null);
+                }}
+                className="rounded-full border border-neutral-40 bg-surface-elevated px-2.5 py-0.5 text-[11px] text-neutral-80 transition-colors hover:border-primary hover:text-neutral-100 disabled:opacity-50"
+              >
+                {suggestion}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {aiError && (
+        <p role="alert" className="rounded-lg border border-danger-border bg-danger-bg px-3 py-2 text-xs text-danger">
+          {aiError}
+        </p>
+      )}
+      {aiNotice && (
+        <p role="status" className="rounded-lg border border-primary/25 bg-primary-bg/40 px-3 py-2 text-xs text-neutral-90">
+          {aiNotice}
+        </p>
+      )}
+
       <div className="flex flex-col gap-2">
         <label className="flex flex-col gap-1.5" htmlFor={`${idPrefix}-kind`}>
           <span className="text-xs font-medium text-neutral-70">Dạng toán</span>
           <div className="relative">
             <select
               id={`${idPrefix}-kind`}
-              className="w-full appearance-none rounded-[10px] border border-neutral-50 bg-white py-2 pr-9 pl-3 text-neutral-90 focus:border-primary focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-primary-focus"
+              className="w-full appearance-none rounded-[10px] border border-neutral-50 bg-surface-input py-2 pr-9 pl-3 text-neutral-90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-focus focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus-ring"
               value={value.problemKind}
               onChange={(event) => {
                 const nextKind = event.target.value as ProblemKind;
@@ -169,15 +332,16 @@ export function ExerciseAuthorForm({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs font-medium text-neutral-70">Biểu thức / phương trình</span>
           <div
-            className="inline-flex rounded-lg bg-neutral-20 p-0.5 text-xs"
+            className="inline-flex rounded-lg border border-neutral-30 bg-neutral-20 p-0.5 text-xs"
             role="group"
             aria-label="Chế độ nhập công thức"
           >
             <button
               type="button"
+              aria-pressed={inputMode === "maxima"}
               className={`inline-flex min-h-[28px] items-center gap-1 rounded-md px-2.5 py-1 transition-colors ${
                 inputMode === "maxima"
-                  ? "bg-white font-medium text-neutral-100 shadow-xs"
+                  ? "bg-surface-elevated font-medium text-neutral-100 shadow-xs"
                   : "text-neutral-70 hover:text-neutral-100"
               }`}
               onClick={() => setInputMode("maxima")}
@@ -187,9 +351,10 @@ export function ExerciseAuthorForm({
             </button>
             <button
               type="button"
+              aria-pressed={inputMode === "mathlive"}
               className={`inline-flex min-h-[28px] items-center gap-1 rounded-md px-2.5 py-1 transition-colors ${
                 inputMode === "mathlive"
-                  ? "bg-white font-medium text-neutral-100 shadow-xs"
+                  ? "bg-surface-elevated font-medium text-neutral-100 shadow-xs"
                   : "text-neutral-70 hover:text-neutral-100"
               }`}
               onClick={() => setInputMode("mathlive")}
@@ -209,7 +374,7 @@ export function ExerciseAuthorForm({
             ariaLabel="Biểu thức hoặc phương trình"
             fallback={
               <input
-                className="w-full rounded-[10px] border border-neutral-50 bg-white px-3 py-2 font-mono text-neutral-90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-focus"
+                className="w-full rounded-[10px] border border-neutral-50 bg-surface-input px-3 py-2 font-mono text-neutral-90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-focus focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus-ring"
                 placeholder={PROBLEM_KIND_PLACEHOLDERS[value.problemKind]}
                 value={value.equationText}
                 onChange={(event) => patch({ equationText: event.target.value }, true)}
@@ -219,7 +384,7 @@ export function ExerciseAuthorForm({
         ) : (
           <input
             id={`${idPrefix}-equation`}
-            className="rounded-[10px] border border-neutral-50 bg-white px-3 py-2 font-mono text-neutral-90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-focus"
+            className="rounded-[10px] border border-neutral-50 bg-surface-input px-3 py-2 font-mono text-neutral-90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-focus focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus-ring"
             placeholder={PROBLEM_KIND_PLACEHOLDERS[value.problemKind]}
             value={value.equationText}
             onChange={(event) => patch({ equationText: event.target.value }, true)}
@@ -232,11 +397,27 @@ export function ExerciseAuthorForm({
               <MaximaMath value={value.equationText} />
             </div>
           )}
+          {onAiClassify && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={aiBusy || previewing || !value.equationText.trim()}
+              onClick={() => void runAiClassify()}
+            >
+              {aiClassifying ? (
+                <LoaderCircle size={14} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />
+              ) : (
+                <Sparkles size={14} aria-hidden="true" />
+              )}
+              {aiClassifying ? "Đang phân loại…" : "AI tự phân loại"}
+            </Button>
+          )}
           <Button
             type="button"
             variant="outline"
             size="sm"
-            disabled={previewing || !value.equationText.trim()}
+            disabled={aiBusy || previewing || !value.equationText.trim()}
             onClick={() => void runPreview()}
           >
             <Eye size={14} aria-hidden="true" />
@@ -249,8 +430,8 @@ export function ExerciseAuthorForm({
         <div
           className={`rounded-lg border px-3 py-2.5 text-xs ${
             previewInfo.warn
-              ? "border-amber-300 bg-amber-50 text-amber-900"
-              : "border-emerald-300 bg-emerald-50 text-emerald-900"
+              ? "border-warning-border bg-warning-bg text-warning"
+              : "border-success-border bg-success-bg text-success"
           }`}
           role="status"
         >
@@ -274,7 +455,7 @@ export function ExerciseAuthorForm({
       )}
 
       {previewError && (
-        <p role="alert" className="text-xs text-rose-600">{previewError}</p>
+        <p role="alert" className="text-xs text-danger">{previewError}</p>
       )}
 
       <label className="flex flex-col gap-1.5" htmlFor={`${idPrefix}-statement`}>
@@ -283,7 +464,7 @@ export function ExerciseAuthorForm({
         </span>
         <textarea
           id={`${idPrefix}-statement`}
-          className="rounded-[10px] border border-neutral-50 bg-white px-3 py-2 text-neutral-90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-focus"
+          className="rounded-[10px] border border-neutral-50 bg-surface-input px-3 py-2 text-neutral-90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-focus focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus-ring"
           rows={2}
           placeholder="vd: Cho hình tròn bán kính r = 5. Tính diện tích S."
           value={value.statement}
@@ -296,7 +477,7 @@ export function ExerciseAuthorForm({
           type="button"
           aria-expanded={classificationOpen}
           onClick={() => setClassificationOpen((prev) => !prev)}
-          className="flex w-full items-center justify-between gap-2 py-1 text-left text-xs font-medium text-neutral-80 hover:text-neutral-100"
+          className="flex min-h-[32px] w-full items-center justify-between gap-2 py-1 text-left text-xs font-medium text-neutral-80 hover:text-neutral-100"
         >
           <span>
             Phân loại kỹ năng &amp; độ khó <span className="font-normal text-neutral-60">(tùy chọn)</span>
@@ -320,6 +501,8 @@ export function ExerciseAuthorForm({
               <SkillPicker
                 id={`${idPrefix}-skill`}
                 skills={skills}
+                error={skillsError}
+                onRetry={onRetrySkills}
                 value={value.primarySkillKey}
                 problemKind={value.problemKind}
                 onChange={(skillKey) => patch({ primarySkillKey: skillKey })}
@@ -331,7 +514,7 @@ export function ExerciseAuthorForm({
               <div className="relative">
                 <select
                   id={`${idPrefix}-difficulty`}
-                  className="min-h-[38px] w-full appearance-none rounded-[10px] border border-neutral-50 bg-white py-2 pr-9 pl-3 text-neutral-90 focus:border-primary focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-primary-focus"
+                  className="min-h-[38px] w-full appearance-none rounded-[10px] border border-neutral-50 bg-surface-input py-2 pr-9 pl-3 text-neutral-90 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-focus focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus-ring"
                   value={value.difficultyRank}
                   onChange={(event) => patch({ difficultyRank: event.target.value })}
                 >

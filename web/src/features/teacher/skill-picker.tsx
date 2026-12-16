@@ -72,18 +72,25 @@ export function SkillPicker({
   value,
   problemKind,
   onChange,
+  error,
+  onRetry,
 }: {
   id: string;
   skills: SkillSummary[];
   value: string;
   problemKind: ProblemKind;
   onChange: (skillKey: string) => void;
+  error?: string | null;
+  onRetry?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [showAll, setShowAll] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(-1);
   const containerRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const optionRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   const selectedSkill = useMemo(
     () => skills.find((s) => s.skill_key === value) ?? null,
@@ -112,11 +119,16 @@ export function SkillPicker({
 
   const hasQuery = Boolean(query.trim());
   const includeOthers = hasQuery || showAll || recommended.length === 0;
+  const visibleOptions = useMemo(
+    () => [...recommended, ...(includeOthers ? others : [])],
+    [recommended, includeOthers, others],
+  );
 
   useEffect(() => {
     if (!open) {
       setShowAll(false);
       setQuery("");
+      setActiveIndex(-1);
       return;
     }
     searchInputRef.current?.focus();
@@ -128,28 +140,46 @@ export function SkillPicker({
     };
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
+        event.preventDefault();
         event.stopPropagation();
         setOpen(false);
+        requestAnimationFrame(() => triggerRef.current?.focus());
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
-    document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("keydown", handleKeyDown, true);
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
-      document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("keydown", handleKeyDown, true);
     };
   }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    setActiveIndex(hasQuery && visibleOptions.length > 0 ? 0 : -1);
+  }, [open, hasQuery, visibleOptions.length]);
+
+  useEffect(() => {
+    if (!open || activeIndex < 0) return;
+    optionRefs.current[activeIndex]?.scrollIntoView({ block: "nearest" });
+  }, [open, activeIndex]);
 
   function selectSkill(skillKey: string) {
     onChange(skillKey);
     setOpen(false);
+    requestAnimationFrame(() => triggerRef.current?.focus());
   }
 
-  function renderOption(skill: SkillSummary) {
+  function renderOption(skill: SkillSummary, index: number) {
     const active = skill.skill_key === value;
+    const highlighted = index === activeIndex;
     return (
       <button
         key={skill.skill_key}
+        id={`${id}-option-${index}`}
+        ref={(el) => {
+          optionRefs.current[index] = el;
+        }}
         type="button"
         role="option"
         aria-selected={active}
@@ -158,7 +188,7 @@ export function SkillPicker({
           active
             ? "bg-primary-bg font-medium text-neutral-100"
             : "text-neutral-90 hover:bg-neutral-20"
-        }`}
+        } ${highlighted ? "bg-neutral-20 ring-1 ring-primary" : ""}`}
       >
         <span className="truncate leading-snug">{skill.name_vi}</span>
         {active && <Check size={14} className="shrink-0 text-primary" aria-hidden="true" />}
@@ -170,6 +200,7 @@ export function SkillPicker({
     <div ref={containerRef} className="relative">
       <div className="relative flex items-center">
         <button
+          ref={triggerRef}
           id={id}
           type="button"
           role="combobox"
@@ -177,7 +208,14 @@ export function SkillPicker({
           aria-haspopup="listbox"
           aria-controls={`${id}-listbox`}
           onClick={() => setOpen((prev) => !prev)}
-          className={`flex min-h-[38px] w-full items-center rounded-[10px] border border-neutral-50 bg-white py-2 pl-3 text-left text-sm transition-colors hover:border-primary focus:border-primary focus:outline-none focus-visible:outline-none focus:ring-2 focus:ring-primary-focus ${
+          onKeyDown={(event) => {
+            if (!open && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+              event.preventDefault();
+              setOpen(true);
+              setActiveIndex(0);
+            }
+          }}
+          className={`flex min-h-[38px] w-full items-center rounded-[10px] border border-neutral-50 bg-surface-input py-2 pl-3 text-left text-sm transition-colors hover:border-primary focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary-focus focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus-ring ${
             selectedSkill ? "pr-14" : "pr-9"
           }`}
         >
@@ -209,7 +247,7 @@ export function SkillPicker({
 
       {open && (
         <div
-          className="absolute bottom-full left-0 z-30 mb-1.5 w-full min-w-[260px] overflow-hidden rounded-xl border border-neutral-40 bg-white shadow-lg"
+          className="absolute bottom-full left-0 z-30 mb-1.5 w-full min-w-[260px] overflow-hidden rounded-xl border border-neutral-40 bg-neutral-10 shadow-lg"
           role="dialog"
           aria-label="Chọn kỹ năng"
         >
@@ -225,9 +263,27 @@ export function SkillPicker({
                 type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "ArrowDown" && visibleOptions.length > 0) {
+                    event.preventDefault();
+                    setActiveIndex((prev) => (prev + 1) % visibleOptions.length);
+                  } else if (event.key === "ArrowUp" && visibleOptions.length > 0) {
+                    event.preventDefault();
+                    setActiveIndex((prev) => (prev <= 0 ? visibleOptions.length - 1 : prev - 1));
+                  } else if (event.key === "Enter") {
+                    event.preventDefault();
+                    if (activeIndex >= 0 && visibleOptions[activeIndex]) {
+                      selectSkill(visibleOptions[activeIndex].skill_key);
+                    } else if (visibleOptions.length === 1) {
+                      selectSkill(visibleOptions[0].skill_key);
+                    }
+                  }
+                }}
                 placeholder="Tìm kỹ năng..."
                 aria-label="Tìm kỹ năng"
-                className="w-full rounded-lg border border-neutral-40 bg-neutral-20/60 py-1.5 pr-3 pl-8 text-xs text-neutral-90 focus:border-primary focus:bg-white focus:outline-none focus-visible:outline-none"
+                aria-controls={`${id}-listbox`}
+                aria-activedescendant={activeIndex >= 0 ? `${id}-option-${activeIndex}` : undefined}
+                className="w-full rounded-lg border border-neutral-40 bg-neutral-20/60 py-1.5 pr-3 pl-8 text-xs text-neutral-90 focus:border-primary focus:bg-surface-input focus:outline-none focus:ring-2 focus:ring-primary-focus focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus-ring"
               />
             </div>
           </div>
@@ -237,7 +293,20 @@ export function SkillPicker({
             role="listbox"
             className="max-h-52 overflow-y-auto p-1.5"
           >
-            {recommended.length === 0 && (!includeOthers || others.length === 0) ? (
+            {error && skills.length === 0 ? (
+              <div role="alert" className="flex flex-col items-center gap-2 py-4 text-center text-xs text-danger">
+                <p>{error}</p>
+                {onRetry && (
+                  <button
+                    type="button"
+                    onClick={onRetry}
+                    className="min-h-[28px] rounded-md border border-neutral-50 bg-surface-elevated px-2.5 py-1 text-xs font-medium text-neutral-90 hover:bg-neutral-20"
+                  >
+                    Thử lại
+                  </button>
+                )}
+              </div>
+            ) : recommended.length === 0 && (!includeOthers || others.length === 0) ? (
               <p className="py-4 text-center text-xs text-neutral-60">
                 Không tìm thấy kỹ năng phù hợp.
               </p>
@@ -245,22 +314,22 @@ export function SkillPicker({
               <>
                 {recommended.length > 0 && (
                   <div>
-                    <div className="px-2 py-1 text-[11px] font-medium text-neutral-60">
+                    <div className="px-2 py-1 text-xs font-medium text-neutral-60">
                       {PROBLEM_KIND_LABELS[problemKind]} ({recommended.length})
                     </div>
                     <div className="flex flex-col gap-0.5">
-                      {recommended.map(renderOption)}
+                      {recommended.map((skill, idx) => renderOption(skill, idx))}
                     </div>
                   </div>
                 )}
 
                 {includeOthers && others.length > 0 && (
                   <div className={recommended.length > 0 ? "mt-1.5 border-t border-neutral-30 pt-1.5" : ""}>
-                    <div className="px-2 py-1 text-[11px] font-medium text-neutral-60">
+                    <div className="px-2 py-1 text-xs font-medium text-neutral-60">
                       {recommended.length > 0 ? "Kỹ năng khác" : "Tất cả kỹ năng"}
                     </div>
                     <div className="flex flex-col gap-0.5">
-                      {others.map(renderOption)}
+                      {others.map((skill, idx) => renderOption(skill, recommended.length + idx))}
                     </div>
                   </div>
                 )}

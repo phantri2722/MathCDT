@@ -5,6 +5,7 @@ const TEX_WORDS: Record<string, string> = {
   nounor: "\\ \\text{hoặc}\\ ",
   "%i": "i",
   "%pi": "\\pi ",
+  pi: "\\pi ",
   "%e": "e",
   "e": "e",
   ln: "\\ln",
@@ -43,7 +44,7 @@ const TWO_ARG_TEX: Record<string, (a: string, b: string) => string> = {
 /** TeX for a Maxima expression, or null when it contains unsupported tokens. */
 export function maximaToTex(src: string): string | null {
   const tokens: string[] = [];
-  const re = /\s*(\d+(?:\.\d+)?|%?[A-Za-z_]\w*|<=|>=|[-+*/^()=<>#,[\]{}.])/y;
+  const re = /\s*(\d+(?:\.\d+)?|%?[A-Za-z_]\w*|<=|>=|[-+*/^()=<>#,[\]{}.!])/y;
   const text = src.trim();
   while (re.lastIndex < text.length) {
     const m = re.exec(text);
@@ -188,7 +189,9 @@ export function mathliveToMaxima(ascii: string): string {
     out += opens ? "abs(" : ")";
     open += opens ? 1 : -1;
   }
-  const finalText = open ? text : out;
+  const finalText = (open ? text : out)
+    .replace(/"(gcd|lcm|sqrt|abs|binomial|C|ln|lg|logbase|sin|cos|tan|exp|union|intersection|setdifference)"/g, "$1")
+    .replace(/[⋅×·]/g, "*");
   return finalText
     .replace(/\b(gcd|lcm|sqrt|abs|binomial|C|ln|lg|logbase|sin|cos|tan|exp|union|intersection|setdifference)\s+\(/g, "$1(")
     .replace(/(?<![A-Za-z_])(\d+(?:\.\d+)?)(?=[A-Za-z])/g, "$1*");

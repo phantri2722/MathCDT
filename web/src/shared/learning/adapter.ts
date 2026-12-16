@@ -24,6 +24,78 @@ export const PROBLEM_KIND_HINTS: Record<ProblemKind, string> = {
   set: "Nhập kết quả cuối cùng dạng tập hợp {a, b, c} (vd: {1, 2, 3}).",
 };
 
+export const STEP_STATUS_LABELS: Record<StepStatus, string> = {
+  valid: "Hợp lệ",
+  invalid: "Chưa tương đương",
+  unsupported: "Chưa hỗ trợ",
+  check_failed: "Chưa kiểm tra được",
+  pending: "Đang kiểm tra",
+  outdated: "Chưa có kết quả hiện tại",
+};
+
+export const STEP_STATUS_TONES: Record<StepStatus, "success" | "danger" | "warning" | "neutral"> = {
+  valid: "success",
+  invalid: "danger",
+  unsupported: "warning",
+  check_failed: "warning",
+  pending: "neutral",
+  outdated: "neutral",
+};
+
+export function stepSubmissionLabel(kind: ProblemKind): string {
+  if (kind === "equation") return "Phương trình đã gửi";
+  if (isFinalAnswerKind(kind)) return "Đáp án đã gửi";
+  return "Biểu thức đã gửi";
+}
+
+export const PROBLEM_KIND_INPUT_GUIDES: Record<ProblemKind, { summary: string; quickHint: string; details: string }> = {
+  equation: {
+    summary: "Cách nhập phương trình & ký hiệu được hỗ trợ",
+    quickHint: "Dùng bàn phím 2 tab (Cơ bản / Hàm & Ký hiệu) hoặc gõ *, sqrt(...), abs(...), ln(...), lg(...), logbase(x,b), and, or",
+    details: "Hỗ trợ biến từ đề bài (như x, y, u_n), lũy thừa nguyên 0–10 hoặc mũ biến trên cơ số hằng (2^x, e^x), hằng số pi, e, sqrt(...), abs(...), ln(...), lg(...), logbase(x, b), quan hệ = < > <= >= và and / or.",
+  },
+  evaluate: {
+    summary: "Cách nhập biểu thức tính giá trị được hỗ trợ",
+    quickHint: "Dùng bàn phím 2 tab hoặc gõ phân số a/b, sqrt(...), pi, gcd(a,b), lcm(a,b), C(n,k), n!",
+    details: "Hỗ trợ số nguyên, phân số, căn thức sqrt(...), hằng số pi, trị tuyệt đối abs(...), gcd(a,b), lcm(a,b), C(n,k)/binomial(n,k), giai thừa n! (0–20) và gán <biến> = <biểu_thức>.",
+  },
+  expand: {
+    summary: "Cách nhập đa thức khai triển được hỗ trợ",
+    quickHint: "Dùng dấu * cho phép nhân (vd: 2*x^2 + 3*x) và bàn phím 2 tab",
+    details: "Hỗ trợ biến từ đề bài, phép cộng/trừ/nhân, lũy thừa nguyên 0–10, abs(...), pi. Luôn viết dấu * tường minh giữa các thừa số (vd: 2*x thay vì 2x).",
+  },
+  factor: {
+    summary: "Cách nhập phân tích nhân tử được hỗ trợ",
+    quickHint: "Viết tích các nhân tử có dấu * tường minh (vd: (x - 2)*(x + 2))",
+    details: "Hỗ trợ biểu thức một biến với phép cộng/trừ/nhân, lũy thừa nguyên 0–10, abs(...), pi. Viết rõ dấu * giữa các nhân tử, ví dụ x*(x + 1).",
+  },
+  prime_factor: {
+    summary: "Cách nhập thừa số nguyên tố được hỗ trợ",
+    quickHint: "Chỉ viết tích các thừa số nguyên tố (vd: 2^3*3^2*5), không viết dấu '='",
+    details: "Chỉ nhận tích các số nguyên dương với toán tử *, ^ (số mũ tới 20) và dấu ngoặc; không viết dấu '=' ở đầu dòng.",
+  },
+  derivative: {
+    summary: "Cách nhập đáp án đạo hàm được hỗ trợ",
+    quickHint: "Nhập trực tiếp kết quả đạo hàm bằng bàn phím 2 tab hoặc sin, cos, tan, exp, ln, sqrt",
+    details: "Chấm đáp án cuối trực tiếp. Hỗ trợ một biến, sin(...), cos(...), tan(...), exp(...), ln(...), sqrt(...), abs(...), hằng số pi, e và lũy thừa nguyên 0–10.",
+  },
+  integral: {
+    summary: "Cách nhập đáp án nguyên hàm được hỗ trợ",
+    quickHint: "Nhập nguyên hàm cuối cùng và nhớ cộng hằng số c (vd: x^3/3 + c)",
+    details: "Chấm đáp án cuối trực tiếp. Hỗ trợ một biến, sin(...), cos(...), tan(...), exp(...), ln(...), sqrt(...), abs(...), hằng số pi, e và bắt buộc cộng hằng số + c.",
+  },
+  vector: {
+    summary: "Cách nhập kết quả vectơ được hỗ trợ",
+    quickHint: "Dùng tab Hàm & Ký hiệu để chèn [ ] hoặc gõ [a, b], phép cộng/trừ/tích vô hướng",
+    details: "Chấm đáp án cuối dạng vectơ [a, b] hoặc một số vô hướng; hỗ trợ sqrt(...), abs(...), pi và toán tử +, -, . (tích vô hướng).",
+  },
+  set: {
+    summary: "Cách nhập kết quả tập hợp được hỗ trợ",
+    quickHint: "Dùng tab Hàm & Ký hiệu để chèn { }, ∪, ∩ hoặc gõ {1, 2, 3}",
+    details: "Chấm đáp án cuối dạng tập hợp {a, b, c}; hỗ trợ các phép toán union(...), intersection(...), setdifference(...).",
+  },
+};
+
 export function isFinalAnswerKind(kind: ProblemKind): boolean {
   return kind === "derivative" || kind === "integral" || kind === "vector" || kind === "set";
 }
