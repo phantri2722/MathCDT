@@ -1,7 +1,7 @@
 ---
 title: Kế hoạch chuyển đổi Recommendation sang Digital Twin + AI Embeddings (Plan v6)
 date: 2026-12-16
-status: Phase B0 passed Steps 0 and 1 (LLM reviewers, see evaluation/adaptation/b0_step1_report.md); Phase B1 implemented behind `ADAPTATION_RECOMMENDATIONS=embedding`; DEC03 sign-off pending
+status: Phase A, Phase B0 (Steps 0–1 with LLM reviewers; see evaluation/adaptation/b0_step1_report.md), and Phase B1 implemented & verified on feat/recommendation-digital-twin (`ADAPTATION_RECOMMENDATIONS=baseline` remains default); formal human DEC03 sign-off pending
 ---
 
 # Kế hoạch chuyển đổi Recommendation sang Digital Twin + AI Embeddings
@@ -112,36 +112,21 @@ Giữ nguyên image `postgres:17-alpine` trong [`compose.yaml`](../../compose.ya
   - **Chịu được `description_vi` rỗng/`None`**: Không sinh chuỗi `"None"` hay dòng trống khi `description_vi` chưa được nạp; chỉ mở rộng `load_metadata` / `Skill` để đọc `s.description_vi` khi DB có dữ liệu dùng đến.
   - Tính `content_hash = sha256(document.encode("utf-8")).hexdigest()` bao gồm cả metadata kỹ năng đang hoạt động (`exercise_skills`/`skills`).
 
-### 3.3. Truy vấn Cache 2 bước & Kiểm tra Trạng thái/Hash lúc đọc
+### 3.3. Truy vấn Cache & Kiểm tra Trạng thái/Hash lúc đọc ([`embedding_store.py`](../../server/src/modules/recommendations/embedding_store.py) & [`repository.py`](../../server/src/modules/adaptation/repository.py))
 
-1. Tính lại `expected_hash[exercise_id]` trên bộ nhớ từ `(Exercise, ExerciseMetadata)` hiện tại cho tập `[source_exercise_id, *unattempted_candidate_ids]`.
-2. **Query 1 (chỉ đọc metadata nhẹ + lọc trạng thái công khai/active tại DB, KHÔNG đọc cột `embedding`)**:
-   ```sql
-   select ee.exercise_id, ee.model_id, ee.dimensions, ee.content_hash
-   from exercise_embeddings ee
-   join exercises e on e.id = ee.exercise_id
-   where ee.exercise_id = any(%s)
-     and ee.model_id = %s
-     and ee.dimensions = %s
-     and e.reviewed_at is not null
-     and e.retired_at is null
-     and e.visibility = 'public'
-   ```
-   Điều kiện `JOIN exercises` bắt buộc này chặn triệt để lỗi logic khi một bài từng `public` đã được backfill nhưng sau đó bị `update_exercise` ([`practice/service.py`](../../server/src/modules/practice/service.py#L414-L477)) đổi sang `visibility = 'assigned'` hoặc bị `retire` (vốn không làm đổi `content_hash`).
-3. Lọc các dòng thỏa `row.content_hash == expected_hash[row.exercise_id]`; mọi dòng lệch `content_hash` (do sửa bài hoặc đổi tên skill trước khi chạy backfill lại) bị bỏ qua ngay và **ghi log/counter có cấu trúc (không PII)** số bài bị bỏ qua do hash mismatch để phát hiện sớm thay vì rơi âm thầm về `_baseline`.
-4. Tra cứu cache in-process theo `(exercise_id, model_id, dimensions, content_hash)` để thu thập `missing_ids`.
-5. **Query 2 (chỉ chạy khi `missing_ids` khác rỗng)**:
-   ```sql
-   select exercise_id, embedding
-   from exercise_embeddings
-   where exercise_id = any(%s) and model_id = %s and dimensions = %s
-   ```
-   Nạp vào cache. Ở trạng thái cache hit, mỗi `GET /api/v1/recommendations` truyền và parse **0** mảng `real[]` từ PostgreSQL và thực hiện **0** cuộc gọi Gemini API.
+1. **Đường đọc production gộp trong `AdaptationRepository.recommendation_snapshot`**:
+   - Khi `mode="embedding"`, truy vấn `load_metadata` được gộp sẵn `LEFT JOIN exercise_embeddings` kèm bộ lọc trạng thái công khai/active tại DB (`e.reviewed_at IS NOT NULL AND e.retired_at IS NULL AND e.visibility = 'public'`), truyền `stored_hashes` và `cursor` đang mở vào `EmbeddingStore.load(...)`.
+   - Điều kiện `JOIN` + `CASE WHEN` này chặn triệt để lỗi logic khi một bài từng `public` đã được backfill nhưng sau đó bị `update_exercise` ([`practice/service.py`](../../server/src/modules/practice/service.py#L414-L477)) đổi sang `visibility = 'assigned'` hoặc bị `retire` (vốn không làm đổi `content_hash`).
+   - Lọc các dòng thỏa `stored_hashes[exercise_id] == expected_hash[exercise_id]`; mọi dòng lệch `content_hash` bị bỏ qua ngay và ghi log có cấu trúc (`embedding_hash_mismatch skipped=%d`, không PII).
+   - Ở trạng thái cache hit: **0 kết nối DB phụ, 0 SQL round-trip phụ, 0 mảng `real[]` phải đọc/parse, và 0 cuộc gọi Gemini API**. Chỉ khi `missing` khác rỗng mới chạy `_VECTOR_QUERY` trên cùng `cursor` đang mở.
+2. **Đường đọc 2 bước độc lập trong `EmbeddingStore.load(expected_hashes)`**:
+   - Khi gọi độc lập không có `stored_hashes`, `EmbeddingStore.load` vẫn hỗ trợ truy vấn 2 bước (`_METADATA_QUERY` nhẹ với `JOIN exercises` → `_VECTOR_QUERY` chỉ cho `missing_ids`).
 
 ### 3.4. Backfill CLI & Phạm vi bảo mật (`server/backfill_exercise_embeddings.py`)
 
 - Chạy độc lập: `uv run --locked python -m server.backfill_exercise_embeddings [--dry-run] [--force] [--prune]`.
 - **Phạm vi lọc nghiêm ngặt**: Chỉ đọc các bài thỏa `WHERE reviewed_at IS NOT NULL AND retired_at IS NULL AND visibility = 'public'` (khớp bộ lọc công khai của `list_exercises`). Không gửi bài nháp chưa duyệt hoặc bài giao riêng (`visibility = 'assigned'`) ra Gemini API.
+- **Upsert theo từng batch (`BATCH_SIZE = 80`)**: gọi Gemini theo từng batch khi không có DB transaction mở, sau đó mở transaction ngắn để upsert ngay batch đó vào `exercise_embeddings`, giúp chạy lại tiếp tục được nếu gặp giới hạn quota 429.
 - Cờ `--prune`: xóa các dòng trong `exercise_embeddings` thuộc về bài không còn thỏa `reviewed_at IS NOT NULL AND retired_at IS NULL AND visibility = 'public'`.
 - Idempotent theo `content_hash`, `model_id` và `dimensions`.
 - **Không gọi Gemini đồng bộ bên trong DB transaction** của `PracticeService.create_exercise` / `update_exercise`.
@@ -149,10 +134,10 @@ Giữ nguyên image `postgres:17-alpine` trong [`compose.yaml`](../../compose.ya
 ### 3.5. Cấu hình, Whitelist chế độ & Rollout
 
 - `create_app(..., adaptation_recommendations="baseline")` và `.env.example` **giữ mặc định `"baseline"`** cho đến khi qua DEC03.
-- Cập nhật whitelist chế độ và cờ `use_profile` trong [`server/src/modules/recommendations/service.py`](../../server/src/modules/recommendations/service.py#L33-L43):
-  - Whitelist (`L33`): thêm `"profile_continue"` (Phase A) và `"embedding"` (Phase B1).
-  - Điều kiện `use_profile` (`L43`): đổi `use_profile=self.mode == "profile"` thành `use_profile=self.mode in ("profile", "profile_continue", "embedding")` để Tầng 1 không mất luật `skill_practice`.
-- Cập nhật `MODES` trong [`evaluation/adaptation/replay.py`](../../evaluation/adaptation/replay.py#L20) và [`evaluation/adaptation/expanded_replay.py`](../../evaluation/adaptation/expanded_replay.py#L22) mà vẫn khóa nguyên kết quả 3 chế độ cũ.
+- Cập nhật whitelist chế độ và cờ trong [`server/src/modules/recommendations/service.py`](../../server/src/modules/recommendations/service.py):
+  - Whitelist thêm `"profile_continue"` (Phase A) và `"embedding"` (Phase B1).
+  - `use_profile=self.mode in ("profile", "profile_continue", "embedding")` và `use_continue=self.mode in ("profile_continue", "embedding")`.
+- Cập nhật `MODES` trong [`evaluation/adaptation/replay.py`](../../evaluation/adaptation/replay.py), [`evaluation/adaptation/expanded_replay.py`](../../evaluation/adaptation/expanded_replay.py) và [`evaluation/adaptation/evaluate_heldout.py`](../../evaluation/adaptation/evaluate_heldout.py) (dùng `B0EmbeddingStore` đọc `b0_embeddings.json` cho replay/heldout không có DB) mà vẫn khóa nguyên kết quả 3 chế độ cũ.
 - Thêm `GEMINI_EMBEDDING_MODEL` (tùy chọn, mặc định `gemini-embedding-001`) vào `.env.example` và `server/src/app/dev.py`.
 
 ---
@@ -177,25 +162,24 @@ Giữ nguyên image `postgres:17-alpine` trong [`compose.yaml`](../../compose.ya
 
 ## 5. Lộ trình triển khai (Phase A → Phase B0 Offline Spike → Cổng DEC03 → Phase B1)
 
-### Phase A — Tín hiệu Digital Twin xác định (Không cần AI / Không cần migration)
-1. Tách helper dùng chung cho `comparable()` / `stable()` và nâng `POLICY_VERSION = 3` trong [`server/src/modules/adaptation/policy.py`](../../server/src/modules/adaptation/policy.py). Thêm `select_support_dependent_skill` (xếp hạng theo tổng `offered` giảm dần, câu giải thích tuân `CON-002`) và `select_recent_skill_exercise` (`continue_recent_skill`), kèm `DecisionTrace`.
-2. Cập nhật `RecommendationService` ([`server/src/modules/recommendations/service.py`](../../server/src/modules/recommendations/service.py): mở rộng whitelist chế độ + sửa `use_profile`) và `create_app` cho `mode="profile_continue"`.
-3. Cập nhật [`docs/project/Adaptation.md`](../project/Adaptation.md) (bổ sung 2 luật mới & `TASK-008`) và [`docs/recommendations/v1.md`](./v1.md).
-4. Viết unit tests offline (khẳng định lọc `status='published'` + `TEACHING_ASSISTANCE`, khớp số giữa `explanation` và `DecisionTrace`), đo tần suất kích hoạt Tầng 2a, và chạy xác minh trên `replay.py`, `expanded_replay.py`, `evaluate_heldout.py`.
+### Phase A — Tín hiệu Digital Twin xác định `[Đã hoàn thành]`
+1. Tách helper dùng chung và nâng `POLICY_VERSION = 3` trong [`server/src/modules/adaptation/policy.py`](../../server/src/modules/adaptation/policy.py). Thêm `select_support_dependent_skill` (xếp hạng theo tổng `offered` giảm dần, câu giải thích tuân `CON-002`) và `select_recent_skill_exercise` (`continue_recent_skill`), kèm `DecisionTrace`.
+2. Cập nhật `RecommendationService` ([`server/src/modules/recommendations/service.py`](../../server/src/modules/recommendations/service.py)) cho `mode="profile_continue"`.
+3. Cập nhật [`docs/project/Adaptation.md`](../project/Adaptation.md) và [`docs/recommendations/v1.md`](./v1.md).
+4. Viết unit/integration tests và chạy xác minh trên `replay.py`, `expanded_replay.py`, `evaluate_heldout.py`.
 
-### Phase B0 — Offline Embedding Spike & Cổng DEC03 (Không migration, không hạ tầng DB)
-1. Nhúng offline 170 bài seed công khai từ [`server/seeds/adaptation_catalog.json`](../../server/seeds/adaptation_catalog.json) bằng `gemini-embedding-001` (`SEMANTIC_SIMILARITY`, 256 chiều, chuẩn hóa L2) ra file JSON đánh giá cục bộ (chỉ nội dung seed công khai đã duyệt, 0 dữ liệu học sinh).
-2. Chạy **Bước 0** (tự động) kiểm chứng định lượng & định tính trên cùng kho ứng viên (`same_kind`) và nhánh ablation (`cross_kind`).
-3. Nếu qua Bước 0, chạy **Bước 1** (chấm mù 2 reviewer + kiểm định dấu có hướng) để trình duyệt **DEC03**.
-4. **Quyết định Go/No-Go**: Chỉ triển khai Phase B1 khi vượt cổng DEC03; nếu không đạt, dừng Phase B và vận hành ổn định bằng Phase A (`profile_continue`).
+### Phase B0 — Offline Embedding Spike & Đánh giá DEC03 `[Đã hoàn thành]`
+1. Nhúng offline 170 bài seed công khai từ [`server/seeds/adaptation_catalog.json`](../../server/seeds/adaptation_catalog.json) bằng `gemini-embedding-001` (`SEMANTIC_SIMILARITY`, 256 chiều, chuẩn hóa L2) ra [`b0_embeddings.json`](../../evaluation/adaptation/b0_embeddings.json) qua [`embedding_spike.py`](../../evaluation/adaptation/embedding_spike.py).
+2. Chạy **Bước 0** (tự động) → [`b0_step0_report.md`](../../evaluation/adaptation/b0_step0_report.md) (ĐẠT cổng `>= 20%`).
+3. Chạy **Bước 1** (chấm mù 2 reviewer LLM + kiểm định dấu có hướng) → [`b0_step1_report.md`](../../evaluation/adaptation/b0_step1_report.md) (ĐẠT: 15 thắng / 1 thua / 10 hòa, $p = 0.0005$).
 
-### Phase B1 — Hạ tầng Production AI Embeddings (Chỉ thực hiện sau khi qua cổng DEC03)
-1. Tạo `server/migrations/012_add_exercise_embeddings.sql`.
-2. Tạo `server/src/modules/recommendations/embeddings.py` (`EmbeddingProvider`, `GeminiEmbeddingProvider`, Pedagogical Document Builder chịu được `description_vi` rỗng, `content_hash`, cache in-process).
-3. Tạo `server/backfill_exercise_embeddings.py` (lọc `reviewed_at IS NOT NULL AND retired_at IS NULL AND visibility = 'public'` + `--prune`).
-4. Cập nhật `AdaptationRepository` (Query 1 `JOIN exercises` + Query 2 cache + log hash mismatch) và `RecommendationService(mode="embedding")` với lượt xếp hạng kỹ năng đích không lọc cạn (`A3`).
-5. Cập nhật `server/src/app/main.py`, `server/src/app/dev.py`, `.env.example`, và [`docs/recommendations/v1.md`](./v1.md).
-6. Viết unit & integration tests trên `mathcdt_test`, chạy backfill thật 1 lần trên dev và kiểm chứng mốc độ trễ.
+### Phase B1 — Hạ tầng Production AI Embeddings `[Đã hoàn thành — chờ DEC03 sign-off để đổi mặc định]`
+1. Tạo [`server/migrations/012_add_exercise_embeddings.sql`](../../server/migrations/012_add_exercise_embeddings.sql) và áp lên `mathcdt_dev`.
+2. Tạo [`server/src/modules/recommendations/embeddings.py`](../../server/src/modules/recommendations/embeddings.py) (`EmbeddingProvider`, `GeminiEmbeddingProvider`, `build_document`, `content_hash`) và [`server/src/modules/recommendations/embedding_store.py`](../../server/src/modules/recommendations/embedding_store.py) (`EmbeddingStore` kèm cache in-process).
+3. Tạo [`server/backfill_exercise_embeddings.py`](../../server/backfill_exercise_embeddings.py) (lọc `public`/active, upsert từng batch, `--dry-run`, `--force`, `--prune`).
+4. Cập nhật [`AdaptationRepository`](../../server/src/modules/adaptation/repository.py) (`recommendation_snapshot` gộp `LEFT JOIN exercise_embeddings`) và [`RecommendationService`](../../server/src/modules/recommendations/service.py) (`mode="embedding"` với `A3` fallback `A2`).
+5. Cập nhật `server/src/app/main.py`, `server/src/app/dev.py`, `.env.example`, `README.md`, [`docs/recommendations/v1.md`](./v1.md), và [`docs/project/Specifications.md`](../project/Specifications.md).
+6. Viết unit & integration tests, chạy backfill 170/170 trên `mathcdt_dev`, đo độ trễ cache-hit và chạy lại `replay.py` / `evaluate_heldout.py`. Hạng mục mở duy nhất còn lại là **phê duyệt chính thức của người cho cổng DEC03** trước khi đổi mặc định khỏi `baseline`.
 
 ---
 
@@ -237,4 +221,17 @@ Giữ nguyên image `postgres:17-alpine` trong [`compose.yaml`](../../compose.ya
   - **Rubric ghi trước cho "tốt hơn"**: (1) cùng chủ đề/mạch kiến thức liên quan trực tiếp, (2) không nhảy vượt cấp kiến thức, (3) phù hợp để luyện nối tiếp sau khi cạn kỹ năng nguồn.
   - **Quy tắc gộp 2 reviewer độc lập ghi trước**: báo cáo tỷ lệ đồng thuận (và Cohen's kappa). Cả 2 cùng chọn một phương án → tính thắng; 2 người chọn ngược nhau → tính hòa (hoặc chuyển reviewer thứ 3 độc lập phân xử); 1 thắng + 1 hòa → chuyển reviewer thứ 3 phân xử (nếu không có reviewer thứ 3 thì tính hòa để bảo thủ).
   - **Kiểm định dấu có hướng (Directional two-sided sign test, $p < 0.05$)**: tính trên `n` cặp không hòa, yêu cầu **embedding thắng > đối chứng** VÀ vượt ngưỡng nhị thức hai phía $p < 0.05$: `n=12: >=10`, `n=15: >=12`, `n=20: >=15`, `n=22: >=17`, `n=26: >=19` (nếu `n < 6` thì không đủ lực thống kê → không đạt cổng).
-  - **Ngưỡng độ trễ & quyền riêng tư**: dùng `mean_policy_ms_by_attempt_count` từ [`evaluation/adaptation/replay.py`](../../evaluation/adaptation/replay.py#L82-L88) (mốc 10 và 1.000 attempts) làm baseline; độ trễ chế độ `embedding` (trạng thái cache hit) tăng **không quá `+1 ms`** so với `profile_continue`, giữ `Cache-Control: no-store` và 0 dữ liệu học sinh gửi ra ngoài.
+  - **Ngưỡng độ trễ & quyền riêng tư**: dùng `mean_policy_ms_by_attempt_count` từ [`evaluation/adaptation/replay.py`](../../evaluation/adaptation/replay.py) (mốc 10 và 1.000 attempts) làm baseline; độ trễ chế độ `embedding` (trạng thái cache hit) tăng **không quá `+1 ms`** so với `profile_continue`, giữ `Cache-Control: no-store` và 0 dữ liệu học sinh gửi ra ngoài.
+
+### 6.4. Kết quả kiểm chứng thực tế (đã đo trên `feat/recommendation-digital-twin`)
+- **Phase A (`profile_continue`)**:
+  - `baseline`, `targeted`, `profile` có `0` diff trên `replay.py` và `evaluate_heldout.py`.
+  - `profile_continue` đạt **37/37 comparable** trên cả 5 kịch bản comparable của `evaluate_heldout.py` (nâng `correction_without_help` từ `1/37` → `37/37` bằng `continue_recent_skill`; giữ `37/37` ở `weaker_skill_is_not_latest`).
+  - Tần suất kích hoạt Tầng 2a (`support_dependent_skill`): `0/6` trên `traces.json` và `37/74` trên `phase_a_skill_replays`.
+- **Phase B0 (`gemini-embedding-001`, 256 chiều)**:
+  - **Bước 0** ([`b0_step0_report.md`](../../evaluation/adaptation/b0_step0_report.md)): `Emb_A3_same_kind` khác `Control_same_kind` **21/22 (95.5%)** trên 22 kỹ năng 3-bài và **26/26 (100.0%)** trên 26 kỹ năng đa kỹ năng; `A2` vs `A3` khác **21/22 (95.5%)**; `is_mastered_skill` đổi top-1 **7/26 (26.9%)**; ablation `cross_kind` đổi kind **5/22** với **0** ca nhảy vượt cấp.
+  - **Bước 1** ([`b0_step1_report.md`](../../evaluation/adaptation/b0_step1_report.md)): sau khi gộp 2 reviewer LLM, `embedding` thắng **15**, `Control` thắng **1**, hòa **10** ($p = 0.0005$).
+- **Phase B1 (`embedding`)**:
+  - **Backfill & đối chiếu B0 trên `mathcdt_dev`**: nhúng **170/170** bài public đã duyệt (chạy lại lần 2: `embedded: 0`); **0/170** lệch `content_hash` so với `b0_embeddings.json`, cosine `0.99999998–1.00000002` (**0** bài lệch quá `1e-3`).
+  - **Độ trễ HTTP cache-hit `GET /api/v1/recommendations`** (100 cặp xen kẽ đảo chiều, `GEMINI_API_KEY=""`, `Cache-Control: no-store`, tài khoản cạn 3/3 bài `exponential-equation`): `embedding` `mean = 14.646 ms` (`median = 14.405 ms`, `p95 = 16.455 ms`) vs `profile_continue` `mean = 14.335 ms` (`median = 14.029 ms`, `p95 = 16.273 ms`) → chênh lệch **`+0.311 ms`** (đạt `<= +1.0 ms`).
+  - **Replay & Held-out với `B0EmbeddingStore`**: `replay.py` (`30` quyết định traces + `1.110` quyết định expanded_skill) và `evaluate_heldout.py` đều đạt `"failures": []`; pytest bộ liên quan đạt **115 passed, 170 subtests passed**.
