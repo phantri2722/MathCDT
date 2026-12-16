@@ -582,6 +582,7 @@ class PracticeServiceTests(unittest.TestCase):
                 "/api/v1/assignments",
                 "/api/v1/assignments/{assignment_id}",
                 "/api/v1/attempts",
+                "/api/v1/attempts/{attempt_id}/restore",
                 "/api/v1/attempts/{attempt_id}/steps",
                 "/api/v1/attempts/{attempt_id}/steps/{step_id}/retry-check",
                 "/api/v1/attempts/{attempt_id}/steps/remove-last",
@@ -1163,6 +1164,20 @@ class PracticeServiceTests(unittest.TestCase):
 
         with self.assertRaises(PracticeNotFound):
             self.service.hide_attempt(self.owner_id, attempt.id)
+
+        with self.assertRaises(PracticeNotFound):
+            self.service.restore_attempt(other_owner_id, attempt.id)
+
+        restored = self.service.restore_attempt(self.owner_id, attempt.id)
+        self.assertEqual(restored.id, attempt.id)
+        self.assertIn(attempt.id, [a.id for a in self.service.list_attempts(self.owner_id)])
+
+        exercises_restored = self.service.list_exercises(self.owner_id)
+        ex_restored = next(e for e in exercises_restored if e.id == self.exercise_id)
+        self.assertTrue(ex_restored.has_attempt)
+
+        with self.assertRaises(PracticeNotFound):
+            self.service.restore_attempt(self.owner_id, attempt.id)
 
     def test_api_delete_attempt_and_remove_last_step(self):
         attempt_id = self._api_create_attempt("a6000000-0000-4000-8000-000000000001")

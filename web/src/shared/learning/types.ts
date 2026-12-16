@@ -118,6 +118,7 @@ export interface AttemptSummaryResponse {
   statement?: string | null;
   state_version: string;
   completed: boolean;
+  updated_at?: string | null;
 }
 export interface AttemptSummary {
   id: Identifier;
@@ -128,6 +129,7 @@ export interface AttemptSummary {
   statement: string | null;
   stateVersion: string;
   completed: boolean;
+  updatedAt: string | null;
 }
 export interface StepResponse {
   id: Identifier;

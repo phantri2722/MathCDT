@@ -244,6 +244,7 @@ class AttemptSummaryResponse(BaseModel):
     statement: str | None = None
     state_version: str
     completed: bool
+    updated_at: datetime | None = None
 
 
 RESOURCE_MISSING = error_response("Exercise or owned, visible attempt was not found.")
@@ -400,6 +401,17 @@ def build_practice_router(
     ) -> Response:
         service.hide_attempt(owner_id, int(attempt_id))
         return Response(status_code=204)
+
+    @router.post(
+        "/attempts/{attempt_id}/restore",
+        response_model=AttemptSummaryResponse,
+        responses={404: RESOURCE_MISSING},
+    )
+    def restore_attempt(
+        attempt_id: PositiveId,
+        owner_id: Annotated[int, Depends(write_account)],
+    ) -> AttemptSummaryResponse:
+        return _attempt_summary_response(service.restore_attempt(owner_id, int(attempt_id)))
 
     @router.get("/attempts/{attempt_id}", response_model=AttemptResponse,
                 responses={404: RESOURCE_MISSING})
@@ -693,4 +705,5 @@ def _attempt_summary_response(
         statement=attempt.statement,
         state_version=str(attempt.state_version),
         completed=attempt.completed,
+        updated_at=attempt.updated_at,
     )

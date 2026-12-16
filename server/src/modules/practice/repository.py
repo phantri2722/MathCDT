@@ -44,7 +44,7 @@ class PracticeTransaction:
         self.cursor.execute(
             """
             select id, exercise_id, original_equation, state_version, completed,
-                   problem_kind, assume_pos, statement
+                   problem_kind, assume_pos, statement, updated_at
             from practice_attempts
             where owner_id = %s and client_attempt_key = %s
             for share
@@ -92,7 +92,7 @@ class PracticeTransaction:
               and {visibility_sql}
             on conflict (owner_id, client_attempt_key) do nothing
             returning id, exercise_id, original_equation, state_version, completed,
-                      problem_kind, assume_pos, statement
+                      problem_kind, assume_pos, statement, updated_at
             """,
             params,
         )
@@ -105,7 +105,7 @@ class PracticeTransaction:
         self.cursor.execute(
             f"""
             select id, exercise_id, original_equation, state_version, completed,
-                   problem_kind, assume_pos, statement
+                   problem_kind, assume_pos, statement, updated_at
             from practice_attempts
             where id = %s and owner_id = %s and hidden_at is null
             {lock}
@@ -721,11 +721,27 @@ class PracticeTransaction:
             (assignment_id,),
         )
 
+    def get_hidden_attempt(
+        self, owner_id: int, attempt_id: int, *, for_update: bool = False
+    ) -> PracticeAttempt | None:
+        lock = "for update" if for_update else "for share"
+        self.cursor.execute(
+            f"""
+            select id, exercise_id, original_equation, state_version, completed,
+                   problem_kind, assume_pos, statement, updated_at
+            from practice_attempts
+            where id = %s and owner_id = %s and hidden_at is not null
+            {lock}
+            """,
+            (attempt_id, owner_id),
+        )
+        return _attempt(self.cursor.fetchone())
+
     def list_attempts(self, owner_id: int) -> tuple[PracticeAttempt, ...]:
         self.cursor.execute(
             """
             select id, exercise_id, original_equation, state_version, completed,
-                   problem_kind, assume_pos, statement
+                   problem_kind, assume_pos, statement, updated_at
             from practice_attempts
             where owner_id = %s and hidden_at is null
             order by updated_at desc, id desc
@@ -748,6 +764,12 @@ class PracticeTransaction:
             (attempt_id,),
         )
 
+    def restore_attempt(self, attempt_id: int) -> None:
+        self.cursor.execute(
+            "update practice_attempts set hidden_at = null where id = %s",
+            (attempt_id,),
+        )
+
 
 def _attempt(row) -> PracticeAttempt | None:
     if row is None:
@@ -761,4 +783,5 @@ def _attempt(row) -> PracticeAttempt | None:
         problem_kind=row["problem_kind"],
         assume_pos=row["assume_pos"],
         statement=row["statement"],
+        updated_at=row.get("updated_at"),
     )

@@ -300,7 +300,40 @@ export function adaptSummary(response: AttemptSummaryResponse): AttemptSummary {
     statement: response.statement ?? null,
     stateVersion: response.state_version,
     completed: response.completed,
+    updatedAt: response.updated_at ?? null,
   };
+}
+
+const viDateTimeFormatter = new Intl.DateTimeFormat("vi-VN", {
+  dateStyle: "medium",
+  timeStyle: "short",
+});
+
+export function formatRelativeTimeVi(
+  iso: string | null | undefined,
+  nowMs: number | null,
+): { label: string; title: string } | null {
+  if (!iso) return null;
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return null;
+  const title = viDateTimeFormatter.format(date);
+  if (nowMs === null) {
+    return { label: title, title };
+  }
+  const diffMs = nowMs - date.getTime();
+  if (diffMs >= -60_000 && diffMs < 60_000) {
+    return { label: "Vừa xong", title };
+  }
+  if (diffMs >= 60_000 && diffMs < 3_600_000) {
+    return { label: `${Math.floor(diffMs / 60_000)} phút trước`, title };
+  }
+  if (diffMs >= 3_600_000 && diffMs < 86_400_000) {
+    return { label: `${Math.floor(diffMs / 3_600_000)} giờ trước`, title };
+  }
+  if (diffMs >= 86_400_000 && diffMs < 7 * 86_400_000) {
+    return { label: `${Math.floor(diffMs / 86_400_000)} ngày trước`, title };
+  }
+  return { label: title, title };
 }
 
 function outcome(check: CheckResponse | undefined): StepStatus {

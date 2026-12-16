@@ -6,6 +6,7 @@ import {
   canonicalizeEquationInput,
   exerciseCoverGroup,
   formatDifficultyRank,
+  formatRelativeTimeVi,
   resolveExerciseTitle,
   STEP_STATUS_LABELS,
 } from "../../src/shared/learning/adapter";
@@ -193,4 +194,28 @@ test("maxima helpers render pi and factorials, strip quoted MathLive functions, 
   expect(exerciseCoverGroup("equation")).toBe("algebra");
   expect(exerciseCoverGroup("integral")).toBe("calculus");
   expect(exerciseCoverGroup("prime_factor")).toBe("arithmetic");
+});
+
+test("adaptSummary maps updatedAt and formatRelativeTimeVi handles relative ranges and hydration fallback", () => {
+  const summary = adaptSummary({
+    id: "11",
+    exercise_id: "1",
+    original_equation: "2*(x+3)=10",
+    state_version: "1",
+    completed: false,
+    updated_at: "2026-12-16T09:30:00.000Z",
+  });
+  expect(summary.updatedAt).toBe("2026-12-16T09:30:00.000Z");
+
+  const base = Date.parse("2026-12-16T10:00:00.000Z");
+  expect(formatRelativeTimeVi(null, base)).toBeNull();
+  expect(formatRelativeTimeVi("not-a-date", base)).toBeNull();
+  expect(formatRelativeTimeVi("2026-12-16T09:59:45.000Z", base)?.label).toBe("Vừa xong");
+  expect(formatRelativeTimeVi("2026-12-16T09:45:00.000Z", base)?.label).toBe("15 phút trước");
+  expect(formatRelativeTimeVi("2026-12-16T08:00:00.000Z", base)?.label).toBe("2 giờ trước");
+  expect(formatRelativeTimeVi("2026-12-14T10:00:00.000Z", base)?.label).toBe("2 ngày trước");
+
+  const ssrFallback = formatRelativeTimeVi("2026-12-16T09:45:00.000Z", null);
+  expect(ssrFallback).not.toBeNull();
+  expect(ssrFallback?.label).toBe(ssrFallback?.title);
 });

@@ -7,6 +7,7 @@ export {
   DIFFICULTY_RANK_LABELS,
   exerciseCoverGroup,
   formatDifficultyRank,
+  formatRelativeTimeVi,
   isFinalAnswerKind,
   PROBLEM_KIND_HINTS,
   PROBLEM_KIND_INPUT_GUIDES,

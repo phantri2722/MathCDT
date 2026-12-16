@@ -20,6 +20,7 @@ class PracticeAttempt:
     assume_pos: bool = False
     # Display-only problem statement; text context is not yet processed or graded by STACK.
     statement: str | None = None
+    updated_at: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -61,6 +62,7 @@ class AttemptState:
     assume_pos: bool = False
     # Display-only problem statement; text context is not yet processed or graded by STACK.
     statement: str | None = None
+    updated_at: datetime | None = None
 
 
 @dataclass(frozen=True)
@@ -75,6 +77,7 @@ class Exercise:
     assume_pos: bool = False
     # Display-only problem statement; text context is not yet processed or graded by STACK.
     statement: str | None = None
+    updated_at: datetime | None = None
     visibility: ExerciseVisibility = "public"
     difficulty_rank: int | None = None
     primary_skill_key: str | None = None

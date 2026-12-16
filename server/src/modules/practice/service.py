@@ -353,6 +353,14 @@ class PracticeService:
                 raise PracticeConflict("a tutoring request is still pending")
             transaction.hide_attempt(attempt_id)
 
+    def restore_attempt(self, owner_id: int, attempt_id: int) -> PracticeAttempt:
+        with self.repository.transaction() as transaction:
+            attempt = transaction.get_hidden_attempt(owner_id, attempt_id, for_update=True)
+            if attempt is None:
+                raise PracticeNotFound("hidden attempt not found")
+            transaction.restore_attempt(attempt_id)
+            return attempt
+
     def list_exercises(self, owner_id: int, *, role: str = "student") -> tuple[Exercise, ...]:
         with self.repository.transaction() as transaction:
             return transaction.list_exercises(owner_id, role=role)

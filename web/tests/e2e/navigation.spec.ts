@@ -47,10 +47,12 @@ test("catalog supports search, server recommendations, multiple attempts and his
   await page.getByRole("link", { name: "Lịch sử luyện tập", exact: true }).click();
   await expect(page.locator("article")).toHaveCount(3);
   await expect(page.locator("article").first()).toContainText("Bài làm #13");
-  await page.getByRole("combobox", { name: "Lọc lịch sử" }).selectOption("completed");
+  await page.locator(".history-status-filters").getByRole("button", { name: /Hoàn thành/ }).click();
   await expect(page.locator("article")).toHaveCount(1);
   await expect(page.locator("article")).toContainText("Bài làm #12");
   await page.reload();
+  await expect(page.locator("article")).toHaveCount(1);
+  await page.getByRole("button", { name: "Xóa bộ lọc", exact: true }).click();
   await expect(page.locator("article")).toHaveCount(3);
 });
 
@@ -62,6 +64,7 @@ test("history hides an attempt only after confirmation and frees its exercise", 
   const dialog = page.getByRole("dialog", { name: "Xóa bài làm #11?" });
   await page.getByRole("button", { name: "Xóa bài làm #11", exact: true }).click();
   await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText("Phương trình có dấu ngoặc");
   await dialog.getByRole("button", { name: "Hủy", exact: true }).click();
   await expect(dialog).toBeHidden();
   expect(deletes()).toHaveLength(0);
@@ -72,6 +75,8 @@ test("history hides an attempt only after confirmation and frees its exercise", 
   await expect(page.locator("article")).toHaveCount(2);
   await dialog.getByRole("button", { name: "Xóa bài làm", exact: true }).click();
   await expect(dialog).toBeHidden();
+  await expect(page.locator(".history-feedback-banner")).toContainText("Đã xóa bài làm");
+  await expect(page.locator(".history-feedback-banner").getByRole("button", { name: "Hoàn tác", exact: true })).toBeVisible();
   await expect(page.locator("article")).toHaveCount(1);
   await expect(page.locator("article")).toContainText("Bài làm #12");
   expect(deletes().map(request => request.path)).toEqual(["/attempts/11", "/attempts/11"]);
@@ -290,11 +295,16 @@ test("dark mode maintains WCAG AA text contrast across catalog, practice, histor
   await assertContrast(
     [
       "#history-title",
-      "select[aria-label='Lọc lịch sử']",
+      ".history-progress-stats",
+      ".history-search-wrap > input",
+      ".history-status-filters > button[aria-pressed='true']",
+      ".history-status-filters > button[aria-pressed='false']",
+      "#history-sort",
       "button[aria-label='Xóa bài làm #11']",
     ],
     [
-      "select[aria-label='Lọc lịch sử']",
+      ".history-search-wrap > input",
+      "#history-sort",
     ],
   );
 
@@ -403,5 +413,101 @@ test("catalog supports unified kind filter, cross-filtered counts, URL persisten
   await expect(pagination).toContainText("Trang 1 / 2");
   await pagination.getByRole("button", { name: "Trang sau" }).click();
   await expect(page.locator(".exercise-grid > li")).toHaveCount(2);
+  await expect(pagination).toContainText("Trang 2 / 2");
+});
+
+test("history supports search, / shortcut, kind filter, sort, URL persistence, delete undo, pagination, and large font mobile fit", async ({ page }) => {
+  const api = await installApi(page);
+  api.state.exercises.push({
+    id: "5",
+    exercise_key: "calc-diff-1",
+    equation_text: "x^2",
+    problem_kind: "derivative" as const,
+    difficulty_rank: 3,
+    primary_skill_name: "Đạo hàm cơ bản",
+    has_attempt: true,
+    completed: false,
+  });
+  api.state.attempts["13"] = {
+    id: "13",
+    original_equation: "x^2",
+    problem_kind: "derivative",
+    state_version: "0",
+    completed: false,
+    steps: [],
+    checks: [],
+    current_path: { step_ids: [], check_ids: [] },
+  };
+  api.state.attemptExercises["13"] = "5";
+
+  await page.goto("/history");
+  await expect(page.locator("article")).toHaveCount(3);
+  await expect(page.locator("article time").first()).toBeVisible();
+
+  // "/" focuses search input; typing filters; Escape clears.
+  await page.locator("#history-title").click();
+  await page.keyboard.press("/");
+  const search = page.locator("#history-search");
+  await expect(search).toBeFocused();
+  await search.fill("Đạo hàm");
+  await expect(page.locator("article")).toHaveCount(1);
+  await expect(page.locator("article")).toContainText("Bài làm #13");
+  await search.press("Escape");
+  await expect(search).toHaveValue("");
+  await expect(page.locator("article")).toHaveCount(3);
+
+  // Kind filter updates cross-filtered status tab counts.
+  await page.locator("#history-kind").selectOption("equation");
+  await expect(page.locator("article")).toHaveCount(2);
+  const inProgressTab = page.locator(".history-status-filters > button").nth(1);
+  await expect(inProgressTab).toContainText("1");
+
+  // Sort completed first.
+  await page.locator("#history-sort").selectOption("completed_first");
+  await expect(page.locator("article").first()).toContainText("Bài làm #12");
+
+  // Filtered empty state provides safe-place reset button.
+  await search.fill("khong-co-ket-qua");
+  await expect(page.locator("article")).toHaveCount(0);
+  await page.locator(".history-empty").getByRole("button", { name: "Xóa bộ lọc", exact: true }).click();
+  await expect(page.locator("article")).toHaveCount(3);
+
+  // Delete -> Undo restores attempt via POST /attempts/11/restore.
+  await page.getByRole("button", { name: "Xóa bài làm #11", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Xóa bài làm #11?" });
+  await dialog.getByRole("button", { name: "Xóa bài làm", exact: true }).click();
+  await expect(page.locator("article")).toHaveCount(2);
+  await page.locator(".history-feedback-banner").getByRole("button", { name: "Hoàn tác", exact: true }).click();
+  await expect(page.locator(".history-feedback-banner")).toContainText("Đã khôi phục bài làm");
+  await expect(page.locator("article")).toHaveCount(3);
+
+  // Large font scale scales controls and fits 390px without horizontal overflow.
+  await page.evaluate(() => document.documentElement.setAttribute("data-font-scale", "large"));
+  const searchSize = await search.evaluate(el => parseFloat(getComputedStyle(el).fontSize));
+  expect(searchSize).toBeGreaterThanOrEqual(15);
+  await page.setViewportSize({ width: 390, height: 908 });
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
+  expect(overflow).toBe(false);
+  await page.setViewportSize({ width: 1280, height: 800 });
+
+  // Pagination appears when > 12 attempts exist.
+  for (let i = 14; i <= 26; i += 1) {
+    api.state.attempts[String(i)] = {
+      id: String(i),
+      original_equation: `${i}*x=10`,
+      state_version: "0",
+      completed: false,
+      steps: [],
+      checks: [],
+      current_path: { step_ids: [], check_ids: [] },
+    };
+    api.state.attemptExercises[String(i)] = "1";
+  }
+  await page.reload();
+  await expect(page.locator("article")).toHaveCount(12);
+  const pagination = page.getByRole("navigation", { name: "Phân trang lịch sử" });
+  await expect(pagination).toContainText("Trang 1 / 2");
+  await pagination.getByRole("button", { name: "Trang sau" }).click();
+  await expect(page.locator("article")).toHaveCount(4);
   await expect(pagination).toContainText("Trang 2 / 2");
 });

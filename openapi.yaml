@@ -831,6 +831,61 @@ paths:
             pattern: ^[1-9][0-9]*$
           - type: 'null'
           title: Owner Id
+  /api/v1/attempts/{attempt_id}/restore:
+    post:
+      tags:
+      - practice
+      summary: Restore Attempt
+      operationId: restore_attempt_api_v1_attempts__attempt_id__restore_post
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttemptSummaryResponse'
+        '401':
+          description: Session cookie is missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '403':
+          description: Session is invalid, or a write lacks a valid CSRF token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '503':
+          description: Database is temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '404':
+          description: Exercise or owned, visible attempt was not found.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - CsrfToken: []
+        SessionCookie: []
+      parameters:
+      - name: attempt_id
+        in: path
+        required: true
+        schema:
+          type: string
+          maxLength: 19
+          pattern: ^[1-9][0-9]*$
+          title: Attempt Id
   /api/v1/exercises:
     get:
       tags:
@@ -1955,6 +2010,12 @@ components:
         completed:
           type: boolean
           title: Completed
+        updated_at:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Updated At
       type: object
       required:
       - id

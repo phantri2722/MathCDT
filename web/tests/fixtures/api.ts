@@ -57,6 +57,11 @@ export async function installApi(page: Page, options: { authenticated?: boolean;
   const failures: { method: string; path: string | RegExp; status: number; body?: unknown; delayMs?: number }[] = [];
   const created = new Map<string, string>();
   const submissions = new Map<string, ApiAttempt>();
+  const hiddenAttempts = new Map<string, { attempt: ApiAttempt; exerciseId: string; updatedAt: string }>();
+  const attemptUpdatedAt: Record<string, string> = {
+    "11": "2026-12-16T09:30:00.000Z",
+    "12": "2026-12-15T14:00:00.000Z",
+  };
   let nextAttempt = 13, nextStep = 500, nextCheck = 700, nextExchange = 900;
 
   function syncProgress() {
@@ -68,7 +73,20 @@ export async function installApi(page: Page, options: { authenticated?: boolean;
   }
 
   function summaries() {
-    return Object.values(state.attempts).sort((left, right) => Number(right.id) - Number(left.id)).map(attempt => ({ id: attempt.id, exercise_id: state.attemptExercises[attempt.id], original_equation: attempt.original_equation, state_version: attempt.state_version, completed: attempt.completed }));
+    return Object.values(state.attempts).sort((left, right) => Number(right.id) - Number(left.id)).map(attempt => {
+      const exercise = state.exercises.find(item => item.id === state.attemptExercises[attempt.id]);
+      return {
+        id: attempt.id,
+        exercise_id: state.attemptExercises[attempt.id],
+        original_equation: attempt.original_equation,
+        problem_kind: exercise?.problem_kind ?? "equation",
+        assume_pos: exercise?.assume_pos ?? false,
+        statement: exercise?.statement ?? null,
+        state_version: attempt.state_version,
+        completed: attempt.completed,
+        updated_at: attemptUpdatedAt[attempt.id] ?? "2026-12-16T10:00:00.000Z",
+      };
+    });
   }
 
   function equationGroup(exerciseId: string, equation: string) {
@@ -194,8 +212,20 @@ export async function installApi(page: Page, options: { authenticated?: boolean;
       if (existing) { await respond(route, 201, state.attempts[existing]); return; }
       const id = String(nextAttempt++);
       const attempt: ApiAttempt = { id, original_equation: exercise.equation_text, state_version: "0", completed: false, steps: [], checks: [], current_path: { step_ids: [], check_ids: [] } };
-      state.attempts[id] = attempt; state.attemptExercises[id] = exercise.id; created.set(String(body.client_attempt_key), id); syncProgress();
+      state.attempts[id] = attempt; state.attemptExercises[id] = exercise.id; attemptUpdatedAt[id] = new Date().toISOString(); created.set(String(body.client_attempt_key), id); syncProgress();
       await respond(route, 201, attempt); return;
+    }
+    const restoreMatch = /^\/attempts\/(\d+)\/restore$/.exec(path);
+    if (restoreMatch && method === "POST") {
+      const hidden = hiddenAttempts.get(restoreMatch[1]);
+      if (!hidden) { await respond(route, 404, { detail: "Practice resource not found" }); return; }
+      state.attempts[restoreMatch[1]] = hidden.attempt;
+      state.attemptExercises[restoreMatch[1]] = hidden.exerciseId;
+      attemptUpdatedAt[restoreMatch[1]] = hidden.updatedAt;
+      hiddenAttempts.delete(restoreMatch[1]);
+      syncProgress();
+      const summary = summaries().find(item => item.id === restoreMatch[1]);
+      await respond(route, 200, summary); return;
     }
     const retryMatch = /^\/attempts\/(\d+)\/steps\/(\d+)\/retry-check$/.exec(path);
     if (retryMatch && method === "POST") {
@@ -221,6 +251,11 @@ export async function installApi(page: Page, options: { authenticated?: boolean;
       if (method === "GET" && !attemptMatch[2]) { await respond(route, 200, attempt); return; }
       if (method === "DELETE" && !attemptMatch[2]) {
         if ((state.exchanges[attempt.id] ?? []).some(exchange => exchange.status === "pending")) { await respond(route, 409, { detail: "a tutoring request is still pending" }); return; }
+        hiddenAttempts.set(attempt.id, {
+          attempt: copy(attempt),
+          exerciseId: state.attemptExercises[attempt.id],
+          updatedAt: attemptUpdatedAt[attempt.id] ?? "2026-12-16T10:00:00.000Z",
+        });
         delete state.attempts[attempt.id]; delete state.attemptExercises[attempt.id]; syncProgress();
         await respond(route, 204); return;
       }

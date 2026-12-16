@@ -25,6 +25,7 @@ interface LearningContextValue {
   retryCheck: (attemptId: string, stepId: string) => Promise<Attempt>;
   removeLastStep: (attemptId: string) => Promise<Attempt>;
   hideAttempt: (attemptId: string) => Promise<void>;
+  restoreAttempt: (attemptId: string) => Promise<void>;
   createExercise: (input: { exerciseKey?: string; equationText: string; problemKind?: ProblemKind; assumePos?: boolean; statement?: string | null; visibility?: ExerciseVisibility; difficultyRank?: number | null; primarySkillKey?: string | null }) => Promise<ExerciseResponse>;
   updateExercise: (exerciseId: string, input: { equationText: string; problemKind?: ProblemKind; assumePos?: boolean; statement?: string | null; visibility?: ExerciseVisibility; difficultyRank?: number | null; primarySkillKey?: string | null }) => Promise<ExerciseResponse>;
   deleteExercise: (exerciseId: string) => Promise<void>;
@@ -60,6 +61,7 @@ function toSummaryResponse(summary: AttemptSummary): AttemptSummaryResponse {
     statement: summary.statement,
     state_version: summary.stateVersion,
     completed: summary.completed,
+    updated_at: summary.updatedAt,
   };
 }
 function retained(map: Map<string, RetainedRequest>, slot: string, payload: Record<string, unknown>, keyField: string): RetainedRequest {
@@ -135,6 +137,7 @@ export function LearningProvider({ children }: { children: ReactNode }) {
     if (cached && versionCompare(cached.stateVersion, attempt.stateVersion) > 0) return cached;
     attemptsRef.current = { ...attemptsRef.current, [attempt.id]: attempt };
     setAttempts(attemptsRef.current);
+    const existing = summariesRef.current.find(item => item.id === attempt.id);
     const summary: AttemptSummary = {
       id: attempt.id,
       exerciseId: attempt.exerciseId,
@@ -144,8 +147,8 @@ export function LearningProvider({ children }: { children: ReactNode }) {
       statement: attempt.statement,
       stateVersion: attempt.stateVersion,
       completed: attempt.completed,
+      updatedAt: moveToFront || !existing ? new Date().toISOString() : existing.updatedAt,
     };
-    const existing = summariesRef.current.find(item => item.id === attempt.id);
     const summaries = moveToFront || !existing ? [summary, ...summariesRef.current.filter(item => item.id !== attempt.id)] : summariesRef.current.map(item => item.id === attempt.id ? summary : item);
     rawExercises.current = rawExercises.current.map(exercise => exercise.id === attempt.exerciseId ? { ...exercise, has_attempt: true, completed: summaries.some(item => item.exerciseId === exercise.id && item.completed) } : exercise);
     applySummaries(summaries);
@@ -532,6 +535,12 @@ export function LearningProvider({ children }: { children: ReactNode }) {
     await reload();
   }, [requireSession, reload]);
 
+  const restoreAttempt = useCallback(async (attemptId: string): Promise<void> => {
+    requireSession();
+    await apiRequest<AttemptSummaryResponse>(`/attempts/${identifier(attemptId)}/restore`, { method: "POST" });
+    await reload();
+  }, [requireSession, reload]);
+
   const askTutor = useCallback(async (attemptId: string, input: TutorRequestInput, signal?: AbortSignal): Promise<TutorExchange> => {
     requireSession();
     const attempt = attemptsRef.current[attemptId] ?? await loadAttempt(attemptId);
@@ -590,7 +599,7 @@ export function LearningProvider({ children }: { children: ReactNode }) {
   }, [requireSession, loadAttempt, current, mergeExchange, loadTutorHistory, refreshExchange]);
 
   const visible = accountId !== null && cacheOwner.current === accountId && authStatus === "authenticated";
-  const value = useMemo(() => ({ exercises: visible ? exercises : [], assignments: visible ? assignments : [], assignmentsError: visible ? assignmentsError : null, attemptSummaries: visible ? attemptSummaries : [], recommendation: visible ? recommendation : null, recommendationError: visible ? recommendationError : null, ready: visible && ready, loading: visible && loading, error: visible ? error : null, reload, attempts: visible ? attempts : {}, getAttempt, loadAttempt, createAttempt, submitStep, retryCheck, removeLastStep, hideAttempt, createExercise, updateExercise, deleteExercise, previewExercise, aiGenerateExercise, aiClassifyExercise, tutorHistories: visible ? tutorHistories : {}, tutorErrors: visible ? tutorErrors : {}, loadTutorHistory, askTutor, refreshExchange }), [visible, exercises, assignments, assignmentsError, attemptSummaries, recommendation, recommendationError, ready, loading, error, reload, attempts, getAttempt, loadAttempt, createAttempt, submitStep, retryCheck, removeLastStep, hideAttempt, createExercise, updateExercise, deleteExercise, previewExercise, aiGenerateExercise, aiClassifyExercise, tutorHistories, tutorErrors, loadTutorHistory, askTutor, refreshExchange]);
+  const value = useMemo(() => ({ exercises: visible ? exercises : [], assignments: visible ? assignments : [], assignmentsError: visible ? assignmentsError : null, attemptSummaries: visible ? attemptSummaries : [], recommendation: visible ? recommendation : null, recommendationError: visible ? recommendationError : null, ready: visible && ready, loading: visible && loading, error: visible ? error : null, reload, attempts: visible ? attempts : {}, getAttempt, loadAttempt, createAttempt, submitStep, retryCheck, removeLastStep, hideAttempt, restoreAttempt, createExercise, updateExercise, deleteExercise, previewExercise, aiGenerateExercise, aiClassifyExercise, tutorHistories: visible ? tutorHistories : {}, tutorErrors: visible ? tutorErrors : {}, loadTutorHistory, askTutor, refreshExchange }), [visible, exercises, assignments, assignmentsError, attemptSummaries, recommendation, recommendationError, ready, loading, error, reload, attempts, getAttempt, loadAttempt, createAttempt, submitStep, retryCheck, removeLastStep, hideAttempt, restoreAttempt, createExercise, updateExercise, deleteExercise, previewExercise, aiGenerateExercise, aiClassifyExercise, tutorHistories, tutorErrors, loadTutorHistory, askTutor, refreshExchange]);
   return <LearningContext.Provider value={value}>{children}</LearningContext.Provider>;
 }
 
