@@ -15,6 +15,6 @@
 | Database access | psycopg | SQL repositories and migrations `001` through `009`. |
 | Mathematical verification | STACK REST and Goemaxima | The only checking engine (`stack_v1`). Checks step chains with `EquivFirst` and terminal forms for equations, evaluation, expansion, factoring, and prime factorization. Checks final answers with `Diff`, `Int`, `EqualComAss`, and `Sets` for derivatives, antiderivatives, vectors, and sets. Previews authored exercises and verifies worked tutoring sequences. |
 | Math entry and display | MathLive and KaTeX | Enters math in the browser, submits Maxima-compatible text, and renders formulas. The server normalizes MathLive output (spaces before `(`, missing `*`, decimals) before STACK. |
-| LLM | Hosted Gemini API | Contextual Vietnamese tutoring with a separately verified worked-math path. |
+| LLM | Hosted Gemini API | Contextual Vietnamese tutoring (`gemini-2.5-flash`) with a separately verified worked-math path, and structured-output AI exercise generation/classification for teachers (`gemini-3.5-flash-lite` by default via `GEMINI_AUTHORING_MODEL`), validated via STACK preview before publication. |
 
 See the [STACK migration notes](../math-checker/stack-migration.md) for the Docker profile and local checker setup.

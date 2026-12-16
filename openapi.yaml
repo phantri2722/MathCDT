@@ -958,6 +958,98 @@ paths:
       security:
       - CsrfToken: []
         SessionCookie: []
+  /api/v1/exercises/ai-generate:
+    post:
+      tags:
+      - practice
+      summary: Ai Generate Exercise
+      operationId: ai_generate_exercise_api_v1_exercises_ai_generate_post
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AIGenerateExerciseRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIGenerateExerciseResponse'
+        '401':
+          description: Session cookie is missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '403':
+          description: Session is invalid, or a write lacks a valid CSRF token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '503':
+          description: Database is temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - CsrfToken: []
+        SessionCookie: []
+  /api/v1/exercises/ai-classify:
+    post:
+      tags:
+      - practice
+      summary: Ai Classify Exercise
+      operationId: ai_classify_exercise_api_v1_exercises_ai_classify_post
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AIClassifyExerciseRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIClassifyExerciseResponse'
+        '401':
+          description: Session cookie is missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '403':
+          description: Session is invalid, or a write lacks a valid CSRF token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '503':
+          description: Database is temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+      - CsrfToken: []
+        SessionCookie: []
   /api/v1/exercises/{exercise_id}:
     patch:
       tags:
@@ -1550,6 +1642,117 @@ paths:
           title: Exchange Id
 components:
   schemas:
+    AIClassifyExerciseRequest:
+      properties:
+        equation_text:
+          type: string
+          maxLength: 1024
+          minLength: 1
+          title: Equation Text
+        statement:
+          anyOf:
+          - type: string
+            maxLength: 2000
+          - type: 'null'
+          title: Statement
+      additionalProperties: false
+      type: object
+      required:
+      - equation_text
+      title: AIClassifyExerciseRequest
+    AIClassifyExerciseResponse:
+      properties:
+        problem_kind:
+          type: string
+          enum:
+          - equation
+          - evaluate
+          - expand
+          - factor
+          - prime_factor
+          - derivative
+          - integral
+          - vector
+          - set
+          title: Problem Kind
+        assume_pos:
+          type: boolean
+          title: Assume Pos
+          default: false
+        primary_skill_key:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Primary Skill Key
+        difficulty_rank:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Difficulty Rank
+        preview:
+          $ref: '#/components/schemas/PreviewExerciseResponse'
+      type: object
+      required:
+      - problem_kind
+      - preview
+      title: AIClassifyExerciseResponse
+    AIGenerateExerciseRequest:
+      properties:
+        prompt:
+          type: string
+          maxLength: 2000
+          minLength: 1
+          title: Prompt
+      additionalProperties: false
+      type: object
+      required:
+      - prompt
+      title: AIGenerateExerciseRequest
+    AIGenerateExerciseResponse:
+      properties:
+        equation_text:
+          type: string
+          title: Equation Text
+        problem_kind:
+          type: string
+          enum:
+          - equation
+          - evaluate
+          - expand
+          - factor
+          - prime_factor
+          - derivative
+          - integral
+          - vector
+          - set
+          title: Problem Kind
+        assume_pos:
+          type: boolean
+          title: Assume Pos
+          default: false
+        statement:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Statement
+        primary_skill_key:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Primary Skill Key
+        difficulty_rank:
+          anyOf:
+          - type: integer
+          - type: 'null'
+          title: Difficulty Rank
+        preview:
+          $ref: '#/components/schemas/PreviewExerciseResponse'
+      type: object
+      required:
+      - equation_text
+      - problem_kind
+      - preview
+      title: AIGenerateExerciseResponse
     AssignmentResponse:
       properties:
         id:

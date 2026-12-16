@@ -137,8 +137,8 @@ that database's `public` schema from the migration before testing it.
 
 `server.src.app.create_app(database_url, secret_key)` registers accounts,
 practice, tutoring, and recommendations with signed session verification.
-The secret must contain at least 32 bytes. Tests can inject `session_resolver`
-and a deterministic `tutor_provider`.
+The secret must contain at least 32 bytes. Tests can inject `session_resolver`,
+a deterministic `tutor_provider`, and an `authoring_provider` into `create_app`.
 
 Tutoring routes are:
 
@@ -153,6 +153,12 @@ does not load `.env` itself. A missing/blank key returns 503 with
 `provider_configuration` before reserving a new exchange. Ordinary practice,
 saved tutor history, and saved request replay remain available without a key.
 There is no automatic retry or model fallback.
+
+AI-assisted exercise authoring (`POST /api/v1/exercises/ai-generate` and
+`POST /api/v1/exercises/ai-classify`) also uses `GEMINI_API_KEY` and an
+optional `GEMINI_AUTHORING_MODEL` override (defaulting to
+`gemini-3.5-flash-lite`), returning `503` when `GEMINI_API_KEY` is missing while
+manual authoring remains unaffected.
 
 Tutoring storage requires migrations 001 and 002, applied in order and only
 once. On the dedicated test database, after migration 001:

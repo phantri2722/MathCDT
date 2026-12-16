@@ -17,7 +17,7 @@ flowchart LR
         direction TB
         Routes["HTTP API at /api/v1<br/>Session and role checks"]
         Accounts["Accounts<br/>Registration, recovery, and staff account operations"]
-        Exercises["Exercise management<br/>Catalog, authoring, preview, and retirement"]
+        Exercises["Exercise management<br/>Catalog, authoring, AI draft/classify, preview, and retirement"]
         Practice["Solution process tracking<br/>Attempts, step revisions, and completion"]
         Tutoring["AI tutoring and feedback<br/>Selected-step help, hints, and worked guidance"]
         Recommendations["Adaptive exercise selection<br/>Fixed order, targeted practice, or profile mode"]
@@ -47,7 +47,7 @@ flowchart LR
     end
 
     Database[("PostgreSQL<br/>Accounts, exercises, attempts, checks, tutoring exchanges, and reviewed metadata")]
-    Gemini["Hosted Gemini API<br/>Generates contextual tutoring responses"]
+    Gemini["Hosted Gemini API<br/>Contextual tutoring and AI exercise authoring"]
     EmailLog["Development email adapter<br/>Verification and recovery links go to server logs"]
 
     subgraph CAS[Mathematical verification services]
@@ -69,6 +69,7 @@ flowchart LR
     Practice -->|Exercises and saved practice| Database
     Errors -->|Versioned observations| Database
     Database -->|Consistent snapshot of owned visible evidence| Learner
+    Exercises -->|AI exercise generation and classification| Gemini
     Tutoring -->|Owned practice context and tutoring exchanges| Database
     Tutoring -->|Bounded context and tutoring request| Gemini
     Checker -->|Grade request| Stack
