@@ -3,12 +3,13 @@
 from collections import defaultdict
 from dataclasses import dataclass
 from fractions import Fraction
+import math
 from typing import Literal
 
 from server.src.modules.practice.model import Exercise
 
 from .model import (
-    AttemptFacts, EvidenceSnapshot, ExerciseMetadata, LearnerProfile,
+    AttemptEvidence, AttemptFacts, EvidenceSnapshot, ExerciseMetadata, LearnerProfile,
     Observation, RecommendationInputs, TEACHING_ASSISTANCE,
 )
 from .patterns import observed_strategies, strategy_notes
@@ -109,6 +110,20 @@ def _latest_eligible_attempt(inputs: RecommendationInputs) -> AttemptFacts | Non
     )
 
 
+def _offered_by_skill(profile: LearnerProfile) -> dict[str, int]:
+    offered: dict[str, int] = defaultdict(int)
+    for (skill_key, assistance), summary in profile.support.items():
+        if assistance in TEACHING_ASSISTANCE:
+            offered[skill_key] += summary.offered.count
+    return offered
+
+
+def _mastery_rank(profile: LearnerProfile, key: str):
+    performance = profile.performance.get(key)
+    rate = performance.without_published_help.rate if performance else None
+    return profile.mastery[key].score, rate is None, rate, key
+
+
 def select_support_dependent_skill(
     inputs: RecommendationInputs,
     practice_order: tuple[str, ...],
@@ -124,10 +139,7 @@ def select_support_dependent_skill(
     )
     if not resolved_candidates:
         return None
-    offered_by_skill: dict[str, int] = defaultdict(int)
-    for (skill_key, assistance), summary in resolved_profile.support.items():
-        if assistance in TEACHING_ASSISTANCE:
-            offered_by_skill[skill_key] += summary.offered.count
+    offered_by_skill = _offered_by_skill(resolved_profile)
     ordered_attempts = sorted(
         inputs.evidence.attempts,
         key=lambda item: (item.updated_at, item.id),
@@ -308,12 +320,7 @@ def select_next_exercise(
             or select_recent_skill_exercise(inputs, practice_order, latest=latest, candidates=candidates)
         )
 
-    def rank_skill(key):
-        performance = profile.performance.get(key)
-        rate = performance.without_published_help.rate if performance else None
-        return profile.mastery[key].score, rate is None, rate, key
-
-    skill_key = min(eligible, key=rank_skill)
+    skill_key = min(eligible, key=lambda key: _mastery_rank(profile, key))
     latest_tagged, matches = eligible[skill_key]
     reference = latest_tagged.metadata.difficulty
     selected = _select_nearest_difficulty(matches, inputs, reference, stable_order)
@@ -326,6 +333,105 @@ def select_next_exercise(
             skill_key=skill.key,
             mastery_count=profile.mastery[skill_key].count,
             source_exercise_id=latest_tagged.exercise_id,
+        ),
+    )
+
+
+def select_embedding_source(inputs: RecommendationInputs, profile: LearnerProfile | None = None) -> AttemptEvidence | None:
+    """Pick the single query attempt for tier 3 (Plan v6 A3, falling back to the latest eligible attempt, A2).
+
+    Unlike the earlier tiers this ranks target skills without dropping skills whose comparable
+    exercises are exhausted: those are exactly the cases tier 3 exists for.
+    """
+    latest = _latest_eligible_attempt(inputs)
+    if latest is None:
+        return None
+    resolved_profile = profile if profile is not None else build_learner_profile(inputs.evidence)
+    primary = latest.attempt.metadata.primary_skill
+    target = None
+    if latest.error:
+        target = latest.error.skill_key
+    elif primary is not None and (
+        (not latest.completed and latest.blocking is not None and latest.blocking.check.outcome == "invalid")
+        or (latest.completed and latest.attempt.help)
+    ):
+        target = primary.key
+    if target is None:
+        practiced = [key for key, summary in resolved_profile.mastery.items() if summary.count >= 3]
+        if practiced:
+            target = min(practiced, key=lambda key: _mastery_rank(resolved_profile, key))
+    if target is None:
+        dependent = {
+            key: offered for key, offered in _offered_by_skill(resolved_profile).items()
+            if offered >= MIN_SUPPORT_DEPENDENT_OFFERS
+            and (key not in resolved_profile.mastery or resolved_profile.mastery[key].count == 0)
+        }
+        if dependent:
+            target = min(dependent, key=lambda key: (-dependent[key], key))
+    source = next(
+        (
+            attempt for attempt in inputs.evidence.attempts
+            if target is not None and any(skill.key == target for skill in attempt.metadata.skills)
+            and derive_attempt_facts(attempt).eligible
+        ),
+        None,
+    )
+    return source or latest.attempt
+
+
+def embedding_candidates(inputs: RecommendationInputs, source: AttemptEvidence) -> tuple[Exercise, ...]:
+    """Unattempted public exercises of the source's problem_kind; cross-kind is B0 ablation only."""
+    return tuple(
+        exercise for exercise in inputs.exercises
+        if not exercise.has_attempt and exercise.visibility == "public"
+        and exercise.problem_kind == source.problem_kind
+    )
+
+
+def select_embedding_similar_exercise(
+    inputs: RecommendationInputs,
+    practice_order: tuple[str, ...],
+    source: AttemptEvidence,
+    vectors: dict[int, tuple[float, ...]],
+    *,
+    profile: LearnerProfile | None = None,
+) -> ExerciseDecision | None:
+    """Rank by (not mastered, cosine desc, PRACTICE_ORDER, id); vectors are L2-normalised so dot = cosine."""
+    source_vector = vectors.get(source.exercise_id)
+    if source_vector is None:
+        return None
+    resolved_profile = profile if profile is not None else build_learner_profile(inputs.evidence)
+    mastered = {
+        key for key, summary in resolved_profile.mastery.items()
+        if summary.positive.count >= 3 and summary.negative.count == 0
+    }
+    stable_order = _stable_order(practice_order)
+    ranked = []
+    for exercise in embedding_candidates(inputs, source):
+        vector = vectors.get(exercise.id)
+        if vector is None:
+            continue
+        primary = _exercise_metadata(inputs, exercise).primary_skill
+        ranked.append((
+            (primary is not None and primary.key in mastered, -math.sumprod(source_vector, vector),
+             *_stable_key(exercise, stable_order)),
+            exercise,
+        ))
+    if not ranked:
+        return None
+    _, selected = min(ranked, key=lambda pair: pair[0])
+    selected_skill = _exercise_metadata(inputs, selected).primary_skill
+    source_skill = source.metadata.primary_skill
+    label = source_skill.name_vi if source_skill is not None else source.original_equation
+    return ExerciseDecision(
+        selected,
+        "embedding_similar_practice",
+        f"Bài này có liên hệ với bài «{label}» bạn đã luyện tập. "
+        "Đây là gợi ý tham khảo khi chưa có bài cùng kỹ năng chưa làm.",
+        trace=DecisionTrace(
+            intent="embedding_similar_practice",
+            skill_key=selected_skill.key if selected_skill is not None else None,
+            source_exercise_id=source.exercise_id,
         ),
     )
 

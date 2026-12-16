@@ -1,0 +1,26 @@
+1|A|Bậc hai cùng mức phi tuyến; B lùi về bậc nhất cơ bản.
+2|B|Cùng mạch giải hệ phương trình bậc nhất hai ẩn trực tiếp.
+3|=|Cả hai đều lệch chủ đề cấp số cộng, không nối tiếp trực tiếp.
+4|=|Cả hai đều lệch chủ đề hình học và nhảy cấp lên THPT.
+5|B|Nối tiếp trực tiếp từ đếm tổ hợp sang tính xác suất tổ hợp.
+6|A|Cùng mạch tổ hợp xác suất; B lệch hoàn toàn sang hình học.
+7|B|Phương trình logarit cùng cặp kiến thức ngược trực tiếp với mũ.
+8|A|Giai thừa dẫn trực tiếp sang công thức tính tổ hợp.
+9|=|A nhảy cấp sang căn thức; B lệch chủ đề sang hình học.
+10|B|Bội chung nhỏ nhất là kỹ năng cặp đôi trực tiếp với ƯCLN.
+11|B|Cùng mạch bậc hai trực tiếp; A lùi về bậc nhất cơ bản.
+12|B|Ước chung lớn nhất là kỹ năng cặp đôi trực tiếp với BCNN.
+13|A|Phân phối cơ bản nối tiếp mượt hơn B nhiều bước phân số.
+14|B|Phân phối nối tiếp phù hợp; A lùi về hai bước cơ bản.
+15|B|Phương trình phân số tương đồng trực tiếp với hệ số thập phân.
+16|B|Cùng kỹ năng nhưng nghiệm phân số phù hợp nối tiếp hơn A.
+17|A|Vừa giữ dạng phân số vừa mở rộng sang xét số nghiệm.
+18|A|Phân phối gần mức độ hơn; B lùi sâu về hai bước cơ bản.
+19|A|Phân phối hai vế nghiệm phân số sát trình độ hệ phương trình hơn.
+20|A|Phương trình mũ là cặp kiến thức ngược trực tiếp với logarit.
+21|B|Cùng dạng giải phương trình bình phương ẩn bằng khai căn bậc hai.
+22|B|Cùng nhóm phương trình phi tuyến nâng cao; A lùi về bậc nhất.
+23|A|Cùng mạch căn thức bậc hai; B lệch hoàn toàn sang hình học.
+24|B|Cùng mạch biến đổi căn thức; A lệch hoàn toàn sang hình học.
+25|A|Nối tiếp trực tiếp từ rút gọn sang cộng trừ căn đồng dạng.
+26|A|Phương trình bậc hai cùng mức nâng cao; B lùi về bậc nhất.

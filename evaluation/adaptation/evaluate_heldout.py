@@ -7,7 +7,7 @@ from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
 
-from evaluation.adaptation.expanded_replay import Bank, LINEAR, MODES
+from evaluation.adaptation.expanded_replay import B0EmbeddingStore, Bank, LINEAR, MODES
 from server.seed_adaptation_catalog import database_url, read_catalog
 from server.src.modules.adaptation.model import (
     AttemptEvidence, CheckedRevision, ErrorMatch, EvidenceSnapshot, ExerciseMetadata,
@@ -112,6 +112,7 @@ def compare(cases, bank, outcomes):
     metrics = {}
     failures = []
     by_kind = Counter()
+    store = B0EmbeddingStore()
     for index, (row, source_id, meta, wrong, correct) in enumerate(cases):
         other, other_source, other_meta, _, other_correct = cases[(index + 1) % len(cases)]
         other_history = tuple(attempt(other, (other_correct,), other_source, other_meta, n) for n in (4, 3, 2, 1))
@@ -154,7 +155,9 @@ def compare(cases, bank, outcomes):
             for mode in (*MODES, "last_skill"):
                 decision = (
                     repeat_last_skill(reference) if mode == "last_skill"
-                    else RecommendationService(reference, reference, mode=mode).recommend(0)
+                    else RecommendationService(
+                        reference, reference, mode=mode, embeddings=store if mode == "embedding" else None,
+                    ).recommend(0)
                 )
                 same_skill, comparable = fit(decision.exercise, metadata, row, meta.difficulty)
                 count = metrics.setdefault(event, {}).setdefault(mode, Counter())

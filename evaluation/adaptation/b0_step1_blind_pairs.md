@@ -23,8 +23,8 @@
 - **Mã bài**: `linear-distribute` · **Kỹ năng**: Phân phối trong phương trình (`linear-equation-distribution`) · **Dạng**: `equation`
 - **Biểu thức**: `2*(x+3)=10`
 
-- **Đánh giá của bạn** (`A tốt hơn` / `B tốt hơn` / `Ngang nhau`): `__________`
-- **Ghi chú ngắn (nếu có)**: 
+- **Đánh giá của bạn** (`A tốt hơn` / `B tốt hơn` / `Ngang nhau`): `A tốt hơn`
+- **Ghi chú ngắn (nếu có)**: A cũng cho nghiệm ±; B chỉ là phương trình tuyến tính một nghiệm
 
 ---
 
@@ -43,8 +43,8 @@
 - **Mã bài**: `stack-system-2` · **Kỹ năng**: Giải hệ phương trình bậc nhất (`linear-system`) · **Dạng**: `equation`
 - **Biểu thức**: `x + y = 5 and x - y = 1`
 
-- **Đánh giá của bạn** (`A tốt hơn` / `B tốt hơn` / `Ngang nhau`): `__________`
-- **Ghi chú ngắn (nếu có)**: 
+- **Đánh giá của bạn** (`A tốt hơn` / `B tốt hơn` / `Ngang nhau`): `B tốt hơn`
+- **Ghi chú ngắn (nếu có)**: B là hệ hai ẩn, đúng mạch kiến thức
 
 ---
 
@@ -65,8 +65,8 @@
 - **Biểu thức**: `S = pi*5^2`
 - **Đề bài lời văn**: Cho hình tròn bán kính r = 5. Tính diện tích S của hình tròn.
 
-- **Đánh giá của bạn** (`A tốt hơn` / `B tốt hơn` / `Ngang nhau`): `__________`
-- **Ghi chú ngắn (nếu có)**: 
+- **Đánh giá của bạn** (`A tốt hơn` / `B tốt hơn` / `Ngang nhau`): `Ngang nhau`
+- **Ghi chú ngắn (nếu có)**: Cả hai đều không liên quan trực tiếp đến cấp số cộng
 
 ---
 
@@ -87,8 +87,8 @@
 - **Biểu thức**: `5!`
 - **Đề bài lời văn**: Tính giá trị của 5!.
 
-- **Đánh giá của bạn** (`A tốt hơn` / `B tốt hơn` / `Ngang nhau`): `__________`
-- **Ghi chú ngắn (nếu có)**: 
+- **Đánh giá của bạn** (`A tốt hơn` / `B tốt hơn` / `Ngang nhau`): `A tốt hơn`
+- **Ghi chú ngắn (nếu có)**: A cùng kiểu thay số vào công thức; B không liên quan
 
 ---
 
@@ -108,8 +108,8 @@
 - **Mã bài**: `adaptive-combination-probability-2` · **Kỹ năng**: Tính xác suất bằng tổ hợp (`combination-probability`) · **Dạng**: `evaluate`
 - **Biểu thức**: `binomial(6,2)/binomial(10,2)`
 
-- **Đánh giá của bạn** (`A tốt hơn` / `B tốt hơn` / `Ngang nhau`): `__________`
-- **Ghi chú ngắn (nếu có)**: 
+- **Đánh giá của bạn** (`A tốt hơn` / `B tốt hơn` / `Ngang nhau`): `B tốt hơn`
+- **Ghi chú ngắn (nếu có)**: B dùng tổ hợp trực tiếp
 
 ---
 
@@ -130,8 +130,8 @@
 - **Biểu thức**: `S = pi*5^2`
 - **Đề bài lời văn**: Cho hình tròn bán kính r = 5. Tính diện tích S của hình tròn.
 
-- **Đánh giá của bạn** (`A tốt hơn` / `B tốt hơn` / `Ngang nhau`): `__________`
-- **Ghi chú ngắn (nếu có)**: 
+- **Đánh giá của bạn** (`A tốt hơn` / `B tốt hơn` / `Ngang nhau`): `A tốt hơn`
+- **Ghi chú ngắn (nếu có)**: A là tổ hợp, điều kiện tiên quyết của xác suất tổ hợp
 
 ---
 
@@ -151,8 +151,8 @@
 - **Biểu thức**: `logbase(x, 2) = 3`
 - **Đề bài lời văn**: Giải phương trình logarit cơ số 2.
 
-- **Đánh giá của bạn** (`A tốt hơn` / `B tốt hơn` / `Ngang nhau`): `__________`
-- **Ghi chú ngắn (nếu có)**: 
+- **Đánh giá của bạn** (`A tốt hơn` / `B tốt hơn` / `Ngang nhau`): `B tốt hơn`
+- **Ghi chú ngắn (nếu có)**: Logarit là phép ngược của mũ
 
 ---
 
@@ -172,8 +172,8 @@
 - **Biểu thức**: `S = pi*5^2`
 - **Đề bài lời văn**: Cho hình tròn bán kính r = 5. Tính diện tích S của hình tròn.
 
-- **Đánh giá của bạn** (`A tốt hơn` / `B tốt hơn` / `Ngang nhau`): `__________`
-- **Ghi chú ngắn (nếu có)**: 
+- **Đánh giá của bạn** (`A tốt hơn` / `B tốt hơn` / `Ngang nhau`): `A tốt hơn`
+- **Ghi chú ngắn (nếu có)**: Tổ hợp dùng giai thừa
 
 ---
 
@@ -193,8 +193,8 @@
 - **Biểu thức**: `S = pi*5^2`
 - **Đề bài lời văn**: Cho hình tròn bán kính r = 5. Tính diện tích S của hình tròn.
 
-- **Đánh giá của bạn** (`A tốt hơn` / `B tốt hơn` / `Ngang nhau`): `__________`
-- **Ghi chú ngắn (nếu có)**: 
+- **Đánh giá của bạn** (`A tốt hơn` / `B tốt hơn` / `Ngang nhau`): `A tốt hơn`
+- **Ghi chú ngắn (nếu có)**: A vẫn là phân số, B là hình học
 
 ---
 
@@ -215,8 +215,8 @@
 - **Biểu thức**: `lcm(12, 18)`
 - **Đề bài lời văn**: Tìm bội chung nhỏ nhất của 12 và 18.
 
-- **Đánh giá của bạn** (`A tốt hơn` / `B tốt hơn` / `Ngang nhau`): `__________`
-- **Ghi chú ngắn (nếu có)**: 
+- **Đánh giá của bạn** (`A tốt hơn` / `B tốt hơn` / `Ngang nhau`): `B tốt hơn`
+- **Ghi chú ngắn (nếu có)**: BCNN đi liền với ƯCLN
 
 ---
 
@@ -234,8 +234,8 @@
 - **Mã bài**: `adaptive-quadratic-equation-1` · **Kỹ năng**: Giải phương trình bậc hai (`quadratic-equation`) · **Dạng**: `equation`
 - **Biểu thức**: `x^2-3=0`
 
-- **Đánh giá của bạn** (`A tốt hơn` / `B tốt hơn` / `Ngang nhau`): `__________`
-- **Ghi chú ngắn (nếu có)**: 
+- **Đánh giá của bạn** (`A tốt hơn` / `B tốt hơn` / `Ngang nhau`): `B tốt hơn`
+- **Ghi chú ngắn (nếu có)**: B có x^2, cùng chủ đề bậc hai
 
 ---
 
@@ -255,8 +255,8 @@
 - **Mã bài**: `adaptive-greatest-common-divisor-1` · **Kỹ năng**: Tìm ước chung lớn nhất (`greatest-common-divisor`) · **Dạng**: `evaluate`
 - **Biểu thức**: `gcd(18,30)`
 
-- **Đánh giá của bạn** (`A tốt hơn` / `B tốt hơn` / `Ngang nhau`): `__________`
-- **Ghi chú ngắn (nếu có)**: 
+- **Đánh giá của bạn** (`A tốt hơn` / `B tốt hơn` / `Ngang nhau`): `B tốt hơn`
+- **Ghi chú ngắn (nếu có)**: ƯCLN đi liền với BCNN
 
 ---
 
@@ -274,8 +274,8 @@
 - **Mã bài**: `linear-multistep-fractions` · **Kỹ năng**: Giải phương trình có phân số (`linear-equation-fractions`) · **Dạng**: `equation`
 - **Biểu thức**: `(x-1)/2+2*x=7`
 
-- **Đánh giá của bạn** (`A tốt hơn` / `B tốt hơn` / `Ngang nhau`): `__________`
-- **Ghi chú ngắn (nếu có)**: 
+- **Đánh giá của bạn** (`A tốt hơn` / `B tốt hơn` / `Ngang nhau`): `A tốt hơn`
+- **Ghi chú ngắn (nếu có)**: B nhảy sang nhiều bước kèm phân số
 
 ---
 
@@ -293,8 +293,8 @@
 - **Mã bài**: `linear-distribute` · **Kỹ năng**: Phân phối trong phương trình (`linear-equation-distribution`) · **Dạng**: `equation`
 - **Biểu thức**: `2*(x+3)=10`
 
-- **Đánh giá của bạn** (`A tốt hơn` / `B tốt hơn` / `Ngang nhau`): `__________`
-- **Ghi chú ngắn (nếu có)**: 
+- **Đánh giá của bạn** (`A tốt hơn` / `B tốt hơn` / `Ngang nhau`): `Ngang nhau`
+- **Ghi chú ngắn (nếu có)**: Cả hai đều là phương trình bậc nhất, mức độ tương đương
 
 ---
 
@@ -312,8 +312,8 @@
 - **Mã bài**: `linear-fraction` · **Kỹ năng**: Giải phương trình có phân số (`linear-equation-fractions`) · **Dạng**: `equation`
 - **Biểu thức**: `x/2+1=4`
 
-- **Đánh giá của bạn** (`A tốt hơn` / `B tốt hơn` / `Ngang nhau`): `__________`
-- **Ghi chú ngắn (nếu có)**: 
+- **Đánh giá của bạn** (`A tốt hơn` / `B tốt hơn` / `Ngang nhau`): `B tốt hơn`
+- **Ghi chú ngắn (nếu có)**: B có hệ số không nguyên, gần với số thập phân
 
 ---
 
@@ -331,8 +331,8 @@
 - **Mã bài**: `linear-two-step-fraction-result` · **Kỹ năng**: Thực hiện cùng một phép biến đổi ở hai vế (`linear-equation-balance`) · **Dạng**: `equation`
 - **Biểu thức**: `4*x+3=10`
 
-- **Đánh giá của bạn** (`A tốt hơn` / `B tốt hơn` / `Ngang nhau`): `__________`
-- **Ghi chú ngắn (nếu có)**: 
+- **Đánh giá của bạn** (`A tốt hơn` / `B tốt hơn` / `Ngang nhau`): `Ngang nhau`
+- **Ghi chú ngắn (nếu có)**: Hai phương án gần như cùng kiểu hai bước
 
 ---
 
@@ -350,8 +350,8 @@
 - **Mã bài**: `linear-distribute` · **Kỹ năng**: Phân phối trong phương trình (`linear-equation-distribution`) · **Dạng**: `equation`
 - **Biểu thức**: `2*(x+3)=10`
 
-- **Đánh giá của bạn** (`A tốt hơn` / `B tốt hơn` / `Ngang nhau`): `__________`
-- **Ghi chú ngắn (nếu có)**: 
+- **Đánh giá của bạn** (`A tốt hơn` / `B tốt hơn` / `Ngang nhau`): `Ngang nhau`
+- **Ghi chú ngắn (nếu có)**: A giữ phân số nhưng thêm ca đặc biệt; B mượt hơn nhưng bớt liên quan
 
 ---
 
@@ -369,8 +369,8 @@
 - **Mã bài**: `linear-two-step` · **Kỹ năng**: Thực hiện cùng một phép biến đổi ở hai vế (`linear-equation-balance`) · **Dạng**: `equation`
 - **Biểu thức**: `3*x-5=7`
 
-- **Đánh giá của bạn** (`A tốt hơn` / `B tốt hơn` / `Ngang nhau`): `__________`
-- **Ghi chú ngắn (nếu có)**: 
+- **Đánh giá của bạn** (`A tốt hơn` / `B tốt hơn` / `Ngang nhau`): `Ngang nhau`
+- **Ghi chú ngắn (nếu có)**: Cả hai đều là phương trình tuyến tính chuẩn, không có ca đặc biệt
 
 ---
 
@@ -388,8 +388,8 @@
 - **Mã bài**: `linear-distribute` · **Kỹ năng**: Phân phối trong phương trình (`linear-equation-distribution`) · **Dạng**: `equation`
 - **Biểu thức**: `2*(x+3)=10`
 
-- **Đánh giá của bạn** (`A tốt hơn` / `B tốt hơn` / `Ngang nhau`): `__________`
-- **Ghi chú ngắn (nếu có)**: 
+- **Đánh giá của bạn** (`A tốt hơn` / `B tốt hơn` / `Ngang nhau`): `Ngang nhau`
+- **Ghi chú ngắn (nếu có)**: Cả hai đều là phương trình một ẩn, đều không phải hệ
 
 ---
 
@@ -409,8 +409,8 @@
 - **Mã bài**: `linear-distribute` · **Kỹ năng**: Phân phối trong phương trình (`linear-equation-distribution`) · **Dạng**: `equation`
 - **Biểu thức**: `2*(x+3)=10`
 
-- **Đánh giá của bạn** (`A tốt hơn` / `B tốt hơn` / `Ngang nhau`): `__________`
-- **Ghi chú ngắn (nếu có)**: 
+- **Đánh giá của bạn** (`A tốt hơn` / `B tốt hơn` / `Ngang nhau`): `A tốt hơn`
+- **Ghi chú ngắn (nếu có)**: Phương trình mũ là phép ngược của ln
 
 ---
 
@@ -429,8 +429,8 @@
 - **Mã bài**: `adaptive-quadratic-equation-2` · **Kỹ năng**: Giải phương trình bậc hai (`quadratic-equation`) · **Dạng**: `equation`
 - **Biểu thức**: `x^2-5=0`
 
-- **Đánh giá của bạn** (`A tốt hơn` / `B tốt hơn` / `Ngang nhau`): `__________`
-- **Ghi chú ngắn (nếu có)**: 
+- **Đánh giá của bạn** (`A tốt hơn` / `B tốt hơn` / `Ngang nhau`): `B tốt hơn`
+- **Ghi chú ngắn (nếu có)**: c^2 = ... gần với x^2 - 5 = 0
 
 ---
 
@@ -448,8 +448,8 @@
 - **Mã bài**: `stack-rational-1` · **Kỹ năng**: Giải phương trình hữu tỉ (`rational-equation`) · **Dạng**: `equation`
 - **Biểu thức**: `1/(x - 1) = 2`
 
-- **Đánh giá của bạn** (`A tốt hơn` / `B tốt hơn` / `Ngang nhau`): `__________`
-- **Ghi chú ngắn (nếu có)**: 
+- **Đánh giá của bạn** (`A tốt hơn` / `B tốt hơn` / `Ngang nhau`): `Ngang nhau`
+- **Ghi chú ngắn (nếu có)**: Không bên nào nối tiếp trực tiếp bậc hai
 
 ---
 
@@ -470,8 +470,8 @@
 - **Biểu thức**: `S = pi*5^2`
 - **Đề bài lời văn**: Cho hình tròn bán kính r = 5. Tính diện tích S của hình tròn.
 
-- **Đánh giá của bạn** (`A tốt hơn` / `B tốt hơn` / `Ngang nhau`): `__________`
-- **Ghi chú ngắn (nếu có)**: 
+- **Đánh giá của bạn** (`A tốt hơn` / `B tốt hơn` / `Ngang nhau`): `A tốt hơn`
+- **Ghi chú ngắn (nếu có)**: Rút gọn căn là bước nền của cộng trừ căn
 
 ---
 
@@ -491,8 +491,8 @@
 - **Mã bài**: `adaptive-radical-simplification-1` · **Kỹ năng**: Rút gọn căn thức (`radical-simplification`) · **Dạng**: `evaluate`
 - **Biểu thức**: `sqrt(12)`
 
-- **Đánh giá của bạn** (`A tốt hơn` / `B tốt hơn` / `Ngang nhau`): `__________`
-- **Ghi chú ngắn (nếu có)**: 
+- **Đánh giá của bạn** (`A tốt hơn` / `B tốt hơn` / `Ngang nhau`): `B tốt hơn`
+- **Ghi chú ngắn (nếu có)**: Cùng chủ đề căn thức
 
 ---
 
@@ -513,8 +513,8 @@
 - **Biểu thức**: `S = pi*5^2`
 - **Đề bài lời văn**: Cho hình tròn bán kính r = 5. Tính diện tích S của hình tròn.
 
-- **Đánh giá của bạn** (`A tốt hơn` / `B tốt hơn` / `Ngang nhau`): `__________`
-- **Ghi chú ngắn (nếu có)**: 
+- **Đánh giá của bạn** (`A tốt hơn` / `B tốt hơn` / `Ngang nhau`): `A tốt hơn`
+- **Ghi chú ngắn (nếu có)**: Cùng chủ đề căn thức
 
 ---
 
@@ -532,7 +532,7 @@
 - **Mã bài**: `linear-distribute` · **Kỹ năng**: Phân phối trong phương trình (`linear-equation-distribution`) · **Dạng**: `equation`
 - **Biểu thức**: `2*(x+3)=10`
 
-- **Đánh giá của bạn** (`A tốt hơn` / `B tốt hơn` / `Ngang nhau`): `__________`
-- **Ghi chú ngắn (nếu có)**: 
+- **Đánh giá của bạn** (`A tốt hơn` / `B tốt hơn` / `Ngang nhau`): `B tốt hơn`
+- **Ghi chú ngắn (nếu có)**: Phương trình hữu tỉ này đưa về dạng tuyến tính có phân phối
 
 ---

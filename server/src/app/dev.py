@@ -28,6 +28,8 @@ logging.basicConfig(level=logging.INFO)
 with suppress(RuntimeError):
     os.environ["GEMINI_API_KEY"] = _setting("GEMINI_API_KEY")
 with suppress(RuntimeError):
+    os.environ["GEMINI_EMBEDDING_MODEL"] = _setting("GEMINI_EMBEDDING_MODEL")
+with suppress(RuntimeError):
     os.environ["GEMINI_AUTHORING_MODEL"] = _setting("GEMINI_AUTHORING_MODEL")
 
 # Optional: without STACK_API_URL, stack_v1 checks report check_failed.

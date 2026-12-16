@@ -12,6 +12,7 @@ EXPECTED_TABLES = [
     "error_observations",
     "error_patterns",
     "exercise_assignments",
+    "exercise_embeddings",
     "exercise_skills",
     "exercises",
     "practice_attempts",

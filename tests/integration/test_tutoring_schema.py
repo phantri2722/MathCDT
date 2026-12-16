@@ -15,7 +15,7 @@ from tests.integration.test_tutoring_repository import _test_database_url
 ROOT = Path(__file__).resolve().parents[2]
 MIGRATIONS = sorted((ROOT / "server/migrations").glob("*.sql"))
 TABLES = [
-    "accounts", "error_observations", "error_patterns", "exercise_skills",
+    "accounts", "error_observations", "error_patterns", "exercise_assignments", "exercise_embeddings", "exercise_skills",
     "exercises", "practice_attempts", "practice_checks", "practice_steps", "skills",
     "tutoring_exchanges",
 ]

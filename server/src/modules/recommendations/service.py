@@ -2,11 +2,17 @@
 
 from dataclasses import dataclass
 
-from server.src.modules.adaptation.policy import select_next_exercise
+from server.src.modules.adaptation.model import ExerciseMetadata, RecommendationInputs
+from server.src.modules.adaptation.policy import (
+    embedding_candidates, select_embedding_similar_exercise, select_embedding_source, select_next_exercise,
+)
 from server.src.modules.adaptation.repository import AdaptationRepository
-from server.src.modules.adaptation.service import derive_attempt_facts
+from server.src.modules.adaptation.service import build_learner_profile, derive_attempt_facts
 from server.src.modules.practice.model import Exercise
 from server.src.modules.practice.service import PracticeService
+
+from .embedding_store import EmbeddingStore
+from .embeddings import build_document, content_hash
 
 # ponytail: fixed order for the small bank; use content metadata when editors
 # need to manage progression. This order is not a validated difficulty scale.
@@ -28,24 +34,44 @@ class Recommendation:
 class RecommendationService:
     def __init__(
         self, practice_service: PracticeService, adaptation: AdaptationRepository | None = None,
-        *, mode: str = "baseline",
+        *, mode: str = "baseline", embeddings: EmbeddingStore | None = None,
     ):
-        if mode not in ("baseline", "targeted", "profile", "profile_continue") or (mode != "baseline" and adaptation is None):
+        if (
+            mode not in ("baseline", "targeted", "profile", "profile_continue", "embedding")
+            or (mode != "baseline" and adaptation is None)
+            or (mode == "embedding" and embeddings is None)
+        ):
             raise ValueError("Invalid recommendation adaptation configuration")
         self.practice_service = practice_service
         self.adaptation = adaptation
         self.mode = mode
+        self.embeddings = embeddings
 
     def recommend(self, owner_id: int) -> Recommendation:
         if self.mode == "baseline":
             return _baseline(self.practice_service.list_exercises(owner_id))
+        if self.mode == "embedding" and isinstance(self.adaptation, AdaptationRepository):
+            spec = (
+                (self.embeddings.model_id, self.embeddings.dimensions)
+                if hasattr(self.embeddings, "model_id") and hasattr(self.embeddings, "dimensions")
+                else None
+            )
+            with self.adaptation.recommendation_snapshot(owner_id, embedding_spec=spec) as (inputs, cursor, stored_hashes):
+                return self._recommend_from_inputs(inputs, cursor=cursor, stored_hashes=stored_hashes)
         inputs = self.adaptation.load_recommendation_inputs(owner_id)
+        return self._recommend_from_inputs(inputs)
+
+    def _recommend_from_inputs(
+        self, inputs: RecommendationInputs, *, cursor=None, stored_hashes: dict[int, str] | None = None,
+    ) -> Recommendation:
         decision = select_next_exercise(
             inputs,
             PRACTICE_ORDER,
-            use_profile=self.mode in ("profile", "profile_continue"),
-            use_continue=self.mode == "profile_continue",
+            use_profile=self.mode in ("profile", "profile_continue", "embedding"),
+            use_continue=self.mode in ("profile_continue", "embedding"),
         )
+        if decision is None and self.mode == "embedding":
+            decision = self._embedding_decision(inputs, cursor=cursor, stored_hashes=stored_hashes)
         if decision:
             return Recommendation(decision.exercise, decision.reason_code, decision.explanation)
         fallback = _baseline(inputs.exercises)
@@ -55,6 +81,24 @@ class RecommendationService:
         if any(derive_attempt_facts(attempt).eligible for attempt in inputs.evidence.attempts):
             context = "Chưa tìm được đề xuất phù hợp dựa trên bài làm đã lưu. "
         return Recommendation(fallback.exercise, fallback.reason_code, context + fallback.explanation)
+
+    def _embedding_decision(
+        self, inputs: RecommendationInputs, *, cursor=None, stored_hashes: dict[int, str] | None = None,
+    ):
+        profile = build_learner_profile(inputs.evidence)
+        source = select_embedding_source(inputs, profile)
+        source_exercise = next((item for item in inputs.exercises if source and item.id == source.exercise_id), None)
+        if source is None or source_exercise is None:
+            return None
+        expected = {
+            exercise.id: content_hash(build_document(exercise, inputs.metadata.get(exercise.id, ExerciseMetadata())))
+            for exercise in (source_exercise, *embedding_candidates(inputs, source))
+        }
+        if cursor is not None or stored_hashes is not None:
+            vectors = self.embeddings.load(expected, cursor=cursor, stored_hashes=stored_hashes)
+        else:
+            vectors = self.embeddings.load(expected)
+        return select_embedding_similar_exercise(inputs, PRACTICE_ORDER, source, vectors, profile=profile)
 
 
 def _baseline(exercises: tuple[Exercise, ...]) -> Recommendation:

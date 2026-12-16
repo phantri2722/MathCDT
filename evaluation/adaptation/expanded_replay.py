@@ -19,10 +19,28 @@ from server.src.modules.practice.model import Exercise, PathCheck, StepRevision
 from server.src.modules.recommendations.service import RecommendationService
 
 
-MODES = ("baseline", "targeted", "profile", "profile_continue")
+MODES = ("baseline", "targeted", "profile", "profile_continue", "embedding")
 NOW = datetime(2026, 12, 14, tzinfo=timezone.utc)
 LINEAR = Signature(SKILL_KEY, "equation", "3*x-5=7", ERROR_KEY,
                    "Sai dấu", "Trừ cùng hạng tử ở hai vế.", "3*x=2", "x=4")
+
+
+class B0EmbeddingStore:
+    """In-memory vector store backed by b0_embeddings.json for DB-free replay and held-out runs."""
+
+    def __init__(self, path: Path | None = None):
+        payload = json.loads((path or Path(__file__).with_name("b0_embeddings.json")).read_text(encoding="utf-8"))
+        self._by_hash = {
+            row["content_hash"]: tuple(row["embedding"])
+            for row in payload["exercises"].values()
+        }
+
+    def load(self, expected_hashes: dict[int, str]) -> dict[int, tuple[float, ...]]:
+        return {
+            key: self._by_hash[c_hash]
+            for key, c_hash in expected_hashes.items()
+            if c_hash in self._by_hash
+        }
 
 
 @dataclass
@@ -64,6 +82,7 @@ def run_skill_replays():
     if coverage.keys() != catalog["skills"].keys():
         raise ValueError("Replay fixtures must cover every inventoried skill")
     registrations = {(row.skill_key, row.pattern_key): row for row in (*signatures(), LINEAR)}
+    store = B0EmbeddingStore()
     counts = {mode: Counter() for mode in MODES}
     failures = []
     other = Skill("replay-unrelated", "Kỹ năng đối chứng")
@@ -91,13 +110,13 @@ def run_skill_replays():
         wrong = sample(signature, meta, 1, outcome="invalid")
         assisted = sample(signature, meta, 3, helped=True)
         for event, history, expected in (
-            ("error", (wrong,), ("not_attempted", "recognized_error", "recognized_error", "recognized_error")),
-            ("help", (assisted,), ("not_attempted", "follow_up_after_help", "follow_up_after_help", "follow_up_after_help")),
+            ("error", (wrong,), ("not_attempted", "recognized_error", "recognized_error", "recognized_error", "recognized_error")),
+            ("help", (assisted,), ("not_attempted", "follow_up_after_help", "follow_up_after_help", "follow_up_after_help", "follow_up_after_help")),
             ("mastery", (correct, sample(signature, meta, 2), wrong),
-             ("not_attempted", "not_attempted", "skill_practice", "skill_practice")),
-            ("unsupported", (sample(signature, meta, 3, outcome="unsupported"),), ("not_attempted",) * 4),
-            ("checker-failure", (sample(signature, meta, 3, outcome="check_failed"),), ("not_attempted",) * 4),
-            ("hidden", (), ("not_attempted",) * 4),
+             ("not_attempted", "not_attempted", "skill_practice", "skill_practice", "skill_practice")),
+            ("unsupported", (sample(signature, meta, 3, outcome="unsupported"),), ("not_attempted",) * 5),
+            ("checker-failure", (sample(signature, meta, 3, outcome="check_failed"),), ("not_attempted",) * 5),
+            ("hidden", (), ("not_attempted",) * 5),
         ):
             # Include a competing skill with stronger mastery in the ranking trace.
             active_attempts = history + competitor_history if event == "mastery" else history
@@ -108,7 +127,9 @@ def run_skill_replays():
                     failures.append(f"{skill_key}: support attribution failed")
             bank = Bank(RecommendationInputs(evidence, exercises, metadata))
             for mode, expected_reason in zip(MODES, expected):
-                decision = RecommendationService(bank, bank, mode=mode).recommend(1)
+                decision = RecommendationService(
+                    bank, bank, mode=mode, embeddings=store if mode == "embedding" else None,
+                ).recommend(1)
                 counts[mode][decision.reason_code] += 1
                 desired_skill = other.key if expected_reason == "not_attempted" else skill_key
                 selected = metadata[decision.exercise.id].primary_skill if decision.exercise else None

@@ -38,12 +38,63 @@ class AdaptationRepository:
         with self._snapshot() as cursor:
             return load_evidence(cursor, owner_id)
 
-    def load_recommendation_inputs(self, owner_id: int) -> RecommendationInputs:
+    @contextmanager
+    def recommendation_snapshot(self, owner_id: int, *, embedding_spec: tuple[str, int] | None = None):
         with self._snapshot() as cursor:
             evidence = load_evidence(cursor, owner_id)
             exercises = PracticeTransaction(cursor).list_exercises(owner_id)
-            metadata = load_metadata(cursor, [exercise.id for exercise in exercises])
-            return RecommendationInputs(evidence, exercises, metadata)
+            ids = [exercise.id for exercise in exercises]
+            if embedding_spec is not None:
+                metadata, stored_hashes = _load_metadata_and_embedding_hashes(cursor, ids, *embedding_spec)
+            else:
+                metadata, stored_hashes = load_metadata(cursor, ids), None
+            yield RecommendationInputs(evidence, exercises, metadata), cursor, stored_hashes
+
+    def load_recommendation_inputs(self, owner_id: int) -> RecommendationInputs:
+        with self.recommendation_snapshot(owner_id) as (inputs, _, _):
+            return inputs
+
+
+def _build_metadata_rows(rows):
+    skills = defaultdict(list)
+    difficulties = {}
+    primary = {}
+    for row in rows:
+        exercise_id = row["id"]
+        difficulties[exercise_id] = row["difficulty_rank"]
+        if row["skill_key"] is not None:
+            skills[exercise_id].append(Skill(row["skill_key"], row["name_vi"]))
+            if row["is_primary"]:
+                primary[exercise_id] = row["skill_key"]
+    return {key: ExerciseMetadata(rank, tuple(skills[key]), primary.get(key)) for key, rank in difficulties.items()}
+
+
+def _load_metadata_and_embedding_hashes(
+    cursor, exercise_ids, model_id: str, dimensions: int,
+) -> tuple[dict[int, ExerciseMetadata], dict[int, str]]:
+    if not exercise_ids:
+        return {}, {}
+    cursor.execute(
+        """
+        select e.id, e.difficulty_rank, s.skill_key, s.name_vi, tag.is_primary,
+               case when e.reviewed_at is not null and e.retired_at is null and e.visibility = 'public'
+                    then ee.content_hash end as embedding_hash
+        from exercises e
+        left join exercise_skills tag on tag.exercise_id = e.id
+        left join skills s on s.id = tag.skill_id and s.retired_at is null
+        left join exercise_embeddings ee
+          on ee.exercise_id = e.id and ee.model_id = %s and ee.dimensions = %s
+        where e.id = any(%s)
+        order by e.id, s.skill_key
+        """,
+        (model_id, dimensions, exercise_ids),
+    )
+    rows = cursor.fetchall()
+    stored_hashes = {
+        row["id"]: row["embedding_hash"]
+        for row in rows if row["embedding_hash"] is not None
+    }
+    return _build_metadata_rows(rows), stored_hashes
 
 
 def load_metadata(cursor, exercise_ids):
@@ -60,17 +111,7 @@ def load_metadata(cursor, exercise_ids):
         """,
         (exercise_ids,),
     )
-    skills = defaultdict(list)
-    difficulties = {}
-    primary = {}
-    for row in cursor.fetchall():
-        exercise_id = row["id"]
-        difficulties[exercise_id] = row["difficulty_rank"]
-        if row["skill_key"] is not None:
-            skills[exercise_id].append(Skill(row["skill_key"], row["name_vi"]))
-            if row["is_primary"]:
-                primary[exercise_id] = row["skill_key"]
-    return {key: ExerciseMetadata(rank, tuple(skills[key]), primary.get(key)) for key, rank in difficulties.items()}
+    return _build_metadata_rows(cursor.fetchall())
 
 
 def load_evidence(cursor, owner_id: int) -> EvidenceSnapshot:

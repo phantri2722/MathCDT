@@ -1,7 +1,7 @@
 ---
 title: Kế hoạch chuyển đổi Recommendation sang Digital Twin + AI Embeddings (Plan v6)
 date: 2026-12-16
-status: Proposed / Pending DEC03 review
+status: Phase B0 passed Steps 0 and 1 (LLM reviewers, see evaluation/adaptation/b0_step1_report.md); Phase B1 implemented behind `ADAPTATION_RECOMMENDATIONS=embedding`; DEC03 sign-off pending
 ---
 
 # Kế hoạch chuyển đổi Recommendation sang Digital Twin + AI Embeddings

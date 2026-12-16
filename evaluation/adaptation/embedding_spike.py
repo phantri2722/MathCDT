@@ -17,6 +17,7 @@ from time import perf_counter
 from typing import Any
 
 from server.seed_adaptation_catalog import read_catalog
+from server.src.modules.recommendations.embeddings import extract_structural_features as _extract_structural_features
 from server.src.modules.recommendations.service import PRACTICE_ORDER
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -38,37 +39,6 @@ class CatalogExercise:
     primary_skill_key: str
     secondary_skill_keys: tuple[str, ...]
     difficulty_rank: int
-
-
-def _extract_structural_features(equation_text: str) -> list[str]:
-    features: list[str] = []
-    if "/" in equation_text:
-        features.append("phân số / phép chia")
-    if "sqrt" in equation_text:
-        features.append("căn thức")
-    if "^" in equation_text:
-        features.append("lũy thừa")
-    if any(op in equation_text for op in ("<=", ">=", "<", ">")):
-        features.append("bất đẳng thức")
-    elif "=" in equation_text:
-        features.append("quan hệ đẳng thức")
-    if re.search(r"\b(and|or)\b", equation_text):
-        features.append("hệ điều kiện")
-    if "abs" in equation_text:
-        features.append("giá trị tuyệt đối")
-    if any(fn in equation_text for fn in ("sin", "cos", "tan")):
-        features.append("hàm lượng giác")
-    if any(fn in equation_text for fn in ("exp", "ln", "lg", "logbase")):
-        features.append("mũ và logarit")
-    if any(fn in equation_text for fn in ("binomial", "C(", "!")):
-        features.append("tổ hợp / giai thừa")
-    if any(fn in equation_text for fn in ("gcd", "lcm")):
-        features.append("ước chung / bội chung")
-    if "[" in equation_text:
-        features.append("vectơ")
-    if any(tok in equation_text for tok in ("{", "union", "intersection", "setdifference")):
-        features.append("tập hợp")
-    return features
 
 
 def build_pedagogical_document(

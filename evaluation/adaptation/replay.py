@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from time import perf_counter
 
-from evaluation.adaptation.expanded_replay import run_phase_a_skill_replays, run_skill_replays
+from evaluation.adaptation.expanded_replay import B0EmbeddingStore, run_phase_a_skill_replays, run_skill_replays
 
 from server.src.modules.adaptation.model import (
     AttemptEvidence, CheckedRevision, ErrorMatch, EvidenceSnapshot, ExerciseMetadata,
@@ -17,7 +17,7 @@ from server.src.modules.practice.model import Exercise, PathCheck, StepRevision
 from server.src.modules.recommendations.service import RecommendationService
 
 
-MODES = ("baseline", "targeted", "profile", "profile_continue")
+MODES = ("baseline", "targeted", "profile", "profile_continue", "embedding")
 START = datetime(2026, 12, 13, tzinfo=timezone.utc)
 REVIEWED = ExerciseMetadata(2, (Skill(SKILL_KEY, "Cân bằng phương trình"),))
 
@@ -59,21 +59,27 @@ class Replay:
 
 def main():
     traces = json.loads(Path(__file__).with_name("traces.json").read_text(encoding="utf-8"))
+    store = B0EmbeddingStore()
     rule_counts = {mode: Counter() for mode in MODES}
     failures = []
     timings = {}
     for trace in traces:
         fixture = Replay(trace)
         for mode in MODES:
-            result = RecommendationService(fixture, fixture, mode=mode).recommend(1)
+            result = RecommendationService(
+                fixture, fixture, mode=mode, embeddings=store if mode == "embedding" else None,
+            ).recommend(1)
             rule_counts[mode][result.reason_code] += 1
             selected = result.exercise
             expected = trace["expected"].get(mode, trace["expected"]["profile"])
             if selected is None or selected.exercise_key != expected or selected not in fixture.inputs.exercises or selected.has_attempt:
                 failures.append(f"{trace['case']}/{mode}: expected eligible {expected}, got {selected}")
                 continue
-            fallback_reason = trace.get("profile_reason", trace.get("reason")) if mode == "profile_continue" else None
-            expected_reason = trace.get(f"{mode}_reason", fallback_reason if mode == "profile_continue" else (trace.get("reason") if mode != "baseline" else None))
+            fallback_reason = trace.get("profile_reason", trace.get("reason")) if mode in ("profile_continue", "embedding") else None
+            expected_reason = trace.get(
+                f"{mode}_reason",
+                fallback_reason if mode in ("profile_continue", "embedding") else (trace.get("reason") if mode != "baseline" else None),
+            )
             if expected_reason and (
                 result.reason_code != expected_reason or trace["reason_contains"] not in result.explanation
             ):
@@ -81,6 +87,7 @@ def main():
             if expected_reason and fixture.inputs.metadata[selected.id] != REVIEWED:
                 failures.append(f"{trace['case']}/{mode}: selected the wrong skill or difficulty")
     profile_continue_timings = {}
+    embedding_timings = {}
     for size in (10, 1000):
         fixture = Replay({"history": ["complete"] * size})
         policy = RecommendationService(fixture, fixture, mode="profile")
@@ -94,6 +101,12 @@ def main():
         for _ in range(20):
             continue_policy.recommend(1)
         profile_continue_timings[size] = round((perf_counter() - started) * 50, 3)
+
+        embedding_policy = RecommendationService(fixture, fixture, mode="embedding", embeddings=store)
+        started = perf_counter()
+        for _ in range(20):
+            embedding_policy.recommend(1)
+        embedding_timings[size] = round((perf_counter() - started) * 50, 3)
     expanded_counts, expanded_failures = run_skill_replays()
     failures.extend(expanded_failures)
     phase_a_counts, phase_a_failures = run_phase_a_skill_replays()
@@ -102,6 +115,7 @@ def main():
         "traces": len(traces), "decisions": len(traces) * len(MODES),
         "reason_counts": rule_counts, "mean_policy_ms_by_attempt_count": timings,
         "profile_continue_mean_policy_ms_by_attempt_count": profile_continue_timings,
+        "embedding_mean_policy_ms_by_attempt_count": embedding_timings,
         "expanded_skill_decisions": sum(sum(values.values()) for values in expanded_counts.values()),
         "expanded_skill_reason_counts": expanded_counts,
         "phase_a_skill_reason_counts": phase_a_counts,

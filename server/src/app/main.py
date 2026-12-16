@@ -31,6 +31,7 @@ from server.src.modules.practice import (
 )
 from server.src.modules.practice.api import build_practice_router
 from server.src.modules.recommendations.api import build_recommendation_router
+from server.src.modules.recommendations.embedding_store import EmbeddingStore
 from server.src.modules.recommendations.service import RecommendationService
 from server.src.modules.tutoring import (
     GeminiTutor, TutoringAccessDenied, TutoringConflict, TutoringContextTooLarge,
@@ -73,7 +74,9 @@ def create_app(
         build_account_management_router(accounts, resolver),
         build_practice_router(service, resolver),
         build_recommendation_router(
-            RecommendationService(service, adaptation, mode=adaptation_recommendations), resolver,
+            RecommendationService(
+                service, adaptation, mode=adaptation_recommendations, embeddings=EmbeddingStore(database_url),
+            ), resolver,
         ),
         build_tutoring_router(tutor_service, resolver),
     ):

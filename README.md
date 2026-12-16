@@ -51,6 +51,13 @@ On an existing database you can preview the import by omitting `--apply`.
 Run `uv run --locked python -m evaluation.adaptation.audit_catalog` to find
 missing, untagged, or changed exercises.
 
+For the optional `ADAPTATION_RECOMMENDATIONS=embedding` mode (`ADAPTATION_RECOMMENDATIONS=baseline` remains the default), ensure migration `012_add_exercise_embeddings.sql` is applied and backfill public reviewed exercises with a valid `GEMINI_API_KEY` in `.env`:
+
+```powershell
+uv run --locked python -m server.backfill_exercise_embeddings --dry-run
+uv run --locked python -m server.backfill_exercise_embeddings --prune
+```
+
 ### Start the API and web app
 
 In a PowerShell terminal at the repository root, run the API and keep the terminal open.
