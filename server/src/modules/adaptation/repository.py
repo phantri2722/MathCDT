@@ -28,19 +28,19 @@ class AdaptationRepository:
         self.database_url = database_url
 
     @contextmanager
-    def _snapshot(self):
+    def read_snapshot(self):
         with psycopg.connect(self.database_url, connect_timeout=5, row_factory=dict_row) as db:
             with db.cursor() as cursor:
                 cursor.execute("set transaction isolation level repeatable read read only")
                 yield cursor
 
     def load_evidence(self, owner_id: int) -> EvidenceSnapshot:
-        with self._snapshot() as cursor:
+        with self.read_snapshot() as cursor:
             return load_evidence(cursor, owner_id)
 
     @contextmanager
     def recommendation_snapshot(self, owner_id: int, *, embedding_spec: tuple[str, int] | None = None):
-        with self._snapshot() as cursor:
+        with self.read_snapshot() as cursor:
             evidence = load_evidence(cursor, owner_id)
             exercises = PracticeTransaction(cursor).list_exercises(owner_id)
             ids = [exercise.id for exercise in exercises]

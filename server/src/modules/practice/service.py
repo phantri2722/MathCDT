@@ -22,7 +22,7 @@ from server.src.modules.mathematics import (
     validate_stack_equation,
 )
 
-from .authoring_ai import ExerciseAuthoringProvider, GeminiExerciseAuthoringProvider
+from .authoring_ai import ExerciseAuthoringProvider, GeminiExerciseAuthoringProvider, GeneratedExerciseCandidate
 from .model import (
     AttemptState,
     Exercise,
@@ -78,22 +78,28 @@ def _validate_publishable(
     *,
     kind: ProblemKind = "equation",
     assume_pos: bool = False,
+    require_stack: bool = False,
+    allow_no_solution: bool = False,
 ) -> None:
     _validate_equation(equation_text, kind=kind, assume_pos=assume_pos)
     if is_trivially_already_solved(equation_text, kind=kind):
         raise PracticeValidationError(
             "Bài tập đã ở dạng đáp án/nghiệm cuối cùng. Hãy nhập đề bài chưa giải."
         )
-    if os.environ.get("STACK_API_URL"):
+    if require_stack or os.environ.get("STACK_API_URL"):
         try:
             res = solve_stack_equation(equation_text, kind=kind, assume_pos=assume_pos)
         except StackTechnicalError as error:
+            if require_stack:
+                raise
             _LOGGER.warning("STACK preview check skipped during publish: %s", error)
             return
         if res.reason == "already_solved":
             raise PracticeValidationError(
                 "Bài tập đã ở dạng đáp án/nghiệm cuối cùng. Hãy nhập đề bài chưa giải."
             )
+        if require_stack and res.status != "ok" and not (allow_no_solution and res.status == "no_real_solution"):
+            raise PracticeValidationError(res.message or "STACK chưa xác nhận được đề bài.")
 
 
 def _validate_visibility(visibility: str) -> ExerciseVisibility:
@@ -526,6 +532,35 @@ class PracticeService:
             "solution": res.solution,
         }
 
+    def _evaluate_candidate(
+        self, actor: VerifiedAccount, candidate: GeneratedExerciseCandidate, valid_skill_keys: set[str],
+    ):
+        eq = candidate.equation_text.strip()
+        assume_pos, skill_key, difficulty_rank = _sanitize_ai_metadata(
+            candidate.problem_kind,
+            candidate.assume_pos,
+            candidate.primary_skill_key,
+            candidate.difficulty_rank,
+            valid_skill_keys,
+        )
+        preview = self.preview_exercise(
+            actor,
+            eq,
+            problem_kind=candidate.problem_kind,
+            assume_pos=assume_pos,
+        )
+        if preview["status"] != "invalid" and is_trivially_already_solved(
+            eq, kind=candidate.problem_kind
+        ):
+            preview = {
+                "status": "invalid",
+                "reason": "already_solved",
+                "message": "The equation is already in solved form",
+                "params": {},
+                "solution": None,
+            }
+        return eq, assume_pos, skill_key, difficulty_rank, preview
+
     def ai_generate_exercise(self, actor: VerifiedAccount, prompt: str) -> dict:
         if actor.role not in ("teacher", "admin"):
             raise PracticeForbidden("Role not permitted")
@@ -536,35 +571,8 @@ class PracticeService:
         skills = self.list_skills(actor)
         valid_skill_keys = {skill.skill_key for skill in skills}
 
-        def _evaluate_candidate(candidate):
-            eq = candidate.equation_text.strip()
-            assume_pos, skill_key, difficulty_rank = _sanitize_ai_metadata(
-                candidate.problem_kind,
-                candidate.assume_pos,
-                candidate.primary_skill_key,
-                candidate.difficulty_rank,
-                valid_skill_keys,
-            )
-            preview = self.preview_exercise(
-                actor,
-                eq,
-                problem_kind=candidate.problem_kind,
-                assume_pos=assume_pos,
-            )
-            if preview["status"] != "invalid" and is_trivially_already_solved(
-                eq, kind=candidate.problem_kind
-            ):
-                preview = {
-                    "status": "invalid",
-                    "reason": "already_solved",
-                    "message": "The equation is already in solved form",
-                    "params": {},
-                    "solution": None,
-                }
-            return eq, assume_pos, skill_key, difficulty_rank, preview
-
         candidate = self.authoring_provider.generate_exercise(cleaned_prompt, skills)
-        eq, assume_pos, skill_key, difficulty_rank, preview = _evaluate_candidate(candidate)
+        eq, assume_pos, skill_key, difficulty_rank, preview = self._evaluate_candidate(actor, candidate, valid_skill_keys)
 
         if preview["status"] == "invalid" or preview.get("reason") == "already_solved":
             feedback = (
@@ -577,7 +585,7 @@ class PracticeService:
                 skills,
                 feedback=str(feedback),
             )
-            eq, assume_pos, skill_key, difficulty_rank, preview = _evaluate_candidate(candidate)
+            eq, assume_pos, skill_key, difficulty_rank, preview = self._evaluate_candidate(actor, candidate, valid_skill_keys)
 
         return {
             "equation_text": eq,

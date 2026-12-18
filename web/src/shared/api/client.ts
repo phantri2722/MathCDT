@@ -2,6 +2,8 @@
 
 export const SESSION_EXPIRED_EVENT = "mathcdt:session-expired";
 let csrfToken: string | null = null;
+export const MAX_BATCH_GENERATION_REQUESTS = 2;
+let batchGenerationInFlight = 0;
 
 export function setCsrfToken(token: string | null) { csrfToken = token; }
 
@@ -117,10 +119,21 @@ function errorInfo(payload: unknown, status: number) {
   return { message: typeof detail === "string" ? translateApiMessage(detail) : messages[status] || "Đã có lỗi xảy ra. Vui lòng thử lại.", code: undefined, detail };
 }
 
+const postTimeouts: Record<string, number> = {
+  "/exercises/ai-generate-batch": 150_000,
+  "/exercises/ai-refine-batch": 65_000,
+  "/assignments/batch": 425_000,
+};
+
 export async function apiRequest<T>(path: string, options: ApiRequestOptions = {}): Promise<T> {
   if (!path.startsWith("/") || path.startsWith("//")) throw new ApiError(0, "Đường dẫn API không hợp lệ.");
-  const { json, timeoutMs = 30_000, csrf = true, notifyAuth = true, signal, ...init } = options;
+  const { json, timeoutMs, csrf = true, notifyAuth = true, signal, ...init } = options;
   const method = (init.method || "GET").toUpperCase();
+  const postRoute = method === "POST" ? path.split("?")[0] : "";
+  const generatesBatch = postRoute === "/exercises/ai-generate-batch";
+  if (generatesBatch && batchGenerationInFlight >= MAX_BATCH_GENERATION_REQUESTS) {
+    throw new ApiError(429, "Đang sinh đủ số lô cùng lúc. Hãy chờ một lô hoàn tất.", "batch_generation_busy");
+  }
   const headers = new Headers(init.headers);
   headers.set("Accept", "application/json");
   if (json !== undefined) headers.set("Content-Type", "application/json");
@@ -129,7 +142,8 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
   const abort = () => controller.abort();
   if (signal?.aborted) controller.abort();
   else signal?.addEventListener("abort", abort, { once: true });
-  const timer = setTimeout(abort, timeoutMs);
+  const timer = setTimeout(abort, timeoutMs ?? postTimeouts[postRoute] ?? 30_000);
+  if (generatesBatch) batchGenerationInFlight++;
   try {
     const response = await fetch(`/api/v1${path}`, { ...init, method, headers, body: json === undefined ? init.body : JSON.stringify(json), credentials: "same-origin", cache: "no-store", signal: controller.signal });
     const text = response.status === 204 ? "" : await response.text();
@@ -153,6 +167,7 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
   } finally {
     clearTimeout(timer);
     signal?.removeEventListener("abort", abort);
+    if (generatesBatch) batchGenerationInFlight--;
   }
 }
 

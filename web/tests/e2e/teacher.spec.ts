@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { installApi } from "../fixtures/api";
+import { installTeacherAiRoutes, LOWER_DIFFICULTY, REPLACE_ADVANCED } from "../fixtures/teacher-ai";
 
 async function installTeacherRoutes(page: Page) {
   const api = await installApi(page);
@@ -303,8 +304,12 @@ test("teacher workspace supports ARIA tab keyboard navigation, SkillPicker Escap
   const assignTab = page.getByRole("tab", { name: /Tạo & giao bài/ });
   await assignTab.focus();
   await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("tab", { name: "Giao bài AI" })).toBeFocused();
+  await expect(page.getByRole("tabpanel")).toHaveAttribute("id", "teacher-panel-ai");
+  await page.keyboard.press("ArrowRight");
   await expect(page.getByRole("tab", { name: /Bài đã giao/ })).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("tabpanel")).toHaveAttribute("id", "teacher-panel-list");
+  await page.keyboard.press("ArrowLeft");
   await page.keyboard.press("ArrowLeft");
   await expect(assignTab).toHaveAttribute("aria-selected", "true");
 
@@ -344,11 +349,11 @@ test("teacher workspace supports ARIA tab keyboard navigation, SkillPicker Escap
     });
   });
   await page.locator('input[aria-label="Tìm theo email học sinh"]').fill("ver");
-  const studentAlert = page.locator(".teacher-student-list").getByRole("alert");
+  const studentAlert = page.getByRole("tabpanel").locator(".teacher-student-list").getByRole("alert");
   await expect(studentAlert).toBeVisible();
   failAccounts = false;
   await studentAlert.getByRole("button", { name: "Thử lại", exact: true }).click();
-  await expect(page.locator("label", { hasText: "verified@example.com" })).toBeVisible();
+  await expect(page.getByRole("tabpanel").locator("label", { hasText: "verified@example.com" })).toBeVisible();
 });
 
 test("SkillPicker Escape inside edit dialog closes only the picker without closing the parent dialog", async ({ page }) => {
@@ -537,4 +542,122 @@ test("dark mode maintains WCAG AA contrast on teacher workspace headings, labels
   });
 
   expect(issues).toEqual([]);
+});
+
+test("teacher AI assignment plans, generates, refines, and retries one publish for the student", async ({ page }) => {
+  const api = await installTeacherRoutes(page);
+  const batch = await installTeacherAiRoutes(page, { csrf: api.state.user.csrf_token });
+  await page.goto("/teacher");
+  const aiTab = page.getByRole("tab", { name: "Giao bài AI" });
+  await aiTab.click();
+  const panel = page.getByRole("tabpanel", { name: "Giao bài AI" });
+  const search = panel.getByRole("searchbox", { name: "Tìm học sinh theo email" });
+  await expect(panel.getByRole("checkbox", { name: /Chưa xác thực email/ })).toBeDisabled();
+  await panel.getByRole("checkbox", { name: "hoc-sinh-1@example.com", exact: true }).check();
+  await panel.getByRole("button", { name: "Trang sau" }).click();
+  await expect(panel.getByRole("checkbox", { name: "trang-43@example.com" })).toBeVisible();
+  await expect(panel.getByText("Đã chọn 1 học sinh")).toBeVisible();
+  await search.fill("hoc-sinh-2");
+  await panel.getByRole("checkbox", { name: "hoc-sinh-2@example.com", exact: true }).check();
+  await expect(panel.getByRole("checkbox", { name: "hoc-sinh-1@example.com", exact: true })).toHaveCount(0);
+  await expect(panel.getByRole("button", { name: "Bỏ chọn hoc-sinh-1@example.com" })).toBeVisible();
+  await search.fill("hoc-sinh");
+  for (let i = 3; i <= 7; i++) {
+    await panel.getByRole("checkbox", { name: `hoc-sinh-${i}@example.com`, exact: true }).check();
+  }
+
+  await panel.getByRole("textbox", { name: "Ý định", exact: true }).fill("Ôn phép biến đổi hai vế");
+  await panel.getByRole("combobox", { name: "Kỹ năng", exact: true }).selectOption("linear-equation-balance");
+  await panel.getByRole("combobox", { name: "Dạng toán", exact: true }).selectOption("equation");
+  await panel.getByRole("combobox", { name: "Độ khó mục tiêu", exact: true }).selectOption("2");
+  await page.getByRole("tab", { name: /Bài đã giao/ }).click();
+  await aiTab.click();
+  await expect(panel.getByText("Đã chọn 7 học sinh")).toBeVisible();
+  await expect(panel.getByRole("textbox", { name: "Ý định", exact: true })).toHaveValue("Ôn phép biến đổi hai vế");
+
+  const leaveDialog = page.waitForEvent("dialog").then(async dialog => {
+    expect(dialog.message()).toContain("Bản nháp giao bài AI");
+    await dialog.dismiss();
+  });
+  await page.getByRole("navigation", { name: "Điều hướng chính" }).getByRole("link", { name: "Bài tập" }).click();
+  await leaveDialog;
+  await expect(page).toHaveURL(/\/teacher$/);
+
+  await panel.getByRole("button", { name: "Lập kế hoạch" }).click();
+  await expect(panel.getByText("Học sinh 7 · Chưa xác thực email")).toBeVisible();
+  await expect(panel.getByText("Học sinh 6 · Giỏi")).toBeVisible();
+  await panel.getByText("Độ tin cậy vừa", { exact: true }).first().click();
+  await expect(panel.getByText("Hoàn thành độc lập · 2 lượt làm").first()).toBeVisible();
+
+  await panel.getByRole("button", { name: "Sinh 6 bài" }).click();
+  try {
+    await expect(panel.getByText("1/6 ô đã xử lý · 1 sẵn sàng · 0 lỗi")).toBeVisible();
+    expect(batch.generateCalls.slice(0, 2).map(rows => rows.length).sort()).toEqual([1, 5]);
+  } finally {
+    batch.releaseFirstBatch();
+  }
+  const weak = panel.getByRole("article", { name: "Học sinh 1 · Bài 1", exact: true });
+  await expect(weak.getByRole("alert")).toContainText("STACK chưa kiểm tra được ô này");
+  await expect(panel.getByText("6/6 ô đã xử lý · 5 sẵn sàng · 1 lỗi")).toBeVisible();
+  await weak.getByRole("button", { name: "Thử sinh lại" }).click();
+  await expect(weak.getByRole("checkbox", { name: /Chọn giao/ })).toBeChecked();
+  await expect(weak.getByText("Chưa có mốc")).toBeVisible();
+  expect(batch.generateCalls[2].map(row => row.row_id)).toEqual(["101:1"]);
+
+  const chat = panel.getByRole("region", { name: "Chat điều chỉnh" });
+  await chat.getByLabel("Phạm vi điều chỉnh").selectOption("row_ids");
+  await chat.getByRole("checkbox", { name: "Học sinh 1 · Bài 1", exact: true }).check();
+  await chat.getByLabel("Yêu cầu điều chỉnh").fill(LOWER_DIFFICULTY);
+  await chat.getByRole("button", { name: "Gửi yêu cầu điều chỉnh" }).click();
+  await expect(weak.getByText("Mức 1", { exact: true })).toBeVisible();
+  const other = panel.getByRole("article", { name: "Học sinh 2 · Bài 1", exact: true });
+  await expect(other.getByText("Mức 2", { exact: true })).toBeVisible();
+
+  await chat.getByLabel("Phạm vi điều chỉnh").selectOption("all");
+  await chat.getByLabel("Yêu cầu điều chỉnh").fill(REPLACE_ADVANCED);
+  await chat.getByRole("button", { name: "Gửi yêu cầu điều chỉnh" }).click();
+  const advanced = panel.getByRole("article", { name: /^Học sinh 6 · Bài/ });
+  await expect(advanced.getByText("Mức 3", { exact: true })).toHaveCount(3);
+  await expect(chat.getByRole("log")).toContainText(LOWER_DIFFICULTY);
+  await expect(chat.getByRole("log")).toContainText(REPLACE_ADVANCED);
+
+  await other.getByRole("button", { name: "Sửa ô" }).click();
+  const edit = page.getByRole("dialog", { name: "Sửa ô bài tập" });
+  await edit.getByLabel("Biểu thức (cú pháp Maxima)").fill("4*x+102=20");
+  await edit.getByRole("button", { name: "Lưu ô" }).click();
+  await expect(edit).toBeHidden();
+  expect(batch.verifiedEdits()).toBe(1);
+  await expect(other.getByText("Chưa có mốc")).toBeVisible();
+  await panel.getByRole("article", { name: "Học sinh 3 · Bài 1", exact: true }).getByRole("button", { name: "Xóa ô" }).click();
+  await panel.getByRole("checkbox", { name: "Chọn giao Học sinh 4 · Bài 1" }).uncheck();
+
+  await panel.getByRole("button", { name: "Xem lại và giao bài" }).click();
+  const confirm = page.getByRole("dialog", { name: "Xác nhận giao bài AI" });
+  await expect(confirm.getByText("Giao 6 ô cho 4 học sinh")).toBeVisible();
+  await confirm.getByLabel("Hạn hoàn thành", { exact: true }).fill("2027-01-15T10:00");
+  await confirm.getByLabel("Ghi chú chung cho học sinh").fill("Nộp trước buổi học sau");
+  await confirm.getByRole("button", { name: "Xác nhận giao bài", exact: true }).evaluate(button => {
+    (button as HTMLButtonElement).click();
+    (button as HTMLButtonElement).click();
+  });
+  await expect(confirm.getByRole("alert")).toContainText("cùng mã giao bài");
+  expect(batch.publishCalls).toHaveLength(1);
+  await expect(confirm.getByLabel("Hạn hoàn thành", { exact: true })).toBeDisabled();
+  await confirm.getByRole("button", { name: "Thử giao lại" }).click();
+  await expect(confirm.getByRole("alert")).toContainText("chưa trả đủ thông tin");
+  await confirm.getByRole("button", { name: "Thử giao lại" }).click();
+  await expect(panel.getByText("Đã giao 6 bài cho 4 học sinh.")).toBeVisible();
+  expect(batch.publishCalls).toHaveLength(3);
+  expect(batch.saved.size).toBe(1);
+  expect(batch.publishCalls[0].rows.map(row => row.row_id)).toEqual(["101:1", "102:1", "105:1", "106:1", "106:2", "106:3"]);
+  expect(batch.publishCalls[0].rows[1].equation_text).toBe("4*x+102=20");
+  expect(batch.publishCalls[0].due_at).toMatch(/Z$/);
+  await page.getByRole("tab", { name: /Bài đã giao/ }).click();
+  await expect(page.getByRole("tabpanel").getByRole("button", { name: "Thu hồi", exact: true })).toHaveCount(6);
+
+  batch.switchToStudent();
+  await page.goto("/exercises");
+  await expect(page.locator(".catalog-assigned-card")).toHaveCount(3);
+  await expect(page.locator(".catalog-assigned-card").first()).toContainText("Nộp trước buổi học sau");
+  await expect(page.getByText("Có hai lượt làm nhất quán ở kỹ năng này.")).toHaveCount(0);
 });

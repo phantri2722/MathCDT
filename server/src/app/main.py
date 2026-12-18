@@ -30,6 +30,9 @@ from server.src.modules.practice import (
     PracticeValidationError,
 )
 from server.src.modules.practice.api import build_practice_router
+from server.src.modules.practice.batch_api import build_batch_router
+from server.src.modules.practice.batch_authoring import BatchAuthoringService
+from server.src.modules.practice.learner_digest import LearnerDigestService
 from server.src.modules.recommendations.api import build_recommendation_router
 from server.src.modules.recommendations.embedding_store import EmbeddingStore
 from server.src.modules.recommendations.service import RecommendationService
@@ -63,6 +66,7 @@ def create_app(
         authoring_provider=authoring_provider,
     )
     adaptation = AdaptationRepository(database_url)
+    embeddings = EmbeddingStore(database_url)
     provider = tutor_provider if tutor_provider is not None else GeminiTutor(load_system_instruction())
     tutor_service = TutoringService(
         TutoringRepository(database_url), provider, adaptation_enabled=adaptation_tutoring == "on",
@@ -73,9 +77,12 @@ def create_app(
         build_accounts_router(accounts, resolver),
         build_account_management_router(accounts, resolver),
         build_practice_router(service, resolver),
+        build_batch_router(
+            BatchAuthoringService(service, LearnerDigestService(adaptation, resolver), embeddings), secret_key,
+        ),
         build_recommendation_router(
             RecommendationService(
-                service, adaptation, mode=adaptation_recommendations, embeddings=EmbeddingStore(database_url),
+                service, adaptation, mode=adaptation_recommendations, embeddings=embeddings,
             ), resolver,
         ),
         build_tutoring_router(tutor_service, resolver),

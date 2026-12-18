@@ -1,0 +1,91 @@
+.ai-assignment-workspace {
+  display: grid;
+  gap: 1rem;
+}
+
+.ai-columns,
+.ai-cells {
+  display: grid;
+  min-width: 0;
+  gap: 0.75rem;
+}
+
+.ai-columns {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+}
+
+.ai-cells {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+}
+
+.ai-cell {
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.85rem;
+  border: 1px solid var(--border-default);
+  border-radius: 0.75rem;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.ai-expression {
+  overflow-x: auto;
+  padding: 0.25rem 0;
+  font-size: 1.125rem;
+}
+
+.ai-field {
+  display: grid;
+  min-width: 0;
+  gap: 0.3rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.ai-field :is(input, select, textarea) {
+  width: 100%;
+  min-height: 2.5rem;
+  border: 1px solid var(--neutral-50);
+  border-radius: 10px;
+  background: var(--surface-input);
+  padding: 0.45rem 0.65rem;
+  color: var(--neutral-90);
+  font-weight: 400;
+}
+
+.ai-field textarea {
+  resize: vertical;
+}
+
+.ai-field :is(input, select, textarea):focus-visible,
+.ai-evidence summary:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+.ai-evidence {
+  font-size: 0.875rem;
+}
+
+.ai-evidence summary {
+  min-height: 1.5rem;
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.ai-evidence :is(p, ul) {
+  margin-top: 0.35rem;
+  color: var(--neutral-80);
+}
+
+.ai-chat-history,
+.ai-confirm-list,
+.ai-scope {
+  display: grid;
+  gap: 0.4rem;
+  max-height: 15rem;
+  overflow-y: auto;
+  font-size: 0.875rem;
+}
