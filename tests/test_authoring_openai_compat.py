@@ -99,9 +99,9 @@ def test_generate_exercise_success_and_schema_prompt():
     assert [m["role"] for m in body["messages"]] == ["system", "user"]
     assert body["messages"][0]["content"].startswith(_GENERATE_SYSTEM_INSTRUCTION)
     assert json.dumps(GeneratedExerciseCandidate.model_json_schema(), ensure_ascii=False) in body["messages"][0]["content"]
-    assert body["messages"][1]["content"] == _build_generate_user_content(
+    assert body["messages"][1]["content"].startswith(_build_generate_user_content(
         "Tạo phương trình bậc nhất", SKILLS, feedback="Nhớ dùng dấu *"
-    )
+    ))
 
 
 def test_classify_exercise_success_and_schema_prompt():
@@ -136,7 +136,7 @@ def test_classify_exercise_success_and_schema_prompt():
     assert body["response_format"] == {"type": "json_object"}
     assert body["messages"][0]["content"].startswith(_CLASSIFY_SYSTEM_INSTRUCTION)
     assert json.dumps(ClassifiedExerciseCandidate.model_json_schema(), ensure_ascii=False) in body["messages"][0]["content"]
-    assert body["messages"][1]["content"] == _build_classify_user_content("x^3 + 2*x", "Tính đạo hàm", SKILLS)
+    assert body["messages"][1]["content"].startswith(_build_classify_user_content("x^3 + 2*x", "Tính đạo hàm", SKILLS))
 
 
 def test_interpret_batch_refine_success_and_refined_schema_in_system_message():
@@ -175,7 +175,7 @@ def test_interpret_batch_refine_success_and_refined_schema_in_system_message():
     assert body["messages"][0]["content"].startswith(_REFINE_SYSTEM_INSTRUCTION)
     expected_schema = json.dumps(_refine_json_schema(BatchInterpretation.model_json_schema()), ensure_ascii=False)
     assert expected_schema in body["messages"][0]["content"]
-    assert body["messages"][1]["content"] == '{"instruction": "hạ độ khó xuống 1"}'
+    assert body["messages"][1]["content"].startswith('{"instruction": "hạ độ khó xuống 1"}')
 
 
 @pytest.mark.parametrize(
@@ -370,3 +370,20 @@ def test_service_default_authoring_provider_factory(monkeypatch):
     monkeypatch.setenv("AUTHORING_PROVIDER", "openai_compat")
     compat_service = PracticeService(repository=object())
     assert isinstance(compat_service.authoring_provider, OpenAICompatAuthoringProvider)
+
+
+def test_base_url_with_v1_suffix_is_not_doubled():
+    assert OpenAICompatAuthoringProvider(base_url="http://127.0.0.1:1338/v1/")._resolve_base_url() == "http://127.0.0.1:1338"
+
+
+def test_json_mode_can_be_disabled(monkeypatch):
+    monkeypatch.setenv("OPENAI_COMPAT_JSON_MODE", "0")
+    bodies = []
+
+    def handler(request):
+        bodies.append(json.loads(request.content))
+        return httpx.Response(200, json={"choices": [{"message": {"content": '{"problem_kind":"equation","difficulty_rank":1}'}, "finish_reason": "stop"}]})
+
+    provider = OpenAICompatAuthoringProvider(transport=httpx.MockTransport(handler))
+    provider.classify_exercise("x+1=2", None, [])
+    assert "response_format" not in bodies[0]

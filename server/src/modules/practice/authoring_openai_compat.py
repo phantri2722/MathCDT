@@ -35,6 +35,8 @@ if TYPE_CHECKING:
     from .batch_refine_model import BatchInterpretation
 
 DEFAULT_BASE_URL = "http://127.0.0.1:1338"
+# Chat proxies sometimes answer in prose; repeat the format requirement next to the task.
+JSON_ONLY_SUFFIX = "\n\nChỉ trả về MỘT đối tượng JSON thuần theo schema, không giải thích, không markdown."
 DEFAULT_MODEL_ID = "auto"
 
 
@@ -134,7 +136,7 @@ class OpenAICompatAuthoringProvider:
             raw = os.environ["OPENAI_COMPAT_BASE_URL"].strip()
         else:
             raw = DEFAULT_BASE_URL
-        cleaned = raw.rstrip("/")
+        cleaned = raw.rstrip("/").removesuffix("/v1")  # the path below adds /v1 itself
         if not cleaned:
             raise AuthoringAIError("configuration")
         return cleaned
@@ -186,12 +188,14 @@ class OpenAICompatAuthoringProvider:
             "model": model_id,
             "messages": [
                 {"role": "system", "content": system_message},
-                {"role": "user", "content": user_content},
+                {"role": "user", "content": user_content + JSON_ONLY_SUFFIX},
             ],
             "temperature": temperature,
             "max_tokens": max_output_tokens,
-            "response_format": {"type": "json_object"},
         }
+        # Some proxies answer in free text when response_format is set; OPENAI_COMPAT_JSON_MODE=0 turns it off.
+        if os.environ.get("OPENAI_COMPAT_JSON_MODE", "1").strip() != "0":
+            payload["response_format"] = {"type": "json_object"}
         url = f"{base_url}/v1/chat/completions"
 
         started = monotonic()
