@@ -1,0 +1,931 @@
+{
+  "mode": "live_openai_compat_real_stack",
+  "config": {
+    "authoring_provider": "openai_compat",
+    "provider_base_url": "http://127.0.0.1:1338",
+    "model_id": "auto",
+    "max_concurrent_calls": 1,
+    "timeout_seconds": 90.0,
+    "request_budget_seconds": 360.0,
+    "stack_api_url": "http://127.0.0.1:3080/grade"
+  },
+  "summary": {
+    "cases_eligible": 17,
+    "cases_run": 17,
+    "stopped_early_budget": false,
+    "passed": 16,
+    "failed": 1,
+    "ready_rate": 0.9412,
+    "ready_rows": 16,
+    "provider_calls": 19,
+    "http_requests": 19,
+    "malformed_count": 0,
+    "malformed_internal_retries": 0,
+    "provider_error_counts": {},
+    "stack_checks": 18,
+    "stack_accepted": 18,
+    "avg_latency_ms": 7426.82,
+    "total_elapsed_ms": 219219.88,
+    "difficulty_accuracy": {
+      "ready_rows": 16,
+      "final_rank_matches_target": 16,
+      "estimated_matches_target": 12,
+      "anchored_ready_rows": 11,
+      "anchored_matches_target": 11,
+      "anchored_matches_estimated": 7,
+      "unanchored_ready_rows": 5,
+      "unanchored_estimated_matches_target": 5
+    },
+    "failure_reasons": {
+      "duplicate_public": 1
+    }
+  },
+  "samples": [
+    {
+      "id": "rank-anchored",
+      "skill": "linear-equation-balance",
+      "kind": "equation",
+      "target_difficulty": 1,
+      "unanchored": false,
+      "expected": "ready",
+      "actual": "ready",
+      "passed": true,
+      "elapsed_ms": 6333.31,
+      "provider_calls": 1,
+      "http_requests": 1,
+      "malformed_count": 0,
+      "malformed_internal_retries": 0,
+      "provider_error_codes": {},
+      "stack_checks": [
+        "ok"
+      ],
+      "ready": [
+        {
+          "equation_text": "x-4=9",
+          "problem_kind": "equation",
+          "assume_pos": false,
+          "statement": "Giải phương trình bằng cách cộng cùng một số vào hai vế để tìm x.",
+          "primary_skill_key": "linear-equation-balance",
+          "target_difficulty": 1,
+          "difficulty_rank": 1,
+          "estimated_difficulty": 1,
+          "anchored_difficulty": 1,
+          "has_difficulty_anchor": true,
+          "preview": {
+            "status": "ok",
+            "reason": null,
+            "message": null,
+            "params": {},
+            "solution": "[x = 13]"
+          }
+        }
+      ],
+      "errors": []
+    },
+    {
+      "id": "anchored-prime-factorization",
+      "skill": "prime-factorization",
+      "kind": "prime_factor",
+      "target_difficulty": 1,
+      "unanchored": false,
+      "expected": "ready",
+      "actual": "ready",
+      "passed": true,
+      "elapsed_ms": 6134.7,
+      "provider_calls": 1,
+      "http_requests": 1,
+      "malformed_count": 0,
+      "malformed_internal_retries": 0,
+      "provider_error_codes": {},
+      "stack_checks": [
+        "ok"
+      ],
+      "ready": [
+        {
+          "equation_text": "18",
+          "problem_kind": "prime_factor",
+          "assume_pos": false,
+          "statement": "Phân tích số 18 thành tích các thừa số nguyên tố. Viết kết quả dưới dạng tích các lũy thừa của số nguyên tố.",
+          "primary_skill_key": "prime-factorization",
+          "target_difficulty": 1,
+          "difficulty_rank": 1,
+          "estimated_difficulty": 1,
+          "anchored_difficulty": 1,
+          "has_difficulty_anchor": true,
+          "preview": {
+            "status": "ok",
+            "reason": null,
+            "message": null,
+            "params": {},
+            "solution": "2 * 3^2"
+          }
+        }
+      ],
+      "errors": []
+    },
+    {
+      "id": "anchored-product-rule",
+      "skill": "product-rule-derivative",
+      "kind": "derivative",
+      "target_difficulty": 3,
+      "unanchored": false,
+      "expected": "ready",
+      "actual": "ready",
+      "passed": true,
+      "elapsed_ms": 6302.92,
+      "provider_calls": 1,
+      "http_requests": 1,
+      "malformed_count": 0,
+      "malformed_internal_retries": 0,
+      "provider_error_codes": {},
+      "stack_checks": [
+        "ok"
+      ],
+      "ready": [
+        {
+          "equation_text": "(2*x^2-5*x)*exp(x)",
+          "problem_kind": "derivative",
+          "assume_pos": false,
+          "statement": "Tính đạo hàm của hàm số đã cho theo biến x bằng quy tắc đạo hàm của tích và rút gọn kết quả.",
+          "primary_skill_key": "product-rule-derivative",
+          "target_difficulty": 3,
+          "difficulty_rank": 3,
+          "estimated_difficulty": 3,
+          "anchored_difficulty": null,
+          "has_difficulty_anchor": false,
+          "preview": {
+            "status": "ok",
+            "reason": null,
+            "message": null,
+            "params": {},
+            "solution": "(2*x^2-5*x)*%e^x+(4*x-5)*%e^x"
+          }
+        }
+      ],
+      "errors": []
+    },
+    {
+      "id": "unanchored-fraction",
+      "skill": "fraction-arithmetic",
+      "kind": "evaluate",
+      "target_difficulty": 1,
+      "unanchored": true,
+      "expected": "ready",
+      "actual": "ready",
+      "passed": true,
+      "elapsed_ms": 6801.26,
+      "provider_calls": 1,
+      "http_requests": 1,
+      "malformed_count": 0,
+      "malformed_internal_retries": 0,
+      "provider_error_codes": {},
+      "stack_checks": [
+        "ok"
+      ],
+      "ready": [
+        {
+          "equation_text": "5/7 - 2/7",
+          "problem_kind": "evaluate",
+          "assume_pos": false,
+          "statement": "Thực hiện phép trừ hai phân số và viết kết quả dưới dạng phân số tối giản.",
+          "primary_skill_key": "fraction-arithmetic",
+          "target_difficulty": 1,
+          "difficulty_rank": 1,
+          "estimated_difficulty": 1,
+          "anchored_difficulty": null,
+          "has_difficulty_anchor": false,
+          "preview": {
+            "status": "ok",
+            "reason": null,
+            "message": null,
+            "params": {},
+            "solution": "3/7"
+          }
+        }
+      ],
+      "errors": []
+    },
+    {
+      "id": "expansion",
+      "skill": "polynomial-expansion",
+      "kind": "expand",
+      "target_difficulty": 2,
+      "unanchored": false,
+      "expected": "ready",
+      "actual": "ready",
+      "passed": true,
+      "elapsed_ms": 9230.12,
+      "provider_calls": 1,
+      "http_requests": 1,
+      "malformed_count": 0,
+      "malformed_internal_retries": 0,
+      "provider_error_codes": {},
+      "stack_checks": [
+        "ok"
+      ],
+      "ready": [
+        {
+          "equation_text": "(x-5)^2",
+          "problem_kind": "expand",
+          "assume_pos": false,
+          "statement": "Áp dụng hằng đẳng thức để khai triển biểu thức (x-5)^2 và thu gọn kết quả.",
+          "primary_skill_key": "polynomial-expansion",
+          "target_difficulty": 2,
+          "difficulty_rank": 2,
+          "estimated_difficulty": 2,
+          "anchored_difficulty": 2,
+          "has_difficulty_anchor": true,
+          "preview": {
+            "status": "ok",
+            "reason": null,
+            "message": null,
+            "params": {},
+            "solution": "x^2-10*x+25"
+          }
+        }
+      ],
+      "errors": []
+    },
+    {
+      "id": "factorization",
+      "skill": "polynomial-factorization",
+      "kind": "factor",
+      "target_difficulty": 2,
+      "unanchored": false,
+      "expected": "ready",
+      "actual": "duplicate_public",
+      "passed": false,
+      "elapsed_ms": 11954.58,
+      "provider_calls": 2,
+      "http_requests": 2,
+      "malformed_count": 0,
+      "malformed_internal_retries": 0,
+      "provider_error_codes": {},
+      "stack_checks": [
+        "ok"
+      ],
+      "ready": [],
+      "errors": [
+        {
+          "row_id": "1:1",
+          "code": "duplicate_public",
+          "reason": "Biểu thức trùng hoặc gần trùng một bài trong ngân hàng công khai."
+        }
+      ]
+    },
+    {
+      "id": "prime-factorization",
+      "skill": "prime-factorization",
+      "kind": "prime_factor",
+      "target_difficulty": 1,
+      "unanchored": true,
+      "expected": "ready",
+      "actual": "ready",
+      "passed": true,
+      "elapsed_ms": 6403.46,
+      "provider_calls": 1,
+      "http_requests": 1,
+      "malformed_count": 0,
+      "malformed_internal_retries": 0,
+      "provider_error_codes": {},
+      "stack_checks": [
+        "ok"
+      ],
+      "ready": [
+        {
+          "equation_text": "21",
+          "problem_kind": "prime_factor",
+          "assume_pos": false,
+          "statement": "Phân tích số 21 thành tích các thừa số nguyên tố.",
+          "primary_skill_key": "prime-factorization",
+          "target_difficulty": 1,
+          "difficulty_rank": 1,
+          "estimated_difficulty": 1,
+          "anchored_difficulty": null,
+          "has_difficulty_anchor": false,
+          "preview": {
+            "status": "ok",
+            "reason": null,
+            "message": null,
+            "params": {},
+            "solution": "3 * 7"
+          }
+        }
+      ],
+      "errors": []
+    },
+    {
+      "id": "derivative-product",
+      "skill": "product-rule-derivative",
+      "kind": "derivative",
+      "target_difficulty": 2,
+      "unanchored": false,
+      "expected": "ready",
+      "actual": "ready",
+      "passed": true,
+      "elapsed_ms": 12114.64,
+      "provider_calls": 2,
+      "http_requests": 2,
+      "malformed_count": 0,
+      "malformed_internal_retries": 0,
+      "provider_error_codes": {},
+      "stack_checks": [
+        "ok",
+        "ok"
+      ],
+      "ready": [
+        {
+          "equation_text": "x^3*cos(x)",
+          "problem_kind": "derivative",
+          "assume_pos": false,
+          "statement": "Tính đạo hàm của hàm số đã cho theo biến x bằng quy tắc đạo hàm của tích.",
+          "primary_skill_key": "product-rule-derivative",
+          "target_difficulty": 2,
+          "difficulty_rank": 2,
+          "estimated_difficulty": 2,
+          "anchored_difficulty": 2,
+          "has_difficulty_anchor": true,
+          "preview": {
+            "status": "ok",
+            "reason": null,
+            "message": null,
+            "params": {},
+            "solution": "3*x^2*cos(x)-x^3*sin(x)"
+          }
+        }
+      ],
+      "errors": []
+    },
+    {
+      "id": "integral-polynomial",
+      "skill": "polynomial-antiderivative",
+      "kind": "integral",
+      "target_difficulty": 2,
+      "unanchored": false,
+      "expected": "ready",
+      "actual": "ready",
+      "passed": true,
+      "elapsed_ms": 6953.78,
+      "provider_calls": 1,
+      "http_requests": 1,
+      "malformed_count": 0,
+      "malformed_internal_retries": 0,
+      "provider_error_codes": {},
+      "stack_checks": [
+        "ok"
+      ],
+      "ready": [
+        {
+          "equation_text": "x^4",
+          "problem_kind": "integral",
+          "assume_pos": false,
+          "statement": "Tìm họ nguyên hàm của hàm số x^4 theo biến x.",
+          "primary_skill_key": "polynomial-antiderivative",
+          "target_difficulty": 2,
+          "difficulty_rank": 2,
+          "estimated_difficulty": 2,
+          "anchored_difficulty": 2,
+          "has_difficulty_anchor": true,
+          "preview": {
+            "status": "ok",
+            "reason": null,
+            "message": null,
+            "params": {},
+            "solution": "x^5/5+c"
+          }
+        }
+      ],
+      "errors": []
+    },
+    {
+      "id": "vector-dot",
+      "skill": "vector-dot-product",
+      "kind": "vector",
+      "target_difficulty": 2,
+      "unanchored": false,
+      "expected": "ready",
+      "actual": "ready",
+      "passed": true,
+      "elapsed_ms": 6174.55,
+      "provider_calls": 1,
+      "http_requests": 1,
+      "malformed_count": 0,
+      "malformed_internal_retries": 0,
+      "provider_error_codes": {},
+      "stack_checks": [
+        "ok"
+      ],
+      "ready": [
+        {
+          "equation_text": "[4, 2] . [3, 5]",
+          "problem_kind": "vector",
+          "assume_pos": false,
+          "statement": "Cho hai vectơ u = (4, 2) và v = (3, 5). Tính tích vô hướng của hai vectơ.",
+          "primary_skill_key": "vector-dot-product",
+          "target_difficulty": 2,
+          "difficulty_rank": 2,
+          "estimated_difficulty": 1,
+          "anchored_difficulty": 2,
+          "has_difficulty_anchor": true,
+          "preview": {
+            "status": "ok",
+            "reason": null,
+            "message": null,
+            "params": {},
+            "solution": "22"
+          }
+        }
+      ],
+      "errors": []
+    },
+    {
+      "id": "set-union",
+      "skill": "set-union",
+      "kind": "set",
+      "target_difficulty": 2,
+      "unanchored": false,
+      "expected": "ready",
+      "actual": "ready",
+      "passed": true,
+      "elapsed_ms": 6564.34,
+      "provider_calls": 1,
+      "http_requests": 1,
+      "malformed_count": 0,
+      "malformed_internal_retries": 0,
+      "provider_error_codes": {},
+      "stack_checks": [
+        "ok"
+      ],
+      "ready": [
+        {
+          "equation_text": "union({3,7},{7,9})",
+          "problem_kind": "set",
+          "assume_pos": false,
+          "statement": "Cho hai tập hợp A = {3, 7} và B = {7, 9}. Hãy tìm hợp của hai tập hợp A và B, liệt kê mỗi phần tử đúng một lần.",
+          "primary_skill_key": "set-union",
+          "target_difficulty": 2,
+          "difficulty_rank": 2,
+          "estimated_difficulty": 2,
+          "anchored_difficulty": 2,
+          "has_difficulty_anchor": true,
+          "preview": {
+            "status": "ok",
+            "reason": null,
+            "message": null,
+            "params": {},
+            "solution": "{3,7,9}"
+          }
+        }
+      ],
+      "errors": []
+    },
+    {
+      "id": "unanchored-distribution",
+      "skill": "linear-equation-distribution",
+      "kind": "equation",
+      "target_difficulty": 1,
+      "unanchored": false,
+      "expected": "ready",
+      "actual": "ready",
+      "passed": true,
+      "elapsed_ms": 8445.5,
+      "provider_calls": 1,
+      "http_requests": 1,
+      "malformed_count": 0,
+      "malformed_internal_retries": 0,
+      "provider_error_codes": {},
+      "stack_checks": [
+        "ok"
+      ],
+      "ready": [
+        {
+          "equation_text": "4*(x-2)=12",
+          "problem_kind": "equation",
+          "assume_pos": false,
+          "statement": "Giải phương trình bằng cách áp dụng tính chất phân phối của phép nhân.",
+          "primary_skill_key": "linear-equation-distribution",
+          "target_difficulty": 1,
+          "difficulty_rank": 1,
+          "estimated_difficulty": 2,
+          "anchored_difficulty": 1,
+          "has_difficulty_anchor": true,
+          "preview": {
+            "status": "ok",
+            "reason": null,
+            "message": null,
+            "params": {},
+            "solution": "[x = 5]"
+          }
+        }
+      ],
+      "errors": []
+    },
+    {
+      "id": "advanced-unanchored-derivative",
+      "skill": "product-rule-derivative",
+      "kind": "derivative",
+      "target_difficulty": 3,
+      "unanchored": true,
+      "expected": "ready",
+      "actual": "ready",
+      "passed": true,
+      "elapsed_ms": 6726.81,
+      "provider_calls": 1,
+      "http_requests": 1,
+      "malformed_count": 0,
+      "malformed_internal_retries": 0,
+      "provider_error_codes": {},
+      "stack_checks": [
+        "ok"
+      ],
+      "ready": [
+        {
+          "equation_text": "(2*x^2-3*x)*sin(x)",
+          "problem_kind": "derivative",
+          "assume_pos": false,
+          "statement": "Tính đạo hàm của hàm số đã cho theo biến x bằng quy tắc đạo hàm của tích và rút gọn kết quả.",
+          "primary_skill_key": "product-rule-derivative",
+          "target_difficulty": 3,
+          "difficulty_rank": 3,
+          "estimated_difficulty": 3,
+          "anchored_difficulty": null,
+          "has_difficulty_anchor": false,
+          "preview": {
+            "status": "ok",
+            "reason": null,
+            "message": null,
+            "params": {},
+            "solution": "(4*x-3)*sin(x)+(2*x^2-3*x)*cos(x)"
+          }
+        }
+      ],
+      "errors": []
+    },
+    {
+      "id": "advanced-unanchored-integral",
+      "skill": "polynomial-antiderivative",
+      "kind": "integral",
+      "target_difficulty": 3,
+      "unanchored": false,
+      "expected": "ready",
+      "actual": "ready",
+      "passed": true,
+      "elapsed_ms": 6733.49,
+      "provider_calls": 1,
+      "http_requests": 1,
+      "malformed_count": 0,
+      "malformed_internal_retries": 0,
+      "provider_error_codes": {},
+      "stack_checks": [
+        "ok"
+      ],
+      "ready": [
+        {
+          "equation_text": "5*x^4-3*x^3+2*x^2-6",
+          "problem_kind": "integral",
+          "assume_pos": false,
+          "statement": "Tìm họ nguyên hàm của đa thức đã cho theo biến x. Kết quả phải chứa hằng số tích phân C.",
+          "primary_skill_key": "polynomial-antiderivative",
+          "target_difficulty": 3,
+          "difficulty_rank": 3,
+          "estimated_difficulty": 4,
+          "anchored_difficulty": 3,
+          "has_difficulty_anchor": true,
+          "preview": {
+            "status": "ok",
+            "reason": null,
+            "message": null,
+            "params": {},
+            "solution": "(x^5-(3*x^4)/4+(2*x^3)/3-6*x)+c"
+          }
+        }
+      ],
+      "errors": []
+    },
+    {
+      "id": "advanced-unanchored-vector",
+      "skill": "vector-dot-product",
+      "kind": "vector",
+      "target_difficulty": 3,
+      "unanchored": false,
+      "expected": "ready",
+      "actual": "ready",
+      "passed": true,
+      "elapsed_ms": 6577.94,
+      "provider_calls": 1,
+      "http_requests": 1,
+      "malformed_count": 0,
+      "malformed_internal_retries": 0,
+      "provider_error_codes": {},
+      "stack_checks": [
+        "ok"
+      ],
+      "ready": [
+        {
+          "equation_text": "[3, -2, 5] . [-4, 6, 2]",
+          "problem_kind": "vector",
+          "assume_pos": false,
+          "statement": "Cho hai vectơ u = (3, -2, 5) và v = (-4, 6, 2). Tính tích vô hướng của hai vectơ u và v.",
+          "primary_skill_key": "vector-dot-product",
+          "target_difficulty": 3,
+          "difficulty_rank": 3,
+          "estimated_difficulty": 2,
+          "anchored_difficulty": 3,
+          "has_difficulty_anchor": true,
+          "preview": {
+            "status": "ok",
+            "reason": null,
+            "message": null,
+            "params": {},
+            "solution": "-14"
+          }
+        }
+      ],
+      "errors": []
+    },
+    {
+      "id": "advanced-unanchored-set",
+      "skill": "set-intersection",
+      "kind": "set",
+      "target_difficulty": 3,
+      "unanchored": true,
+      "expected": "ready",
+      "actual": "ready",
+      "passed": true,
+      "elapsed_ms": 6531.56,
+      "provider_calls": 1,
+      "http_requests": 1,
+      "malformed_count": 0,
+      "malformed_internal_retries": 0,
+      "provider_error_codes": {},
+      "stack_checks": [
+        "ok"
+      ],
+      "ready": [
+        {
+          "equation_text": "intersection({-8,-3,0,5,9,12},{-6,-3,2,5,12,15})",
+          "problem_kind": "set",
+          "assume_pos": false,
+          "statement": "Tìm giao của hai tập hợp đã cho. Liệt kê tất cả các phần tử chung và viết kết quả dưới dạng tập hợp.",
+          "primary_skill_key": "set-intersection",
+          "target_difficulty": 3,
+          "difficulty_rank": 3,
+          "estimated_difficulty": 3,
+          "anchored_difficulty": null,
+          "has_difficulty_anchor": false,
+          "preview": {
+            "status": "ok",
+            "reason": null,
+            "message": null,
+            "params": {},
+            "solution": "{-3,5,12}"
+          }
+        }
+      ],
+      "errors": []
+    },
+    {
+      "id": "same-shape-different-expression",
+      "skill": "linear-equation-balance",
+      "kind": "equation",
+      "target_difficulty": 1,
+      "unanchored": false,
+      "expected": "ready",
+      "actual": "ready",
+      "passed": true,
+      "elapsed_ms": 6273.05,
+      "provider_calls": 1,
+      "http_requests": 1,
+      "malformed_count": 0,
+      "malformed_internal_retries": 0,
+      "provider_error_codes": {},
+      "stack_checks": [
+        "ok"
+      ],
+      "ready": [
+        {
+          "equation_text": "x-4=9",
+          "problem_kind": "equation",
+          "assume_pos": false,
+          "statement": "Giải phương trình bằng cách cộng cùng một số vào hai vế.",
+          "primary_skill_key": "linear-equation-balance",
+          "target_difficulty": 1,
+          "difficulty_rank": 1,
+          "estimated_difficulty": 1,
+          "anchored_difficulty": 1,
+          "has_difficulty_anchor": true,
+          "preview": {
+            "status": "ok",
+            "reason": null,
+            "message": null,
+            "params": {},
+            "solution": "[x = 13]"
+          }
+        }
+      ],
+      "errors": []
+    }
+  ],
+  "refine_live": {
+    "status": "completed",
+    "cases_eligible": 3,
+    "cases": 3,
+    "passed": 3,
+    "patch_correct": 3,
+    "difficulty_mode_correct": 3,
+    "malformed_count": 0,
+    "malformed_internal_retries": 0,
+    "avg_latency_ms": 30978.05,
+    "samples": [
+      {
+        "id": "absolute-level-1",
+        "passed": true,
+        "patch_correct": true,
+        "difficulty_mode_correct": true,
+        "expected_difficulty_modes": [
+          {
+            "op": "regenerate",
+            "mode": "set",
+            "value": 1
+          }
+        ],
+        "actual_difficulty_modes": [
+          {
+            "op": "regenerate",
+            "mode": "set",
+            "value": 1
+          }
+        ],
+        "patch_targets": [
+          [
+            "24:1",
+            1
+          ]
+        ],
+        "removed": [],
+        "ready_ranks": [
+          [
+            "24:1",
+            1
+          ]
+        ],
+        "interpretation_error": null,
+        "generation_errors": [],
+        "elapsed_ms": 13242.09,
+        "provider_calls": 2,
+        "http_requests": 2,
+        "malformed_count": 0,
+        "malformed_internal_retries": 0,
+        "provider_error_codes": {},
+        "stack_checks": [
+          "ok"
+        ],
+        "outbound_reduced": true,
+        "history_present": true
+      },
+      {
+        "id": "replace-advanced-group",
+        "passed": true,
+        "patch_correct": true,
+        "difficulty_mode_correct": true,
+        "expected_difficulty_modes": [
+          {
+            "op": "add",
+            "mode": "set",
+            "value": 3
+          }
+        ],
+        "actual_difficulty_modes": [
+          {
+            "op": "add",
+            "mode": "set",
+            "value": 3
+          }
+        ],
+        "patch_targets": [
+          [
+            "20:1",
+            3
+          ],
+          [
+            "20:2",
+            3
+          ],
+          [
+            "20:3",
+            3
+          ],
+          [
+            "21:1",
+            3
+          ],
+          [
+            "21:2",
+            3
+          ],
+          [
+            "21:3",
+            3
+          ]
+        ],
+        "removed": [
+          "20:1",
+          "21:1"
+        ],
+        "ready_ranks": [
+          [
+            "20:1",
+            3
+          ],
+          [
+            "20:2",
+            3
+          ],
+          [
+            "20:3",
+            3
+          ],
+          [
+            "21:1",
+            3
+          ],
+          [
+            "21:2",
+            3
+          ],
+          [
+            "21:3",
+            3
+          ]
+        ],
+        "interpretation_error": null,
+        "generation_errors": [],
+        "elapsed_ms": 67398.24,
+        "provider_calls": 10,
+        "http_requests": 10,
+        "malformed_count": 0,
+        "malformed_internal_retries": 0,
+        "provider_error_codes": {},
+        "stack_checks": [
+          "ok",
+          "ok",
+          "ok",
+          "ok",
+          "ok",
+          "ok",
+          "ok",
+          "ok",
+          "ok"
+        ],
+        "outbound_reduced": true,
+        "history_present": true
+      },
+      {
+        "id": "follow-up-relative",
+        "passed": true,
+        "patch_correct": true,
+        "difficulty_mode_correct": true,
+        "expected_difficulty_modes": [
+          {
+            "op": "regenerate",
+            "mode": "shift",
+            "value": -1
+          }
+        ],
+        "actual_difficulty_modes": [
+          {
+            "op": "regenerate",
+            "mode": "shift",
+            "value": -1
+          }
+        ],
+        "patch_targets": [
+          [
+            "24:1",
+            2
+          ]
+        ],
+        "removed": [],
+        "ready_ranks": [
+          [
+            "24:1",
+            2
+          ]
+        ],
+        "interpretation_error": null,
+        "generation_errors": [],
+        "elapsed_ms": 12293.83,
+        "provider_calls": 2,
+        "http_requests": 2,
+        "malformed_count": 0,
+        "malformed_internal_retries": 0,
+        "provider_error_codes": {},
+        "stack_checks": [
+          "ok"
+        ],
+        "outbound_reduced": true,
+        "history_present": true
+      }
+    ]
+  }
+}

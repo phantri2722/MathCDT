@@ -19,11 +19,12 @@ from server.src.modules.mathematics import ProblemKind
 from .model import SkillSummary
 
 if TYPE_CHECKING:
-    from .batch_refine_model import BatchInterpretation
+    from .batch_refine_model import BatchInterpretation, WireBatchInterpretation
 
 DEFAULT_MODEL_ID = "gemini-3.5-flash-lite"
 TIMEOUT_MS = 45_000
 MAX_OUTPUT_TOKENS = 1024
+REFINE_MAX_OUTPUT_TOKENS = 4096
 GENERATE_TEMPERATURE = 0.4
 CLASSIFY_TEMPERATURE = 0.1
 
@@ -151,8 +152,11 @@ Ngữ cảnh lịch sử không mở rộng phạm vi hiện tại.
 Chỉ dùng keep, regenerate, remove, add. Regenerate thay đề trong cùng ô. Add chỉ dùng trong scope all
 hoặc student_ids, count là số bài thêm cho MỖI học sinh. Khi thay cả gói, remove các ô cũ rồi add gói mới
 cho cùng học sinh. Khi chỉ bỏ bài, dùng remove. Ô không có thao tác sẽ được giữ.
-“hạ độ khó xuống 1” hoặc “xuống mức 1” dùng target_difficulty: 1. “giảm một mức” dùng difficulty_delta: -1.
-Chỉ dùng một trong hai trường. Giữ kỹ năng hiện tại nếu giáo viên không yêu cầu đổi. Chỉ chọn skill_key/kind
+Mỗi thao tác regenerate hoặc add BẮT BUỘC có đủ 2 trường difficulty_mode và difficulty_value:
+- Giữ nguyên độ khó hiện tại: difficulty_mode: "keep", difficulty_value: null.
+- Đặt mức độ khó cụ thể (vd “hạ độ khó xuống 1”, “xuống mức 1”, “độ khó 3”): difficulty_mode: "set", difficulty_value: 1 (hoặc 3).
+- Tăng/giảm tương đối cho regenerate (vd “giảm một mức”, “tăng 1 mức”): difficulty_mode: "shift", difficulty_value: -1 (hoặc 1).
+Giữ kỹ năng hiện tại nếu giáo viên không yêu cầu đổi. Chỉ chọn skill_key/kind
 từ catalog. Hint chỉ mô tả yêu cầu về đề mới, tối đa 300 ký tự. Không đưa thông tin học sinh, lời giải
 hoặc hội thoại vào hint. Chỉ dùng một thao tác trên mỗi ô. Dùng operations rỗng nếu không có chỉnh sửa hợp lệ.
 """
@@ -174,6 +178,24 @@ def _refine_json_schema(value):
     }
     if "const" in value:
         reduced["enum"] = [value["const"]]
+    props = reduced.get("properties")
+    if isinstance(props, dict) and "target_difficulty" in props:
+        has_delta = "difficulty_delta" in props
+        props.pop("target_difficulty", None)
+        props.pop("difficulty_delta", None)
+        props["difficulty_mode"] = {
+            "type": "string",
+            "enum": ["keep", "set", "shift"] if has_delta else ["keep", "set"],
+        }
+        props["difficulty_value"] = {"anyOf": [{"type": "integer"}, {"type": "null"}]}
+        required = [
+            item for item in reduced.get("required", [])
+            if item not in ("target_difficulty", "difficulty_delta")
+        ]
+        for field in ("difficulty_mode", "difficulty_value"):
+            if field not in required:
+                required.append(field)
+        reduced["required"] = required
     return reduced
 
 
@@ -194,6 +216,47 @@ def _format_skills_context(skills: Sequence[SkillSummary]) -> str:
         desc = f" — {skill.description_vi}" if skill.description_vi else ""
         lines.append(f"- {skill.skill_key}: {skill.name_vi}{desc}")
     return "\n".join(lines)
+
+
+def _build_generate_user_content(
+    prompt: str,
+    skills: Sequence[SkillSummary],
+    *,
+    feedback: str | None = None,
+) -> str:
+    skills_text = _format_skills_context(skills)
+    parts = [
+        f"Yêu cầu của giảng viên:\n{prompt.strip()}",
+        f"\nDanh sách kỹ năng hợp lệ trong hệ thống:\n{skills_text}",
+    ]
+    if feedback:
+        parts.append(
+            "\nLần tạo trước chưa qua kiểm tra. Hãy sửa theo phản hồi và giữ các yêu cầu của đề:\n"
+            + feedback.strip()
+        )
+    return "\n".join(parts)
+
+
+def _build_classify_user_content(
+    equation_text: str,
+    statement: str | None,
+    skills: Sequence[SkillSummary],
+) -> str:
+    skills_text = _format_skills_context(skills)
+    statement_block = statement.strip() if statement and statement.strip() else "(Không có đề bài bằng lời)"
+    return (
+        f"Công thức/biểu thức giảng viên nhập:\n{equation_text.strip()}\n\n"
+        f"Đề bài bằng lời:\n{statement_block}\n\n"
+        f"Danh sách kỹ năng hợp lệ trong hệ thống:\n{skills_text}"
+    )
+
+
+def _decode_model[T: BaseModel](text: str, model_cls: type[T]) -> T:
+    try:
+        decoded = json.loads(text, object_pairs_hook=_unique_object)
+        return model_cls.model_validate(decoded)
+    except (ValueError, ValidationError, RecursionError):
+        raise AuthoringAIError("malformed") from None
 
 
 def _parse_response[T: BaseModel](response: types.GenerateContentResponse, model_cls: type[T]) -> T:
@@ -236,11 +299,7 @@ def _parse_response[T: BaseModel](response: types.GenerateContentResponse, model
     text = "".join(text_parts)
     if not text.strip():
         raise AuthoringAIError("empty")
-    try:
-        decoded = json.loads(text, object_pairs_hook=_unique_object)
-        return model_cls.model_validate(decoded)
-    except (ValueError, ValidationError, RecursionError):
-        raise AuthoringAIError("malformed") from None
+    return _decode_model(text, model_cls)
 
 
 class GeminiExerciseAuthoringProvider:
@@ -271,6 +330,7 @@ class GeminiExerciseAuthoringProvider:
         temperature: float,
         response_schema: dict | None = None,
         max_output_tokens: int = MAX_OUTPUT_TOKENS,
+        parse_model_cls: type[BaseModel] | None = None,
     ) -> T:
         key = self._configured_key()
         model_id = self._resolve_model_id()
@@ -301,7 +361,7 @@ class GeminiExerciseAuthoringProvider:
                 )
             if monotonic() - started >= TIMEOUT_MS / 1000:
                 raise AuthoringAIError("timeout")
-            return _parse_response(response, model_cls)
+            return _parse_response(response, parse_model_cls or model_cls)
         except AuthoringAIError as error:
             code = error.code
         except (TimeoutError, httpx.TimeoutException, httpx2.TimeoutException):
@@ -331,34 +391,28 @@ class GeminiExerciseAuthoringProvider:
         *,
         feedback: str | None = None,
     ) -> GeneratedExerciseCandidate:
-        skills_text = _format_skills_context(skills)
-        parts = [
-            f"Yêu cầu của giảng viên:\n{prompt.strip()}",
-            f"\nDanh sách kỹ năng hợp lệ trong hệ thống:\n{skills_text}",
-        ]
-        if feedback:
-            parts.append(
-                "\nLần tạo trước chưa qua kiểm tra. Hãy sửa theo phản hồi và giữ các yêu cầu của đề:\n"
-                + feedback.strip()
-            )
         return self._call_structured(
             system_instruction=_GENERATE_SYSTEM_INSTRUCTION,
-            user_content="\n".join(parts),
+            user_content=_build_generate_user_content(prompt, skills, feedback=feedback),
             model_cls=GeneratedExerciseCandidate,
             temperature=GENERATE_TEMPERATURE,
         )
 
     def interpret_batch_refine(self, prompt: str) -> BatchInterpretation:
-        from .batch_refine_model import BatchInterpretation
+        from .batch_refine_model import BatchInterpretation, WireBatchInterpretation
 
-        return self._call_structured(
+        parsed = self._call_structured(
             system_instruction=_REFINE_SYSTEM_INSTRUCTION,
             user_content=prompt,
             model_cls=BatchInterpretation,
             temperature=CLASSIFY_TEMPERATURE,
             response_schema=_refine_json_schema(BatchInterpretation.model_json_schema()),
-            max_output_tokens=4096,
+            max_output_tokens=REFINE_MAX_OUTPUT_TOKENS,
+            parse_model_cls=WireBatchInterpretation,
         )
+        if isinstance(parsed, WireBatchInterpretation):
+            return parsed.to_batch_interpretation()
+        return parsed
 
     def classify_exercise(
         self,
@@ -366,16 +420,9 @@ class GeminiExerciseAuthoringProvider:
         statement: str | None,
         skills: Sequence[SkillSummary],
     ) -> ClassifiedExerciseCandidate:
-        skills_text = _format_skills_context(skills)
-        statement_block = statement.strip() if statement and statement.strip() else "(Không có đề bài bằng lời)"
-        user_content = (
-            f"Công thức/biểu thức giảng viên nhập:\n{equation_text.strip()}\n\n"
-            f"Đề bài bằng lời:\n{statement_block}\n\n"
-            f"Danh sách kỹ năng hợp lệ trong hệ thống:\n{skills_text}"
-        )
         return self._call_structured(
             system_instruction=_CLASSIFY_SYSTEM_INSTRUCTION,
-            user_content=user_content,
+            user_content=_build_classify_user_content(equation_text, statement, skills),
             model_cls=ClassifiedExerciseCandidate,
             temperature=CLASSIFY_TEMPERATURE,
         )

@@ -229,17 +229,21 @@ def test_fake_gemini_stack_mixed_retry_privacy_and_local_duplicate(generate):
         return StackSolve("ok", solution="x = 10")
 
     rows, calls, count = generate(
-        [_row(24, hint="Gợi ý từ nguyen an, teacher@example.org"), _row(25), _row(26), _row(30)],
+        [_row(24, hint="Gợi ý từ nguyen an, teacher@example.org"), _row(25), _row(26), _row(27), _row(30)],
         {"HS-001": ["x+12=83", "x+17=27"], "HS-002": ["y + 8 = 3", "z+17=27"],
-         "HS-003": ["x+91=99"]},
+         "HS-003": ["x+91=99"], "HS-004": ["x+15=25"]},
         draft=[_existing(99, equation_text="a+17=27")],
         intent="Cho an.nguyen@school.example luyện; liên hệ hidden@other.example", stack=stack,
     )
-    assert [row.status for row in rows] == ["error", "error", "error", "error"]
-    assert [row.code for row in rows] == ["duplicate_draft", "duplicate_draft", "checker_unavailable", "unverified"]
-    assert [row.retryable for row in rows] == [True, True, True, False]
-    assert count == 5
-    assert len(calls) == 5
+    assert [row.status for row in rows] == ["error", "error", "error", "ready", "error"]
+    assert [row.code for row in rows if row.status == "error"] == [
+        "duplicate_draft", "duplicate_draft", "checker_unavailable", "unverified",
+    ]
+    assert [row.retryable for row in rows if row.status == "error"] == [True, True, True, False]
+    ready_row = rows[3]
+    assert ready_row.exercise.equation_text == "x+15=25"
+    assert count == 6
+    assert len(calls) == 6
     outbound = "\n".join(prompt for _, prompt, _, _ in calls)
     assert all(person not in outbound for person in (
         "an.nguyen", "nguyen an", "teacher@example", "hidden@", "a+17=27", "x+22=41",
@@ -248,6 +252,69 @@ def test_fake_gemini_stack_mixed_retry_privacy_and_local_duplicate(generate):
     for alias in ("HS-001", "HS-002"):
         first, second = [call for call in calls if call[0] == alias]
         assert first[-1] is None and second[-1]
+
+    # Retry only the retryable failed rows while keeping ready row 27:1 untouched in draft_rows.
+    checked_equations = []
+
+    def retry_stack(eq, **kwargs):
+        checked_equations.append(eq)
+        return StackSolve("ok", solution="x = 10")
+
+    draft = [
+        _existing(24), _existing(25), _existing(26),
+        _existing(27, equation_text=ready_row.exercise.equation_text),
+        _existing(30), _existing(99, equation_text="a+17=27"),
+    ]
+    retried, retry_calls, retry_count = generate(
+        [_row(24), _row(25), _row(26)],
+        {"HS-001": ["y+15=25", "x+33=47"], "HS-002": ["x+34=48"], "HS-003": ["x+35=49"]},
+        draft=draft, stack=retry_stack,
+    )
+    assert [row.row_id for row in retried] == ["24:1", "25:1", "26:1"]
+    assert [row.status for row in retried] == ["ready", "ready", "ready"]
+    assert [row.exercise.equation_text for row in retried] == ["x+33=47", "x+34=48", "x+35=49"]
+    assert [alias for alias, _, _, _ in retry_calls] == ["HS-001", "HS-001", "HS-002", "HS-003"]
+    assert retry_count == 4
+    assert "x+15=25" not in checked_equations
+    assert ready_row.exercise.equation_text == "x+15=25"
+
+
+def test_mixed_retry_preserves_ready_rows_untouched_and_excludes_from_retry_limit(generate):
+    ready_draft = [
+        _existing(1, equation_text="x+11=21"),
+        _existing(2, equation_text="x+12=22"),
+        _existing(3, equation_text="x+13=23"),
+        _existing(4, equation_text="x+14=24"),
+        _existing(5, equation_text="x+16=26"),
+        _existing(24, slot=1, equation_text="x+15=25"),
+    ]
+    failed_draft = [_existing(24, slot=2), _existing(25), _existing(26), _existing(27), _existing(28)]
+    checked_equations = []
+
+    def tracking_stack(eq, **kwargs):
+        checked_equations.append(eq)
+        return StackSolve("ok", solution="x = 10")
+
+    rows, calls, count = generate(
+        [_row(24, slot=2), _row(25), _row(26), _row(27), _row(28)],
+        {
+            "HS-006": ["y+15=25", "x+31=41"],
+            "HS-007": ["x+32=42"],
+            "HS-008": ["x+33=43"],
+            "HS-009": ["x+34=44"],
+            "HS-010": ["x+35=45"],
+        },
+        draft=ready_draft + failed_draft,
+        stack=tracking_stack,
+    )
+    assert [row.row_id for row in rows] == ["24:2", "25:1", "26:1", "27:1", "28:1"]
+    assert [row.status for row in rows] == ["ready", "ready", "ready", "ready", "ready"]
+    assert rows[0].exercise.equation_text == "x+31=41"
+    assert {alias for alias, _, _, _ in calls} == {"HS-006", "HS-007", "HS-008", "HS-009", "HS-010"}
+    assert len(calls) == 6
+    assert count == 6
+    for ready_eq in ("x+11=21", "x+12=22", "x+13=23", "x+14=24", "x+16=26", "x+15=25"):
+        assert ready_eq not in checked_equations
 
 
 def test_anchors_model_rank_ignored_and_between_batches(generate):
@@ -416,3 +483,86 @@ def test_routes_require_verified_staff_and_csrf_before_db(route, body):
         assert client.post(url, json=invalid, headers=staff).status_code == 422
         digest_db.assert_not_called()
         practice_db.assert_not_called()
+
+
+def test_openai_compat_provider_runs_sequentially_by_default_and_preserves_gemini_defaults(demo, monkeypatch):
+    import json
+    import time
+    import httpx
+    from server.src.modules.practice.authoring_openai_compat import OpenAICompatAuthoringProvider
+    import server.src.modules.practice.batch_authoring as batch_mod
+
+    assert batch_mod.MAX_CONCURRENT_CALLS == 4
+    assert batch_mod.REQUEST_BUDGET_SECONDS == 135
+
+    digests, histories, catalog = demo
+    learners = FakeLearners(digests, histories)
+    monkeypatch.setattr("server.src.modules.practice.batch_authoring.load_batch_catalog", lambda *a, **k: catalog)
+    monkeypatch.setattr("server.src.modules.practice.batch_authoring.load_assignment_comparisons", lambda *a: defaultdict(list))
+
+    active = 0
+    peak = 0
+    lock = Lock()
+    eqs = iter(["x+11=21", "x+13=23"])
+
+    def handler(_req: httpx.Request) -> httpx.Response:
+        nonlocal active, peak
+        with lock:
+            active += 1
+            peak = max(peak, active)
+        time.sleep(0.03)
+        with lock:
+            active -= 1
+            eq = next(eqs)
+        return httpx.Response(200, json={
+            "choices": [{
+                "message": {"role": "assistant", "content": json.dumps({
+                    "equation_text": eq,
+                    "problem_kind": "equation",
+                    "assume_pos": False,
+                    "statement": None,
+                    "primary_skill_key": "linear-equation-balance",
+                    "difficulty_rank": 1,
+                })},
+                "finish_reason": "stop",
+            }]
+        })
+
+    provider = OpenAICompatAuthoringProvider(transport=httpx.MockTransport(handler))
+    service = BatchAuthoringService(PracticeService(None, authoring_provider=provider), learners, None)
+    with patch("server.src.modules.practice.service.solve_stack_equation", return_value=StackSolve("ok", solution="x=10")):
+        response = service.generate(SESSION, GenerateBatchRequest(rows=[_row(24), _row(25)]))
+
+    assert [row.status for row in response.rows] == ["ready", "ready"]
+    assert peak == 1
+
+
+def test_same_level_anchor_prompt_and_explicit_difficulty_retry_feedback(generate, demo):
+    from server.src.modules.practice.batch_model import BatchRowSpec
+
+    _, _, catalog = demo
+    row_dict = _row(24, skill_key="linear-equation-distribution", target_difficulty=1)
+    row_spec = BatchRowSpec(**row_dict)
+    same_level = catalog.same_level_examples(row_spec, None)
+    assert same_level
+
+    # First candidate has extra multiplication (estimated 2, closer to level-2 4*(2*x+5)=20),
+    # second candidate matches level-1 anchor structure 3*(x+1)=9 even though level-2 2*(x+3)=10 has lower id.
+    rows, calls, _ = generate(
+        [row_dict],
+        {"HS-001": ["3*(2*x+1)=15", "5*(x+2)=20"]},
+    )
+    assert rows[0].status == "ready"
+    assert rows[0].exercise.difficulty_rank == 1
+    assert rows[0].exercise.anchored_difficulty == 1
+    assert len(calls) == 2
+
+    initial_prompt = calls[0][1]
+    assert "Ví dụ mẫu đúng mức 1/5" in initial_prompt
+    assert any(ex in initial_prompt for ex in same_level)
+
+    retry_feedback = calls[1][3]
+    assert retry_feedback is not None
+    assert "2/5" in retry_feedback
+    assert "1/5" in retry_feedback
+    assert any(ex in retry_feedback for ex in same_level)

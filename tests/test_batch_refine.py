@@ -312,3 +312,29 @@ def test_refine_schema_sent_to_gemini_has_no_numeric_or_array_bounds():
     text = json.dumps(_refine_json_schema(BatchInterpretation.model_json_schema()))
     for keyword in ('"minimum"', '"maximum"', '"minItems"', '"maxItems"', '"minLength"', '"maxLength"', '"title"'):
         assert keyword not in text
+
+
+def test_refine_schema_requires_difficulty_mode_and_wire_model_maps_to_batch_interpretation():
+    from server.src.modules.practice.authoring_ai import _refine_json_schema
+    from server.src.modules.practice.batch_refine_model import WireBatchInterpretation
+
+    schema = _refine_json_schema(BatchInterpretation.model_json_schema())
+    for def_name, expected_modes in (("Regenerate", ["keep", "set", "shift"]), ("Add", ["keep", "set"])):
+        node = schema["$defs"][def_name]
+        assert "difficulty_mode" in node["required"]
+        assert "difficulty_value" in node["required"]
+        assert node["properties"]["difficulty_mode"]["enum"] == expected_modes
+        assert "target_difficulty" not in node["properties"]
+        assert "difficulty_delta" not in node["properties"]
+
+    wire = WireBatchInterpretation.model_validate({
+        "operations": [
+            {"op": "regenerate", "selector": {"type": "all"}, "difficulty_mode": "set", "difficulty_value": 1},
+            {"op": "add", "selector": {"type": "segment", "segment": "advanced"}, "count": 3, "difficulty_mode": "set", "difficulty_value": 3},
+        ]
+    })
+    mapped = wire.to_batch_interpretation()
+    assert isinstance(mapped, BatchInterpretation)
+    assert mapped.operations[0].target_difficulty == 1
+    assert mapped.operations[0].difficulty_delta is None
+    assert mapped.operations[1].target_difficulty == 3

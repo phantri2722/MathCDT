@@ -64,22 +64,35 @@ class BatchCatalog:
     def levels(self, key: str, kind: ProblemKind, assume_pos: bool) -> set[int]:
         return {item.exercise.difficulty_rank for item in self.anchors(key, kind, assume_pos)}
 
-    def prompt_examples(self, spec: BatchRowSpec, reference_id: int | None) -> list[str]:
+    def _ordered_examples(
+        self, spec: BatchRowSpec, reference_id: int | None, *, exact_level: bool = False,
+    ) -> list[PublicExample]:
         reference = self.references.get(reference_id)
-        examples = sorted(self.anchors(spec.skill_key, spec.problem_kind, spec.assume_pos), key=lambda item: (
+        anchors = self.anchors(spec.skill_key, spec.problem_kind, spec.assume_pos)
+        if exact_level:
+            anchors = tuple(item for item in anchors if item.exercise.difficulty_rank == spec.target_difficulty)
+        return sorted(anchors, key=lambda item: (
             abs(item.exercise.difficulty_rank - spec.target_difficulty),
             structural_distance(item.structure, reference.structure) if reference else 0,
             -cosine(item.vector, reference.vector) if reference else 0,
             item.exercise.id,
         ))
+
+    def _select_unique_equations(self, examples: list[PublicExample], limit: int) -> list[str]:
         selected = []
         for item in examples:
             if not any(is_duplicate(item.structure, other.structure, public_similarity=cosine(item.vector, other.vector))
                        for other in selected):
                 selected.append(item)
-            if len(selected) == 3:
+            if len(selected) == limit:
                 break
         return [item.exercise.equation_text for item in selected]
+
+    def prompt_examples(self, spec: BatchRowSpec, reference_id: int | None) -> list[str]:
+        return self._select_unique_equations(self._ordered_examples(spec, reference_id), 3)
+
+    def same_level_examples(self, spec: BatchRowSpec, reference_id: int | None = None) -> list[str]:
+        return self._select_unique_equations(self._ordered_examples(spec, reference_id, exact_level=True), 2)
 
     def match_anchor(self, spec: BatchRowSpec, parsed: Structure, reference_id: int | None) -> PublicExample | None:
         reference = self.references.get(reference_id)
@@ -91,7 +104,10 @@ class BatchCatalog:
         if not candidates:
             return None
         distance, match = min(candidates, key=lambda pair: (
-            pair[0], -cosine(reference.vector, pair[1].vector) if reference else 0, pair[1].exercise.id,
+            pair[0],
+            abs(pair[1].exercise.difficulty_rank - spec.target_difficulty),
+            -cosine(reference.vector, pair[1].vector) if reference else 0,
+            pair[1].exercise.id,
         ))
         return match if distance <= 4 else None
 

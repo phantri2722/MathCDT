@@ -31,6 +31,20 @@ with suppress(RuntimeError):
     os.environ["GEMINI_EMBEDDING_MODEL"] = _setting("GEMINI_EMBEDDING_MODEL")
 with suppress(RuntimeError):
     os.environ["GEMINI_AUTHORING_MODEL"] = _setting("GEMINI_AUTHORING_MODEL")
+for _name in (
+    "AUTHORING_PROVIDER",
+    "OPENAI_COMPAT_BASE_URL",
+    "OPENAI_COMPAT_MODEL",
+    "OPENAI_COMPAT_API_KEY",
+    "OPENAI_COMPAT_BASIC_USER",
+    "OPENAI_COMPAT_BASIC_PASSWORD",
+    "OPENAI_COMPAT_JSON_MODE",
+    "OPENAI_COMPAT_TIMEOUT_SECONDS",
+    "OPENAI_COMPAT_MAX_CONCURRENT_CALLS",
+    "OPENAI_COMPAT_REQUEST_BUDGET_SECONDS",
+):
+    with suppress(RuntimeError):
+        os.environ[_name] = _setting(_name)
 
 # Optional: without STACK_API_URL, stack_v1 checks report check_failed.
 with suppress(RuntimeError):
