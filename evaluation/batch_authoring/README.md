@@ -27,7 +27,41 @@ Ngân sách sinh ở backend là 135 giây mỗi request, tối đa bốn lượ
 
 Backend trả patch gắn với revision. Mỗi thao tác `regenerate` hoặc `add` có `spec` dùng trực tiếp trong `/exercises/ai-generate-batch`. Khi giáo viên bỏ qua kỹ năng hoặc mức đích của một lệnh thêm, lấy mặc định từ ô có slot nhỏ nhất của học sinh đó. Delta áp trên mức hiện tại và dừng ở 1 hoặc 5. Client gom tối đa năm học sinh một request, cập nhật bản nháp trong bộ nhớ sau khi đối chiếu revision và giữ gói cũ nếu gói thay thế sinh thiếu. Mỗi lượt diễn giải dùng tối đa một call Gemini với timeout 45 giây. Timeout proxy là 60 giây và client là 65 giây.
 
-Dùng lệnh đầu trang để chạy cả ca sinh và ca refine. `refine_fake` dùng [các ca refine](refine_cases.json) để kiểm patch, mức bài đã qua pipeline sinh với STACK giả lập, lựa chọn hợp lệ và việc rút gọn payload. `refine_live` ghi `not_run`. Tỷ lệ fake chỉ đo các phản hồi đã viết sẵn. Schema gửi provider dùng tập từ khóa JSON Schema của Gemini, còn server kiểm lại bằng kiểu strict trước khi mở rộng thao tác. [Tài liệu Gemini](https://ai.google.dev/api/generate-content)
+Dùng lệnh đầu trang để chạy cả ca sinh và ca refine ở chế độ giả lập (`--mode fake`, mặc định). `refine_fake` dùng [các ca refine](refine_cases.json) để kiểm patch, mức bài đã qua pipeline sinh với STACK giả lập, lựa chọn hợp lệ và việc rút gọn payload. Ở chế độ giả lập, `refine_live` ghi `not_run`. Tỷ lệ fake chỉ đo các phản hồi đã viết sẵn. Schema gửi provider dùng tập từ khóa JSON Schema của Gemini, còn server kiểm lại bằng kiểu strict trước khi mở rộng thao tác. [Tài liệu Gemini](https://ai.google.dev/api/generate-content)
+
+## Đánh giá live với proxy OpenAI-compatible và STACK thật
+
+Chạy chế độ `--mode live` để đo sinh bài và chat refine qua `OpenAICompatAuthoringProvider` thật (một luồng đơn, `max_concurrent_calls=1`) cùng **STACK thật** theo `STACK_API_URL` trong `.env`, trên cùng catalog/fixture học sinh ngoại tuyến của harness. Kết quả lưu tại [live_results.json](live_results.json).
+
+```bash
+uv run --locked python -m evaluation.batch_authoring.run \
+  --mode live \
+  --max-seconds 840 \
+  --output evaluation/batch_authoring/live_results.json
+```
+
+Chế độ live tự lọc các ca thật: 17/24 ca sinh có kỳ vọng `ready` trong [cases.json](cases.json) (bỏ 7 ca tiêm lỗi/trùng cố ý của fixture giả lập) và 3/4 ca trong [refine_cases.json](refine_cases.json) (bỏ ca tiêm alias giả `reject-invented-alias`).
+
+Kết quả chạy thật ngày 18-12-2026 trên proxy cục bộ (`http://127.0.0.1:1338`, `model=auto`, `max_concurrent_calls=1`) và STACK cục bộ (`http://127.0.0.1:3080/grade`, tổng thời gian 219,22 s, không chạm giới hạn thời gian):
+
+| Hạng mục | Số ca chạy | Đạt (`ready`/pass) | Lỗi `malformed` | STACK `ok` | Độ trễ TB | Ghi chú |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Sinh bài live (`cases.json`, `expect=ready`) | 17/17 | 16/17 (94,12%) | 0 (0 retry nội bộ) | 18/18 | 7.426,82 ms | 19 lượt gọi provider; 1 ca lỗi `factorization` (`duplicate_public`) |
+| Chat refine live (`refine_cases.json`) | 3/3 | 3/3 (100%) | 0 (0 retry nội bộ) | 11/11 | 30.978,05 ms | 14 lượt gọi provider; `patch_correct` 3/3; `difficulty_mode` đúng 3/3 (`set`/`set`/`shift`) |
+
+Chi tiết độ chính xác độ khó trên 16 ô `ready` của phần sinh live:
+
+- `difficulty_rank == target_difficulty`: **16/16** (100%, pipeline từ chối mọi ứng viên lệch mức).
+- `estimated_difficulty == target_difficulty`: **12/16** (75,0%).
+- Ô có mốc (`has_difficulty_anchor=true`): **11/16**; khớp `anchored_difficulty == target_difficulty` **11/11** (100%); khớp `anchored_difficulty == estimated_difficulty` **7/11** (4 ca lệch ước lượng được mốc cứu: `vector-dot` est 1 / anchor 2, `unanchored-distribution` est 2 / anchor 1, `advanced-unanchored-integral` est 4 / anchor 3, `advanced-unanchored-vector` est 2 / anchor 3).
+- Ô chưa có mốc (`has_difficulty_anchor=false`): **5/16**; `estimated_difficulty == target_difficulty` **5/5** (100%).
+- Ca lỗi duy nhất: `factorization` (`polynomial-factorization`, `factor`, mức 2) thất bại sau 2 lượt gọi provider với mã `duplicate_public` (biểu thức trùng hoặc gần trùng bài công khai).
+- Chi tiết 3 ca refine live: `absolute-level-1` (13,24 s, `regenerate`/`set`/1, 1/1 ô `ready`), `replace-advanced-group` (67,40 s, `remove` + `add`×3/`set`/3, 6/6 ô `ready` sau 9 lượt gọi sinh), `follow-up-relative` (12,29 s, `regenerate`/`shift`/-1, 1/1 ô `ready`); cả 3/3 giữ `outbound_reduced=true` và `history_present=true`.
+
+Lưu ý quan trọng:
+
+- **Đo proxy g4f, không phải Gemini:** Các số liệu trên phản ánh proxy OpenAI-compatible cục bộ (g4f, `http://127.0.0.1:1338`, `model=auto`, một luồng đơn) — **không** đo `GeminiExerciseAuthoringProvider` thật. Chất lượng JSON, tỷ lệ trùng đề, độ ổn định và độ trễ trên Gemini thực tế cần một lượt đo riêng bằng `GEMINI_API_KEY`.
+- **Phạm vi fixture:** Chế độ live dùng catalog và hồ sơ học sinh ngoại tuyến trong harness (`fixture_catalog`, `FixtureLearners`), chưa gọi Postgres hay `/assignments/batch`.
 
 ## Đo hiệu năng 100 ô với STACK thật
 
