@@ -65,15 +65,26 @@ def redact(text: str, identities: dict[str, str]) -> str:
         for name in (parts, parts[::-1]):
             pattern = r"\b" + r"[. _-]+".join(map(re.escape, name)) + r"\b"
             if len(name) == 2:
-                pattern = rf"\b{re.escape(name[0])}[. _-]+(?:(?-i:[A-Z][a-z]+) +){{0,2}}{re.escape(name[1])}\b"
+                pattern = rf"\b{re.escape(name[0])}[. _-]+(?:[^\W\d_]+ +){{0,2}}{re.escape(name[1])}\b"
             matches = list(re.finditer(pattern, _fold_accents(cleaned), flags=re.IGNORECASE))
             for match in reversed(matches):
                 cleaned = cleaned[:match.start()] + alias + cleaned[match.end():]
     aliases = set(identities.values())
 
     def labelled_name(match):
-        name = match[1].split(maxsplit=1)[0] if match[1].strip() else ""
-        return match[1] if name in aliases else _HIDDEN
+        tokens = match[1].split()
+        if not tokens or tokens[0] not in aliases:
+            return _HIDDEN
+        # After a known alias, still hide any further capitalised names (e.g. an unselected student).
+        kept, hiding = [], False
+        for token in tokens:
+            if token in aliases or not token[:1].isupper():
+                kept.append(token)
+                hiding = False
+            elif not hiding:
+                kept.append(_HIDDEN)
+                hiding = True
+        return " ".join(kept)
 
     cleaned = _LABELLED_NAME.sub(labelled_name, cleaned)
     cleaned = _ACCOUNT_ID.sub(_HIDDEN, cleaned)
@@ -95,7 +106,7 @@ def redact_chat(text, identities, student_aliases, row_aliases) -> str:
             if names.setdefault(name, alias) != alias:
                 names[name] = _HIDDEN
     folded = _fold_accents(text)
-    matches = list(re.finditer(r"(?i:\b(?:cho|cua|em|ban|hoc sinh|thay|co)\s+)([A-Z][a-z]{1,})\b", folded))
+    matches = list(re.finditer(r"\b(?:cho|cua|em|ban|hoc sinh|thay|co)\s+(?!(?:cho|cua|em|ban|hoc|sinh|thay|co)\b)([a-z]{2,})\b", folded, flags=re.IGNORECASE))
     for match in reversed(matches):
         if alias := names.get(match[1].lower()):
             start, end = match.span(1)

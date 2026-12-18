@@ -23,7 +23,7 @@ Intent = Annotated[str, StringConstraints(max_length=2000)]
 
 
 class PlanBatchRequest(RequestModel):
-    student_ids: list[PositiveId] = Field(min_length=1)
+    student_ids: list[PositiveId] = Field(min_length=1, max_length=MAX_DRAFT_ROWS)
     count_per_student: Count = 1
     intent: Intent = ""
     skill_key: SkillKey | None = None
