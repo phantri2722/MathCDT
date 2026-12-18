@@ -229,17 +229,21 @@ def test_fake_gemini_stack_mixed_retry_privacy_and_local_duplicate(generate):
         return StackSolve("ok", solution="x = 10")
 
     rows, calls, count = generate(
-        [_row(24, hint="Gợi ý từ nguyen an, teacher@example.org"), _row(25), _row(26), _row(30)],
+        [_row(24, hint="Gợi ý từ nguyen an, teacher@example.org"), _row(25), _row(26), _row(27), _row(30)],
         {"HS-001": ["x+12=83", "x+17=27"], "HS-002": ["y + 8 = 3", "z+17=27"],
-         "HS-003": ["x+91=99"]},
+         "HS-003": ["x+91=99"], "HS-004": ["x+15=25"]},
         draft=[_existing(99, equation_text="a+17=27")],
         intent="Cho an.nguyen@school.example luyện; liên hệ hidden@other.example", stack=stack,
     )
-    assert [row.status for row in rows] == ["error", "error", "error", "error"]
-    assert [row.code for row in rows] == ["duplicate_draft", "duplicate_draft", "checker_unavailable", "unverified"]
-    assert [row.retryable for row in rows] == [True, True, True, False]
-    assert count == 5
-    assert len(calls) == 5
+    assert [row.status for row in rows] == ["error", "error", "error", "ready", "error"]
+    assert [row.code for row in rows if row.status == "error"] == [
+        "duplicate_draft", "duplicate_draft", "checker_unavailable", "unverified",
+    ]
+    assert [row.retryable for row in rows if row.status == "error"] == [True, True, True, False]
+    ready_row = rows[3]
+    assert ready_row.exercise.equation_text == "x+15=25"
+    assert count == 6
+    assert len(calls) == 6
     outbound = "\n".join(prompt for _, prompt, _, _ in calls)
     assert all(person not in outbound for person in (
         "an.nguyen", "nguyen an", "teacher@example", "hidden@", "a+17=27", "x+22=41",
@@ -248,6 +252,69 @@ def test_fake_gemini_stack_mixed_retry_privacy_and_local_duplicate(generate):
     for alias in ("HS-001", "HS-002"):
         first, second = [call for call in calls if call[0] == alias]
         assert first[-1] is None and second[-1]
+
+    # Retry only the retryable failed rows while keeping ready row 27:1 untouched in draft_rows.
+    checked_equations = []
+
+    def retry_stack(eq, **kwargs):
+        checked_equations.append(eq)
+        return StackSolve("ok", solution="x = 10")
+
+    draft = [
+        _existing(24), _existing(25), _existing(26),
+        _existing(27, equation_text=ready_row.exercise.equation_text),
+        _existing(30), _existing(99, equation_text="a+17=27"),
+    ]
+    retried, retry_calls, retry_count = generate(
+        [_row(24), _row(25), _row(26)],
+        {"HS-001": ["y+15=25", "x+33=47"], "HS-002": ["x+34=48"], "HS-003": ["x+35=49"]},
+        draft=draft, stack=retry_stack,
+    )
+    assert [row.row_id for row in retried] == ["24:1", "25:1", "26:1"]
+    assert [row.status for row in retried] == ["ready", "ready", "ready"]
+    assert [row.exercise.equation_text for row in retried] == ["x+33=47", "x+34=48", "x+35=49"]
+    assert [alias for alias, _, _, _ in retry_calls] == ["HS-001", "HS-001", "HS-002", "HS-003"]
+    assert retry_count == 4
+    assert "x+15=25" not in checked_equations
+    assert ready_row.exercise.equation_text == "x+15=25"
+
+
+def test_mixed_retry_preserves_ready_rows_untouched_and_excludes_from_retry_limit(generate):
+    ready_draft = [
+        _existing(1, equation_text="x+11=21"),
+        _existing(2, equation_text="x+12=22"),
+        _existing(3, equation_text="x+13=23"),
+        _existing(4, equation_text="x+14=24"),
+        _existing(5, equation_text="x+16=26"),
+        _existing(24, slot=1, equation_text="x+15=25"),
+    ]
+    failed_draft = [_existing(24, slot=2), _existing(25), _existing(26), _existing(27), _existing(28)]
+    checked_equations = []
+
+    def tracking_stack(eq, **kwargs):
+        checked_equations.append(eq)
+        return StackSolve("ok", solution="x = 10")
+
+    rows, calls, count = generate(
+        [_row(24, slot=2), _row(25), _row(26), _row(27), _row(28)],
+        {
+            "HS-006": ["y+15=25", "x+31=41"],
+            "HS-007": ["x+32=42"],
+            "HS-008": ["x+33=43"],
+            "HS-009": ["x+34=44"],
+            "HS-010": ["x+35=45"],
+        },
+        draft=ready_draft + failed_draft,
+        stack=tracking_stack,
+    )
+    assert [row.row_id for row in rows] == ["24:2", "25:1", "26:1", "27:1", "28:1"]
+    assert [row.status for row in rows] == ["ready", "ready", "ready", "ready", "ready"]
+    assert rows[0].exercise.equation_text == "x+31=41"
+    assert {alias for alias, _, _, _ in calls} == {"HS-006", "HS-007", "HS-008", "HS-009", "HS-010"}
+    assert len(calls) == 6
+    assert count == 6
+    for ready_eq in ("x+11=21", "x+12=22", "x+13=23", "x+14=24", "x+16=26", "x+15=25"):
+        assert ready_eq not in checked_equations
 
 
 def test_anchors_model_rank_ignored_and_between_batches(generate):

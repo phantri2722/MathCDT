@@ -111,3 +111,99 @@ def test_refine_then_generate_via_signed_session(seeded_digest_db):
     db.execute("update accounts set verified_at = null where id = %s", (accounts[cold[0]],))
     assert client.post(path, headers=headers, json=body).status_code == 422
     assert len(captured) == 2
+
+
+def test_mixed_retry_preserves_ready_rows_untouched(seeded_digest_db):
+    _, accounts, _, _, auth, _ = seeded_digest_db
+    verified = [email for email in STUDENT_PROFILES if email not in UNVERIFIED_STUDENTS][:7]
+    session = _session(auth, PRIMARY_TEACHER)
+    s0 = str(accounts[verified[0]])
+    s6 = str(accounts[verified[6]])
+    all_ids = sorted([s0, *(str(accounts[email]) for email in verified[1:6]), s6], key=int)
+    phase2_aliases = {sid: f"HS-{idx:03}" for idx, sid in enumerate(all_ids, 1)}
+
+    class MixedProvider:
+        def __init__(self):
+            self.calls = []
+            self.phase = 1
+
+        def generate_exercise(self, prompt, skills, *, feedback=None):
+            alias = prompt.split("Mã ẩn danh: ")[1].split(".")[0]
+            self.calls.append((self.phase, alias, feedback))
+            if self.phase == 1:
+                if "retry-slot" in prompt:
+                    from server.src.modules.practice.authoring_ai import AuthoringAIError
+                    raise AuthoringAIError("quota")
+                return GeneratedExerciseCandidate(
+                    equation_text="x+15=25", problem_kind="equation", difficulty_rank=1,
+                )
+            if alias == phase2_aliases[s0] and feedback is None:
+                return GeneratedExerciseCandidate(
+                    equation_text="y+15=25", problem_kind="equation", difficulty_rank=1,
+                )
+            eq = "x+33=47" if alias == phase2_aliases[s0] else "x+34=48"
+            return GeneratedExerciseCandidate(equation_text=eq, problem_kind="equation", difficulty_rank=1)
+
+    provider = MixedProvider()
+    client = TestClient(create_app(auth.database_url, bytes(32), authoring_provider=provider))
+    client.cookies.set("mathcdt_session", session.session_token)
+    headers = {"X-CSRF-Token": session.csrf_token}
+
+    slot1 = {
+        "student_id": s0, "slot": 1, "row_id": f"{s0}:1",
+        "skill_key": "linear-equation-balance", "problem_kind": "equation", "target_difficulty": 1,
+    }
+    slot2 = {
+        "student_id": s0, "slot": 2, "row_id": f"{s0}:2",
+        "skill_key": "linear-equation-balance", "problem_kind": "equation", "target_difficulty": 1,
+        "hint": "retry-slot",
+    }
+    other_failed = {
+        "student_id": s6, "slot": 1, "row_id": f"{s6}:1",
+        "skill_key": "linear-equation-balance", "problem_kind": "equation", "target_difficulty": 1,
+    }
+
+    with patch("server.src.modules.practice.service.solve_stack_equation", return_value=StackSolve("ok", solution="x=10")):
+        first = client.post("/api/v1/exercises/ai-generate-batch", headers=headers, json={"rows": [slot1, slot2]})
+    assert first.status_code == 200, first.text
+    first_rows = first.json()["rows"]
+    assert [row["status"] for row in first_rows] == ["ready", "error"]
+    ready_exercise = first_rows[0]["exercise"]
+
+    # Six ready rows across six students + two failed rows: retry only failed rows.
+    ready_draft_rows = [
+        {"student_id": s0, "slot": 1, "row_id": f"{s0}:1", "problem_kind": "equation",
+         "equation_text": ready_exercise["equation_text"]},
+        *[
+            {"student_id": str(accounts[email]), "slot": 1, "row_id": f"{accounts[email]}:1",
+             "problem_kind": "equation", "equation_text": f"x+{11 + idx}={21 + idx}"}
+            for idx, email in enumerate(verified[1:6])
+        ],
+    ]
+    failed_draft_rows = [
+        {"student_id": s0, "slot": 2, "row_id": f"{s0}:2", "problem_kind": "equation"},
+        {"student_id": s6, "slot": 1, "row_id": f"{s6}:1", "problem_kind": "equation"},
+    ]
+
+    provider.phase = 2
+    checked = []
+
+    def tracking_stack(eq, **kwargs):
+        checked.append(eq)
+        return StackSolve("ok", solution="x=10")
+
+    with patch("server.src.modules.practice.service.solve_stack_equation", side_effect=tracking_stack):
+        retried = client.post("/api/v1/exercises/ai-generate-batch", headers=headers, json={
+            "rows": [slot2, other_failed],
+            "draft_rows": ready_draft_rows + failed_draft_rows,
+        })
+    assert retried.status_code == 200, retried.text
+    retried_rows = retried.json()["rows"]
+    assert [row["row_id"] for row in retried_rows] == [f"{s0}:2", f"{s6}:1"]
+    assert [row["status"] for row in retried_rows] == ["ready", "ready"]
+    assert [row["exercise"]["equation_text"] for row in retried_rows] == ["x+33=47", "x+34=48"]
+    phase2_calls = [call for call in provider.calls if call[0] == 2]
+    assert len(phase2_calls) == 3
+    assert {alias for _, alias, _ in phase2_calls} == {phase2_aliases[s0], phase2_aliases[s6]}
+    assert ready_exercise["equation_text"] not in checked
+    assert sorted(checked) == ["x+33=47", "x+34=48", "y+15=25"]

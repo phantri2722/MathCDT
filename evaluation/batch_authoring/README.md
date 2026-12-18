@@ -28,3 +28,28 @@ Ngân sách sinh ở backend là 135 giây mỗi request, tối đa bốn lượ
 Backend trả patch gắn với revision. Mỗi thao tác `regenerate` hoặc `add` có `spec` dùng trực tiếp trong `/exercises/ai-generate-batch`. Khi giáo viên bỏ qua kỹ năng hoặc mức đích của một lệnh thêm, lấy mặc định từ ô có slot nhỏ nhất của học sinh đó. Delta áp trên mức hiện tại và dừng ở 1 hoặc 5. Client gom tối đa năm học sinh một request, cập nhật bản nháp trong bộ nhớ sau khi đối chiếu revision và giữ gói cũ nếu gói thay thế sinh thiếu. Mỗi lượt diễn giải dùng tối đa một call Gemini với timeout 45 giây. Timeout proxy là 60 giây và client là 65 giây.
 
 Dùng lệnh đầu trang để chạy cả ca sinh và ca refine. `refine_fake` dùng [các ca refine](refine_cases.json) để kiểm patch, mức bài đã qua pipeline sinh với STACK giả lập, lựa chọn hợp lệ và việc rút gọn payload. `refine_live` ghi `not_run`. Tỷ lệ fake chỉ đo các phản hồi đã viết sẵn. Schema gửi provider dùng tập từ khóa JSON Schema của Gemini, còn server kiểm lại bằng kiểu strict trước khi mở rộng thao tác. [Tài liệu Gemini](https://ai.google.dev/api/generate-content)
+
+## Đo hiệu năng 100 ô với STACK thật
+
+Chạy [perf_100.py](perf_100.py) để đo đường sinh/kiểm chứng 100 ô qua `BatchAuthoringService.generate` với provider giả lập 0 ms (trả đề hợp lệ có sẵn trải đều 10 mẫu kỹ năng) và **STACK thật** theo `STACK_API_URL` trong `.env`. Kết quả lưu tại [perf_100_results.json](perf_100_results.json).
+
+```bash
+uv run --locked python -m evaluation.batch_authoring.perf_100 \
+  --output evaluation/batch_authoring/perf_100_results.json
+```
+
+Hợp đồng `GenerateBatchRequest` giới hạn tối đa 5 học sinh/request và 3 ô/học sinh (tối đa 15 ô/request, 100 ô/bản nháp), nên 100 ô (34 học sinh: 33×3 + 1×1) được tách thành 7 request tối đa (`6×15 + 1×10`). Trong server hiện có ba chốt đồng thời dùng chung theo tiến trình: `_AUTHORING_SLOTS = BoundedSemaphore(4)` ở `batch_authoring.py` (dùng chung cho mọi request `generate`), `_STACK_CHECKS = ThreadPoolExecutor(max_workers=4)` ở `batch_publish.py` (dùng chung cho publish, không gọi trong bài đo này), và `STACK_MAX_CONCURRENCY = 10` ở `stack_v1.py`.
+
+Kết quả đo thực tế ngày 18-12-2026 trên STACK cục bộ (`http://127.0.0.1:3080/grade`, probe ban đầu 938,81 ms, 100/100 ô `ready`, 0 lỗi, 100 lượt gọi STACK/chế độ):
+
+| Chế độ (7 request = 100 ô) | Tổng thời gian | Thông lượng | Request p50 / p95 (max) | Ô E2E p50 / p95 (max) | Thực thi ô / STACK p50 / p95 | Đỉnh STACK song song | Lỗi |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `sequential` (1 req, kèm `draft_rows`) | 23,59 s | 4,24 ô/s | 3.387 / 3.837 ms (3.858) | 1.934 / 3.366 ms (3.858) | 920 / 1.041 ms | 4 | 0 |
+| `concurrent_2` (2 req song song) | 21,76 s | 4,59 ô/s | 6.662 / 6.802 ms (6.807) | 4.712 / 6.458 ms (6.806) | 935 / 1.062 ms | 4 | 0 |
+| `concurrent_3` (3 req song song) | 22,07 s | 4,53 ô/s | 8.098 / 17.202 ms (20.121) | 5.263 / 10.397 ms (20.120) | 941 / 1.033 ms | 4 | 0 |
+
+Nhận xét và lưu ý:
+
+- **Nút thắt tranh chấp 4 slot dùng chung:** Dù `STACK_MAX_CONCURRENCY = 10`, đỉnh gọi STACK song song luôn dừng ở 4 do `_AUTHORING_SLOTS`. Thời gian xử lý thực tế của mỗi ô gần như không đổi (~920–941 ms p50, trong đó overhead Python cục bộ < 1 ms), còn độ trễ từng request và từng ô E2E tăng mạnh khi chạy 2–3 request đồng thời do chờ hàng đợi slot (đến 20,12 s ở một lô trong `concurrent_3` vì `BoundedSemaphore` không bảo đảm FIFO công bằng giữa các luồng). Tổng thời gian 100 ô ở chế độ song song giảm nhẹ (~8%) chỉ vì các request chồng nhau lấp chỗ trống ở lượt cuối 15 mod 4 của mỗi lô.
+- **Phạm vi chưa đo trong kịch bản này:** Không gọi LLM thật (Gemini hay proxy 1338), không có tỷ lệ retry do đề sai/trùng, không truy vấn Postgres thật (dùng `OfflineLearners` + `fixture_catalog`), và không gọi `/assignments/batch` publish. Với LLM thật (mỗi lượt giữ chung slot `_AUTHORING_SLOTS` cả khi chờ model lẫn STACK), nhiều giáo viên sinh đồng thời sẽ dễ chạm ngân sách `REQUEST_BUDGET_SECONDS = 135 s`. Ngoài ra, bước kiểm STACK lại khi publish 100 ô dùng riêng pool 4 luồng `_STACK_CHECKS` nên sẽ chịu trần thông lượng tương tự (~21–24 s cho một lần publish 100 ô trên STACK cục bộ này, chưa tính tranh chấp nếu nhiều lần publish chạy cùng lúc).
+

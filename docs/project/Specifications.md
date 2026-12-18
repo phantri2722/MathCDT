@@ -259,6 +259,40 @@ Use an unpredictable, purpose/account-bound reset token, stored securely, with b
 
 These controls apply [OWASP's forgot-password guidance](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html). Token lifetimes, request limits, password rules, and email-service integration remain DEC09; mailbox access and external delivery are ASM11–ASM12 rather than software guarantees.
 
+## Staff AI authoring and batch assignment contracts
+
+The routes below are mounted under `/api/v1` (`server/src/modules/practice/api.py`, `batch_api.py`). All batch routes require a `mathcdt_session` cookie and `X-CSRF-Token` header (`401` on missing/invalid session, `403` on CSRF failure or non-staff caller), reject unknown fields (`extra="forbid"`, `422`), return `503` when storage or STACK is unavailable, and keep drafts and chat history in client memory until `/assignments/batch` commits. Single-item `ai-classify` and `ai-generate`, plus `ai-generate-batch` and `ai-refine-batch`, route through the configured authoring provider (Gemini by default, or `OpenAICompatAuthoringProvider` when `AUTHORING_PROVIDER=openai_compat`).
+
+### `POST /api/v1/exercises/ai-classify`
+
+**Input (`AIClassifyExerciseRequest`):** `equation_text` (1–1024 chars) and optional `statement` (up to 2000 chars), submitted by a verified `teacher` or `admin`.
+
+**Output (`AIClassifyExerciseResponse`):** calls the active authoring provider (`classify_exercise`), sanitizes `assume_pos` (`equation` only), restricts `primary_skill_key` to active reviewed skills, clamps `difficulty_rank` to `1..5`, runs STACK preview (`_evaluate_candidate`), and returns `problem_kind`, `assume_pos`, `primary_skill_key`, `difficulty_rank`, and `preview` without persisting.
+
+### `POST /api/v1/exercises/ai-plan-batch`
+
+**Input (`PlanBatchRequest`):** `student_ids` (1–100 `PositiveId`s), `count_per_student` (`1..3`, default `1`), `intent` (up to 2000 chars), and optional `skill_key`, `problem_kind`, and `target_difficulty` (`1..5`).
+
+**Output (`PlanBatchResponse`):** reads a consistent learner snapshot (`LearnerDigestService.read_snapshot`) with no LLM call. Excludes `unverified` (`"Chưa xác thực email"`) and `invalid_target` IDs into `excluded`, classifies verified students into `cold_start`, `lapsed`, `support_dependent`, `weak`, `advanced`, or `developing`, rejects totals above 100 planned rows across verified students (`422`), and returns deterministic `specs` (`student_id`, `segment`, `skill_key`, `problem_kind`, `target_difficulty`, `count`, `confidence`, `rationale`, `evidence`, and expanded `rows` with `spec` including `row_id = "{student_id}:{slot}"`, `has_difficulty_anchor`, `confidence`, `rationale`, `evidence`).
+
+### `POST /api/v1/exercises/ai-generate-batch`
+
+**Input (`GenerateBatchRequest`):** `rows` (1–15 `GenerateRow` items covering at most 5 distinct `student_id`s, each carrying `BatchRowSpec` + `hint`), `draft_rows` (0–100 `ExistingDraftRow` items with optional `equation_text` for ready rows; no duplicate `row_id` within either list and union `<= 100`), and `intent` (up to 2000 chars).
+
+**Output (`GenerateBatchResponse`):** loads the snapshot and closes DB transactions before calling the provider. Ready rows in `draft_rows` are not regenerated and do not count against the 5-student per-request limit, while their `equation_text` participates in `duplicate_draft` checking. Outbound prompts replace student/row IDs with sequential aliases (`HS-001`, ...) and redact emails, names, IDs, transcripts, and steps from `intent` and `hint` via `redact_chat`. Candidates run under bounded concurrency and request/attempt budgets (Gemini defaults: 4 slots, 135s request budget, 45s + 2×STACK attempt budget; OpenAI-compat uses `OPENAI_COMPAT_MAX_CONCURRENT_CALLS`, `OPENAI_COMPAT_REQUEST_BUDGET_SECONDS`, and `OPENAI_COMPAT_TIMEOUT_SECONDS`), undergo schema, `problem_kind`/`assume_pos`, STACK (`ok`, or `no_real_solution` when `allow_no_solution` is set), skill-structure, difficulty (`1..5`), and duplicate checks (`duplicate_public`, `duplicate_history`, `duplicate_draft`, `duplicate_batch`), with at most one retry for repairable validation failures. Returns `rows` discriminated by `status` (`"ready"` with `BatchExercise`, or `"error"` with `code`, `reason`, `retryable`).
+
+### `POST /api/v1/exercises/ai-refine-batch`
+
+**Input (`RefineBatchRequest`):** `draft` (1–100 `RefineDraftRow` items with unique `row_id`s and consistent `segment` per student), `draft_revision` (`^[A-Za-z0-9_-]{1,64}$`), `instruction` (1–2000 chars), `scope` (`all`, `student_ids`, or `row_ids`), and `history` (0–6 `RefineChatTurn`s). `RefineRoute` enforces a 64 KiB (`65_536` bytes) request body limit (`413`).
+
+**Output (`RefineBatchResponse`):** re-checks target eligibility in snapshot (`422` if any scoped student is unverified/invalid), maps student/row IDs to HMAC-SHA256 session-bound aliases (`HS-<hex16>`), redacts identifiers and raw math, trims oldest `history` turns to keep outbound provider JSON within 64 KiB (`MAX_PROVIDER_PAYLOAD_BYTES`), acquires one `authoring_slots` permit (returning `429` immediately if busy), and validates strict provider output (`keep`, `remove`, `regenerate`, `add` — via `WireBatchInterpretation` on OpenAI-compat or `BatchInterpretation` on Gemini). Enforces scope boundaries, max 3 rows per student, and max 100 rows per draft, returning `draft_revision`, `operations` (`keep`/`remove` with `row_id`, or `regenerate`/`add` with `GenerateRow` `spec`, `has_difficulty_anchor`, `confidence`, `rationale`, `evidence`), and redacted `history_turn`. Provider failures map to `429` (`quota`), `502` (`malformed`/`empty`/`truncated`/`provider_error`/`configuration`/`access`/`blocked`), or `504` (`timeout`).
+
+### `POST /api/v1/assignments/batch`
+
+**Input (`PublishBatchRequest`):** `batch_key` (client UUID retained across retries), `rows` (1–100 `PublishRow` items with unique `row_id`s, `equation_text`, `problem_kind`, `assume_pos`, `allow_no_solution`, optional `statement`, `primary_skill_key`, `difficulty_rank` 1–5), `due_at` (timezone-aware ISO 8601 datetime), and optional `note` (up to 1000 chars).
+
+**Output/state (`list[AssignmentResponse]`, `201 Created`):** re-checks staff role, verified student targets, active primary skills, intra-batch and history/attempt duplicates, and parallel STACK publishability (`_validate_publishable` with `require_stack=True`, returning `503` on `StackTechnicalError`), then atomically writes `assigned` exercises (`exercise_key = "ai-{batch_key}-{row_id}"`), primary skill tags, and `exercise_assignments` in one transaction. Replaying the exact same `batch_key` and payload returns the existing assignments with `201`; reusing `batch_key` with different rows, metadata, or author returns `409 Conflict`.
+
 
 
 ## Requirement-by-requirement argument
