@@ -19,7 +19,7 @@ from server.src.modules.mathematics import ProblemKind
 from .model import SkillSummary
 
 if TYPE_CHECKING:
-    from .batch_refine_model import BatchInterpretation
+    from .batch_refine_model import BatchInterpretation, WireBatchInterpretation
 
 DEFAULT_MODEL_ID = "gemini-3.5-flash-lite"
 TIMEOUT_MS = 45_000
@@ -152,8 +152,11 @@ Ngữ cảnh lịch sử không mở rộng phạm vi hiện tại.
 Chỉ dùng keep, regenerate, remove, add. Regenerate thay đề trong cùng ô. Add chỉ dùng trong scope all
 hoặc student_ids, count là số bài thêm cho MỖI học sinh. Khi thay cả gói, remove các ô cũ rồi add gói mới
 cho cùng học sinh. Khi chỉ bỏ bài, dùng remove. Ô không có thao tác sẽ được giữ.
-“hạ độ khó xuống 1” hoặc “xuống mức 1” dùng target_difficulty: 1. “giảm một mức” dùng difficulty_delta: -1.
-Chỉ dùng một trong hai trường. Giữ kỹ năng hiện tại nếu giáo viên không yêu cầu đổi. Chỉ chọn skill_key/kind
+Mỗi thao tác regenerate hoặc add BẮT BUỘC có đủ 2 trường difficulty_mode và difficulty_value:
+- Giữ nguyên độ khó hiện tại: difficulty_mode: "keep", difficulty_value: null.
+- Đặt mức độ khó cụ thể (vd “hạ độ khó xuống 1”, “xuống mức 1”, “độ khó 3”): difficulty_mode: "set", difficulty_value: 1 (hoặc 3).
+- Tăng/giảm tương đối cho regenerate (vd “giảm một mức”, “tăng 1 mức”): difficulty_mode: "shift", difficulty_value: -1 (hoặc 1).
+Giữ kỹ năng hiện tại nếu giáo viên không yêu cầu đổi. Chỉ chọn skill_key/kind
 từ catalog. Hint chỉ mô tả yêu cầu về đề mới, tối đa 300 ký tự. Không đưa thông tin học sinh, lời giải
 hoặc hội thoại vào hint. Chỉ dùng một thao tác trên mỗi ô. Dùng operations rỗng nếu không có chỉnh sửa hợp lệ.
 """
@@ -175,6 +178,24 @@ def _refine_json_schema(value):
     }
     if "const" in value:
         reduced["enum"] = [value["const"]]
+    props = reduced.get("properties")
+    if isinstance(props, dict) and "target_difficulty" in props:
+        has_delta = "difficulty_delta" in props
+        props.pop("target_difficulty", None)
+        props.pop("difficulty_delta", None)
+        props["difficulty_mode"] = {
+            "type": "string",
+            "enum": ["keep", "set", "shift"] if has_delta else ["keep", "set"],
+        }
+        props["difficulty_value"] = {"anyOf": [{"type": "integer"}, {"type": "null"}]}
+        required = [
+            item for item in reduced.get("required", [])
+            if item not in ("target_difficulty", "difficulty_delta")
+        ]
+        for field in ("difficulty_mode", "difficulty_value"):
+            if field not in required:
+                required.append(field)
+        reduced["required"] = required
     return reduced
 
 
@@ -309,6 +330,7 @@ class GeminiExerciseAuthoringProvider:
         temperature: float,
         response_schema: dict | None = None,
         max_output_tokens: int = MAX_OUTPUT_TOKENS,
+        parse_model_cls: type[BaseModel] | None = None,
     ) -> T:
         key = self._configured_key()
         model_id = self._resolve_model_id()
@@ -339,7 +361,7 @@ class GeminiExerciseAuthoringProvider:
                 )
             if monotonic() - started >= TIMEOUT_MS / 1000:
                 raise AuthoringAIError("timeout")
-            return _parse_response(response, model_cls)
+            return _parse_response(response, parse_model_cls or model_cls)
         except AuthoringAIError as error:
             code = error.code
         except (TimeoutError, httpx.TimeoutException, httpx2.TimeoutException):
@@ -377,16 +399,20 @@ class GeminiExerciseAuthoringProvider:
         )
 
     def interpret_batch_refine(self, prompt: str) -> BatchInterpretation:
-        from .batch_refine_model import BatchInterpretation
+        from .batch_refine_model import BatchInterpretation, WireBatchInterpretation
 
-        return self._call_structured(
+        parsed = self._call_structured(
             system_instruction=_REFINE_SYSTEM_INSTRUCTION,
             user_content=prompt,
             model_cls=BatchInterpretation,
             temperature=CLASSIFY_TEMPERATURE,
             response_schema=_refine_json_schema(BatchInterpretation.model_json_schema()),
             max_output_tokens=REFINE_MAX_OUTPUT_TOKENS,
+            parse_model_cls=WireBatchInterpretation,
         )
+        if isinstance(parsed, WireBatchInterpretation):
+            return parsed.to_batch_interpretation()
+        return parsed
 
     def classify_exercise(
         self,

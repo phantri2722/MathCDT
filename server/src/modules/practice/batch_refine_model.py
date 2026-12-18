@@ -148,6 +148,87 @@ class BatchInterpretation(StrictModel):
     operations: list[InterpretationOperation] = Field(max_length=2 * MAX_DRAFT_ROWS)
 
 
+class _WireGenerateOptions(StrictModel):
+    skill_key: SkillKey | None = None
+    kind: ProblemKind | None = None
+    difficulty_value: int | None
+    hint: Hint = ""
+
+    def _validated_difficulty_fields(self, difficulty_mode: str) -> dict[str, int | None]:
+        if difficulty_mode == "keep":
+            if self.difficulty_value not in (None, 0):
+                raise ValueError("difficulty_mode='keep' yêu cầu difficulty_value là null.")
+            return {"target_difficulty": None, "difficulty_delta": None}
+        if difficulty_mode == "set":
+            if self.difficulty_value is None or not (1 <= self.difficulty_value <= 5):
+                raise ValueError("difficulty_mode='set' yêu cầu difficulty_value từ 1 đến 5.")
+            return {"target_difficulty": self.difficulty_value, "difficulty_delta": None}
+        if self.difficulty_value is None or self.difficulty_value == 0 or not (-4 <= self.difficulty_value <= 4):
+            raise ValueError("difficulty_mode='shift' yêu cầu difficulty_value từ -4 đến 4 và khác 0.")
+        return {"target_difficulty": None, "difficulty_delta": self.difficulty_value}
+
+
+class WireRegenerate(_WireGenerateOptions):
+    op: Literal["regenerate"]
+    selector: Selector
+    difficulty_mode: Literal["keep", "set", "shift"]
+
+    @model_validator(mode="after")
+    def check_difficulty(self):
+        self._validated_difficulty_fields(self.difficulty_mode)
+        return self
+
+    def to_operation(self) -> dict:
+        mapped = self._validated_difficulty_fields(self.difficulty_mode)
+        return {
+            "op": "regenerate",
+            "selector": self.selector.model_dump(),
+            "skill_key": self.skill_key,
+            "kind": self.kind,
+            "target_difficulty": mapped["target_difficulty"],
+            "difficulty_delta": mapped["difficulty_delta"],
+            "hint": self.hint,
+        }
+
+
+class WireAdd(_WireGenerateOptions):
+    op: Literal["add"]
+    selector: StudentSelector
+    count: Count
+    difficulty_mode: Literal["keep", "set"]
+
+    @model_validator(mode="after")
+    def check_difficulty(self):
+        self._validated_difficulty_fields(self.difficulty_mode)
+        return self
+
+    def to_operation(self) -> dict:
+        mapped = self._validated_difficulty_fields(self.difficulty_mode)
+        return {
+            "op": "add",
+            "selector": self.selector.model_dump(),
+            "count": self.count,
+            "skill_key": self.skill_key,
+            "kind": self.kind,
+            "target_difficulty": mapped["target_difficulty"],
+            "hint": self.hint,
+        }
+
+
+WireInterpretationOperation = Annotated[Keep | Remove | WireRegenerate | WireAdd, Field(discriminator="op")]
+
+
+class WireBatchInterpretation(StrictModel):
+    operations: list[WireInterpretationOperation] = Field(max_length=2 * MAX_DRAFT_ROWS)
+
+    def to_batch_interpretation(self) -> BatchInterpretation:
+        mapped = [
+            op.to_operation() if isinstance(op, (WireRegenerate, WireAdd)) else op.model_dump()
+            for op in self.operations
+        ]
+        return BatchInterpretation.model_validate({"operations": mapped})
+
+
 class RefineExistingRow(BaseModel):
     op: Literal["keep", "remove"]
     row_id: RowId

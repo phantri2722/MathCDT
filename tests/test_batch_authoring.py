@@ -416,3 +416,86 @@ def test_routes_require_verified_staff_and_csrf_before_db(route, body):
         assert client.post(url, json=invalid, headers=staff).status_code == 422
         digest_db.assert_not_called()
         practice_db.assert_not_called()
+
+
+def test_openai_compat_provider_runs_sequentially_by_default_and_preserves_gemini_defaults(demo, monkeypatch):
+    import json
+    import time
+    import httpx
+    from server.src.modules.practice.authoring_openai_compat import OpenAICompatAuthoringProvider
+    import server.src.modules.practice.batch_authoring as batch_mod
+
+    assert batch_mod.MAX_CONCURRENT_CALLS == 4
+    assert batch_mod.REQUEST_BUDGET_SECONDS == 135
+
+    digests, histories, catalog = demo
+    learners = FakeLearners(digests, histories)
+    monkeypatch.setattr("server.src.modules.practice.batch_authoring.load_batch_catalog", lambda *a, **k: catalog)
+    monkeypatch.setattr("server.src.modules.practice.batch_authoring.load_assignment_comparisons", lambda *a: defaultdict(list))
+
+    active = 0
+    peak = 0
+    lock = Lock()
+    eqs = iter(["x+11=21", "x+13=23"])
+
+    def handler(_req: httpx.Request) -> httpx.Response:
+        nonlocal active, peak
+        with lock:
+            active += 1
+            peak = max(peak, active)
+        time.sleep(0.03)
+        with lock:
+            active -= 1
+            eq = next(eqs)
+        return httpx.Response(200, json={
+            "choices": [{
+                "message": {"role": "assistant", "content": json.dumps({
+                    "equation_text": eq,
+                    "problem_kind": "equation",
+                    "assume_pos": False,
+                    "statement": None,
+                    "primary_skill_key": "linear-equation-balance",
+                    "difficulty_rank": 1,
+                })},
+                "finish_reason": "stop",
+            }]
+        })
+
+    provider = OpenAICompatAuthoringProvider(transport=httpx.MockTransport(handler))
+    service = BatchAuthoringService(PracticeService(None, authoring_provider=provider), learners, None)
+    with patch("server.src.modules.practice.service.solve_stack_equation", return_value=StackSolve("ok", solution="x=10")):
+        response = service.generate(SESSION, GenerateBatchRequest(rows=[_row(24), _row(25)]))
+
+    assert [row.status for row in response.rows] == ["ready", "ready"]
+    assert peak == 1
+
+
+def test_same_level_anchor_prompt_and_explicit_difficulty_retry_feedback(generate, demo):
+    from server.src.modules.practice.batch_model import BatchRowSpec
+
+    _, _, catalog = demo
+    row_dict = _row(24, skill_key="linear-equation-distribution", target_difficulty=1)
+    row_spec = BatchRowSpec(**row_dict)
+    same_level = catalog.same_level_examples(row_spec, None)
+    assert same_level
+
+    # First candidate has extra multiplication (estimated 2, closer to level-2 4*(2*x+5)=20),
+    # second candidate matches level-1 anchor structure 3*(x+1)=9 even though level-2 2*(x+3)=10 has lower id.
+    rows, calls, _ = generate(
+        [row_dict],
+        {"HS-001": ["3*(2*x+1)=15", "5*(x+2)=20"]},
+    )
+    assert rows[0].status == "ready"
+    assert rows[0].exercise.difficulty_rank == 1
+    assert rows[0].exercise.anchored_difficulty == 1
+    assert len(calls) == 2
+
+    initial_prompt = calls[0][1]
+    assert "Ví dụ mẫu đúng mức 1/5" in initial_prompt
+    assert any(ex in initial_prompt for ex in same_level)
+
+    retry_feedback = calls[1][3]
+    assert retry_feedback is not None
+    assert "2/5" in retry_feedback
+    assert "1/5" in retry_feedback
+    assert any(ex in retry_feedback for ex in same_level)

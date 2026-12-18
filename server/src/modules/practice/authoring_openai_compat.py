@@ -5,7 +5,9 @@ from __future__ import annotations
 import base64
 from collections.abc import Sequence
 import json
+import math
 import os
+from threading import BoundedSemaphore, Lock
 from time import monotonic
 from typing import TYPE_CHECKING
 
@@ -17,7 +19,6 @@ from .authoring_ai import (
     GENERATE_TEMPERATURE,
     MAX_OUTPUT_TOKENS,
     REFINE_MAX_OUTPUT_TOKENS,
-    TIMEOUT_MS,
     AuthoringAIError,
     ClassifiedExerciseCandidate,
     GeneratedExerciseCandidate,
@@ -26,8 +27,8 @@ from .authoring_ai import (
     _REFINE_SYSTEM_INSTRUCTION,
     _build_classify_user_content,
     _build_generate_user_content,
-    _decode_model,
     _refine_json_schema,
+    _unique_object,
 )
 from .model import SkillSummary
 
@@ -35,20 +36,52 @@ if TYPE_CHECKING:
     from .batch_refine_model import BatchInterpretation
 
 DEFAULT_BASE_URL = "http://127.0.0.1:1338"
-# Chat proxies sometimes answer in prose; repeat the format requirement next to the task.
+# Chat proxies sometimes answer in free text; repeat the format requirement next to the task.
 JSON_ONLY_SUFFIX = "\n\nChỉ trả về MỘT đối tượng JSON thuần theo schema, không giải thích, không markdown."
+NON_JSON_RETRY_SUFFIX = (
+    "\n\nLần trả lời trước không phải đối tượng JSON hợp lệ theo schema. "
+    "CHỈ trả về DUY NHẤT một đối tượng JSON hợp lệ, không thêm văn bản nào khác."
+)
+_REFINE_COMPAT_GUIDANCE = (
+    "\nVí dụ mẫu định dạng JSON bắt buộc:\n"
+    '1) Hạ độ khó xuống mức 1 cho nhóm phụ thuộc trợ giảng: '
+    '{"operations":[{"op":"regenerate","selector":{"type":"segment","segment":"support_dependent"},'
+    '"difficulty_mode":"set","difficulty_value":1,"hint":"Mức 1 cơ bản"}]}\n'
+    '2) Bỏ nhóm Giỏi (advanced) ra khỏi bài hiện tại, tạo riêng 3 bài độ khó 3: '
+    '{"operations":[{"op":"remove","selector":{"type":"segment","segment":"advanced"}},'
+    '{"op":"add","selector":{"type":"segment","segment":"advanced"},"count":3,'
+    '"difficulty_mode":"set","difficulty_value":3,"hint":"Độ khó 3"}]}\n'
+    "Lưu ý: Không dùng trường target_difficulty hay difficulty_delta; luôn dùng difficulty_mode và difficulty_value."
+)
 DEFAULT_MODEL_ID = "auto"
+DEFAULT_TIMEOUT_SECONDS = 90.0
+DEFAULT_MAX_CONCURRENT_CALLS = 1
+DEFAULT_REQUEST_BUDGET_SECONDS = 360.0
 
 
-def _strip_json_fence(text: str) -> str:
-    stripped = text.strip()
-    if stripped.startswith("```"):
-        lines = stripped.splitlines()
-        if len(lines) >= 2 and lines[-1].strip() == "```":
-            header = lines[0].strip()[3:].strip().lower()
-            if header in ("", "json"):
-                return "\n".join(lines[1:-1]).strip()
-    return stripped
+def _extract_first_json_object(text: str) -> dict:
+    decoder = json.JSONDecoder(object_pairs_hook=_unique_object)
+    pos = text.find("{")
+    while pos != -1:
+        try:
+            decoded, _ = decoder.raw_decode(text, pos)
+        except json.JSONDecodeError:
+            pos = text.find("{", pos + 1)
+            continue
+        except (ValueError, RecursionError):
+            raise AuthoringAIError("malformed") from None
+        if isinstance(decoded, dict):
+            return decoded
+        pos = text.find("{", pos + 1)
+    raise AuthoringAIError("malformed")
+
+
+def _decode_first_json_model[T: BaseModel](text: str, model_cls: type[T]) -> T:
+    decoded = _extract_first_json_object(text)
+    try:
+        return model_cls.model_validate(decoded)
+    except (ValueError, ValidationError, RecursionError):
+        raise AuthoringAIError("malformed") from None
 
 
 def _parse_chat_completion[T: BaseModel](response: httpx.Response, model_cls: type[T]) -> T:
@@ -104,7 +137,7 @@ def _parse_chat_completion[T: BaseModel](response: httpx.Response, model_cls: ty
     if not content.strip():
         raise AuthoringAIError("empty")
 
-    return _decode_model(_strip_json_fence(content), model_cls)
+    return _decode_first_json_model(content, model_cls)
 
 
 class OpenAICompatAuthoringProvider:
@@ -118,6 +151,9 @@ class OpenAICompatAuthoringProvider:
         api_key: str | None = None,
         basic_user: str | None = None,
         basic_password: str | None = None,
+        timeout_seconds: float | None = None,
+        max_concurrent_calls: int | None = None,
+        request_budget_seconds: float | None = None,
         transport: httpx.BaseTransport | None = None,
         client: httpx.Client | None = None,
     ):
@@ -126,8 +162,71 @@ class OpenAICompatAuthoringProvider:
         self._api_key = api_key
         self._basic_user = basic_user
         self._basic_password = basic_password
+        self._timeout_seconds = timeout_seconds
+        self._max_concurrent_calls = max_concurrent_calls
+        self._request_budget_seconds = request_budget_seconds
         self._transport = transport
         self._client = client
+        self._slots_lock = Lock()
+        self._slots_limit: int | None = None
+        self._slots: BoundedSemaphore | None = None
+
+    @property
+    def timeout_seconds(self) -> float:
+        if self._timeout_seconds is not None:
+            value = float(self._timeout_seconds)
+        elif "OPENAI_COMPAT_TIMEOUT_SECONDS" in os.environ:
+            raw = os.environ["OPENAI_COMPAT_TIMEOUT_SECONDS"].strip()
+            try:
+                value = float(raw)
+            except ValueError:
+                raise AuthoringAIError("configuration") from None
+        else:
+            value = DEFAULT_TIMEOUT_SECONDS
+        if not math.isfinite(value) or value <= 0:
+            raise AuthoringAIError("configuration")
+        return value
+
+    @property
+    def max_concurrent_calls(self) -> int:
+        if self._max_concurrent_calls is not None:
+            value = int(self._max_concurrent_calls)
+        elif "OPENAI_COMPAT_MAX_CONCURRENT_CALLS" in os.environ:
+            raw = os.environ["OPENAI_COMPAT_MAX_CONCURRENT_CALLS"].strip()
+            try:
+                value = int(raw)
+            except ValueError:
+                raise AuthoringAIError("configuration") from None
+        else:
+            value = DEFAULT_MAX_CONCURRENT_CALLS
+        if value < 1:
+            raise AuthoringAIError("configuration")
+        return value
+
+    @property
+    def request_budget_seconds(self) -> float:
+        if self._request_budget_seconds is not None:
+            value = float(self._request_budget_seconds)
+        elif "OPENAI_COMPAT_REQUEST_BUDGET_SECONDS" in os.environ:
+            raw = os.environ["OPENAI_COMPAT_REQUEST_BUDGET_SECONDS"].strip()
+            try:
+                value = float(raw)
+            except ValueError:
+                raise AuthoringAIError("configuration") from None
+        else:
+            value = DEFAULT_REQUEST_BUDGET_SECONDS
+        if not math.isfinite(value) or value < 0:
+            raise AuthoringAIError("configuration")
+        return value
+
+    @property
+    def authoring_slots(self) -> BoundedSemaphore:
+        limit = self.max_concurrent_calls
+        with self._slots_lock:
+            if self._slots is None or self._slots_limit != limit:
+                self._slots = BoundedSemaphore(limit)
+                self._slots_limit = limit
+            return self._slots
 
     def _resolve_base_url(self) -> str:
         if self._base_url is not None:
@@ -181,41 +280,55 @@ class OpenAICompatAuthoringProvider:
     ) -> T:
         base_url = self._resolve_base_url()
         model_id = self._resolve_model_id()
+        timeout_seconds = self.timeout_seconds
         headers = self._auth_headers()
         schema = response_schema or model_cls.model_json_schema()
-        system_message = f"{system_instruction}\n\nJSON schema:\n{json.dumps(schema, ensure_ascii=False)}"
-        payload = {
-            "model": model_id,
-            "messages": [
-                {"role": "system", "content": system_message},
-                {"role": "user", "content": user_content + JSON_ONLY_SUFFIX},
-            ],
-            "temperature": temperature,
-            "max_tokens": max_output_tokens,
-        }
-        # Some proxies answer in free text when response_format is set; OPENAI_COMPAT_JSON_MODE=0 turns it off.
-        if os.environ.get("OPENAI_COMPAT_JSON_MODE", "1").strip() != "0":
-            payload["response_format"] = {"type": "json_object"}
+        schema_json = json.dumps(schema, ensure_ascii=False)
+        system_message = f"{system_instruction}\n\nJSON schema:\n{schema_json}"
+        # Some OpenAI-compat proxies drop role="system"; keep instructions and schema in user too.
+        user_base = f"{user_content}\n\n{system_message}"
+        json_mode = os.environ.get("OPENAI_COMPAT_JSON_MODE", "1").strip() != "0"
         url = f"{base_url}/v1/chat/completions"
 
         started = monotonic()
-        try:
-            if self._client is not None:
-                response = self._client.post(url, json=payload, headers=headers)
-            else:
-                with httpx.Client(timeout=TIMEOUT_MS / 1000, transport=self._transport) as client:
-                    response = client.post(url, json=payload, headers=headers)
-            if monotonic() - started >= TIMEOUT_MS / 1000:
-                raise AuthoringAIError("timeout")
-            return _parse_chat_completion(response, model_cls)
-        except AuthoringAIError as error:
-            code = error.code
-        except (TimeoutError, httpx.TimeoutException):
-            code = "timeout"
-        except ValidationError:
-            code = "malformed"
-        except Exception:
-            code = "provider_error"
+        for attempt in range(2):
+            suffix = JSON_ONLY_SUFFIX if attempt == 0 else NON_JSON_RETRY_SUFFIX
+            payload = {
+                "model": model_id,
+                "messages": [
+                    {"role": "system", "content": system_message},
+                    {"role": "user", "content": user_base + suffix},
+                ],
+                "temperature": temperature,
+                "max_tokens": max_output_tokens,
+            }
+            # Some proxies answer in free text when response_format is set; OPENAI_COMPAT_JSON_MODE=0 turns it off.
+            if json_mode:
+                payload["response_format"] = {"type": "json_object"}
+
+            attempt_started = monotonic()
+            try:
+                if self._client is not None:
+                    response = self._client.post(url, json=payload, headers=headers)
+                else:
+                    with httpx.Client(timeout=timeout_seconds, transport=self._transport) as client:
+                        response = client.post(url, json=payload, headers=headers)
+                if monotonic() - attempt_started >= timeout_seconds:
+                    raise AuthoringAIError("timeout")
+                return _parse_chat_completion(response, model_cls)
+            except AuthoringAIError as error:
+                code = error.code
+                if code == "malformed" and attempt == 0:
+                    continue
+            except (TimeoutError, httpx.TimeoutException):
+                code = "timeout"
+            except ValidationError:
+                code = "malformed"
+                if attempt == 0:
+                    continue
+            except Exception:
+                code = "provider_error"
+            break
         raise AuthoringAIError(
             code,
             latency_ms=max(0, int((monotonic() - started) * 1000)),
@@ -236,16 +349,20 @@ class OpenAICompatAuthoringProvider:
         )
 
     def interpret_batch_refine(self, prompt: str) -> BatchInterpretation:
-        from .batch_refine_model import BatchInterpretation
+        from .batch_refine_model import BatchInterpretation, WireBatchInterpretation
 
-        return self._call_structured(
-            system_instruction=_REFINE_SYSTEM_INSTRUCTION,
+        wire = self._call_structured(
+            system_instruction=_REFINE_SYSTEM_INSTRUCTION + _REFINE_COMPAT_GUIDANCE,
             user_content=prompt,
-            model_cls=BatchInterpretation,
+            model_cls=WireBatchInterpretation,
             temperature=CLASSIFY_TEMPERATURE,
             response_schema=_refine_json_schema(BatchInterpretation.model_json_schema()),
             max_output_tokens=REFINE_MAX_OUTPUT_TOKENS,
         )
+        try:
+            return wire.to_batch_interpretation()
+        except (ValueError, ValidationError, RecursionError):
+            raise AuthoringAIError("malformed") from None
 
     def classify_exercise(
         self,
