@@ -281,6 +281,17 @@ def test_generation_without_anchor_and_reject_mismatched_estimate(generate, demo
     assert rows[1].code == "difficulty_mismatch"
 
 
+def test_generation_redacts_identifiers_steps_and_transcript_in_intent_and_hint(generate):
+    intent = "Cho em An (học sinh 24, ô 24:1) ôn vì Bước 1: 2*x+3=7\nTutor: em sai dấu"
+    hint = "Dùng ví dụ x+5=9 cho an.nguyen@school.example, học sinh 24"
+    rows, calls, _ = generate([_row(24, hint=hint)], {"HS-001": ["x+17=52"]}, intent=intent)
+    assert rows[0].status == "ready"
+    prompt = calls[0][1]
+    for leaked in ("2*x+3=7", "x+5=9", "Tutor", "sai dấu", "24:1", "học sinh 24", "em An", "an.nguyen"):
+        assert leaked not in prompt
+    assert "Ý định" in prompt and "Gợi ý" in prompt
+
+
 def test_deduplicates_concurrent_results_and_active_assignment(generate):
     rows, _, _ = generate(
         [_row(24), _row(25)],

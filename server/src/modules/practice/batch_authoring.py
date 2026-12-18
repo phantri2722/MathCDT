@@ -19,7 +19,7 @@ from .batch_model import (
     PublishBatchRequest,
 )
 from .batch_planner import TRY_BEFORE_TUTOR, latest_for_skill, plan_batch
-from .batch_privacy import load_identities, redact
+from .batch_privacy import load_identities, redact, redact_chat
 from .batch_publish import publish_batch
 from .batch_refine import refine_batch
 from .batch_refine_model import RefineBatchRequest, RefineBatchResponse
@@ -52,7 +52,7 @@ def _failure(row_id: str, code: str, *, reason: str | None = None, retryable: bo
     return FailedRow(row_id=row_id, code=code, reason=reason or _MESSAGES[code], retryable=retryable)
 
 
-def _prompt(row, digest, alias, catalog, reference_id, intent, identities):
+def _prompt(row, digest, alias, catalog, reference_id, intent, identities, clean):
     examples = []
     for equation in catalog.prompt_examples(row, reference_id):
         try:
@@ -80,8 +80,8 @@ def _prompt(row, digest, alias, catalog, reference_id, intent, identities):
     if examples:
         parts.append("Ví dụ công khai để tham khảo cấu trúc: " + " | ".join(examples))
     for label, text in (("Ý định", intent), ("Gợi ý", row.hint)):
-        if clean := redact(text, identities):
-            parts.append(f"{label} (chỉ áp dụng trong giới hạn spec): {clean}")
+        if cleaned := clean(text):
+            parts.append(f"{label} (chỉ áp dụng trong giới hạn spec): {cleaned}")
     return "\n".join(parts)
 
 
@@ -114,6 +114,12 @@ class BatchAuthoringService:
             catalog = load_batch_catalog(cursor, self.embeddings, load_vectors=True)
             comparisons = load_assignment_comparisons(cursor, actor.id, list(histories))
             identities = load_identities(cursor, actor.id, aliases)
+        row_aliases = {row.row_id: f"{aliases[int(row.student_id)]}-{row.slot}" for row in request.rows + request.draft_rows}
+
+        def clean(text):
+            # Free text may carry names, ids, steps or tutor transcript; same filter as chat refine.
+            return redact_chat(text, identities, aliases, row_aliases)
+
         for student_id, history in histories.items():
             comparisons[student_id].extend(structure(attempt.original_equation, attempt.problem_kind)
                                             for attempt in history.attempts)
@@ -138,7 +144,7 @@ class BatchAuthoringService:
 
             ref = latest_for_skill(histories[student_id], row.skill_key)
             reference_id = ref.exercise_id if ref else None
-            prompt = _prompt(row, digest, aliases[student_id], catalog, reference_id, request.intent, identities)
+            prompt = _prompt(row, digest, aliases[student_id], catalog, reference_id, request.intent, identities, clean)
             skill = catalog.skills[row.skill_key]
             skills = (replace(
                 skill, skill_key=redact(skill.skill_key, identities), name_vi=redact(skill.name_vi, identities),
