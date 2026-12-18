@@ -302,3 +302,13 @@ def test_redaction_preserves_instruction_and_keeps_only_recognized_learning_meta
     assert "sensitive" not in payload["instruction"]
     assert [turn["instruction"] for turn in payload["history"]] == [f"Lượt {i}" for i in range(6)]
     assert payload["history"][0]["rows"] == [weak["rows"][0]["alias"]]
+
+
+def test_refine_schema_sent_to_gemini_has_no_numeric_or_array_bounds():
+    # Live Gemini rejects this schema ("too many states") when bounds are kept; Pydantic re-validates the reply.
+    from server.src.modules.practice.authoring_ai import _refine_json_schema
+    from server.src.modules.practice.batch_refine_model import BatchInterpretation
+
+    text = json.dumps(_refine_json_schema(BatchInterpretation.model_json_schema()))
+    for keyword in ('"minimum"', '"maximum"', '"minItems"', '"maxItems"', '"minLength"', '"maxLength"', '"title"'):
+        assert keyword not in text

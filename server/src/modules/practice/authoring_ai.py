@@ -167,7 +167,10 @@ def _refine_json_schema(value):
     reduced = {
         "anyOf" if key == "oneOf" else key: _refine_json_schema(item)
         for key, item in value.items()
-        if key not in {"discriminator", "const", "minLength", "maxLength", "default"}
+        if key not in {
+            "discriminator", "const", "default", "title", "minLength", "maxLength", "minimum", "maximum",
+            "minItems", "maxItems",
+        }
     }
     if "const" in value:
         reduced["enum"] = [value["const"]]
