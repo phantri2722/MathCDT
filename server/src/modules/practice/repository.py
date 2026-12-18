@@ -23,11 +23,13 @@ class PracticeRepository:
         self.database_url = database_url
 
     @contextmanager
-    def transaction(self) -> Iterator["PracticeTransaction"]:
+    def transaction(self, *, read_only: bool = False) -> Iterator["PracticeTransaction"]:
         with psycopg.connect(
             self.database_url, connect_timeout=5, row_factory=dict_row
         ) as connection:
             with connection.cursor() as cursor:
+                if read_only:
+                    cursor.execute("set transaction isolation level repeatable read read only")
                 yield PracticeTransaction(cursor)
 
 
@@ -541,6 +543,44 @@ class PracticeTransaction:
         )
         return tuple(SkillSummary(**row) for row in self.cursor.fetchall())
 
+    def find_active_skill_keys(self, skill_keys: Sequence[str], *, lock: bool = False) -> set[str]:
+        self.cursor.execute(
+            "select skill_key from skills where skill_key = any(%s) and retired_at is null order by id"
+            + (" for share" if lock else ""),
+            (list(skill_keys),),
+        )
+        return {row["skill_key"] for row in self.cursor.fetchall()}
+
+    def load_account_statuses(self, account_ids: Sequence[int], *, lock: bool = False) -> dict[int, dict]:
+        self.cursor.execute(
+            "select id, role, verified_at from accounts where id = any(%s) order by id"
+            + (" for no key update" if lock else ""),
+            (list(account_ids),),
+        )
+        return {row["id"]: row for row in self.cursor.fetchall()}
+
+    def lock_batch_key(self, prefix: str) -> None:
+        # Serialize the whole UUID, including requests whose row IDs are disjoint.
+        self.cursor.execute("select pg_advisory_xact_lock(hashtextextended(%s, 0))", (prefix,))
+
+    def find_batch_exercises(self, prefix: str) -> dict[str, dict]:
+        self.cursor.execute(
+            """
+            select e.exercise_key, e.author_id, e.difficulty_rank, s.skill_key, first_assignment.id as assignment_id
+            from exercises e
+            left join exercise_skills es on es.exercise_id = e.id and es.is_primary
+            left join skills s on s.id = es.skill_id
+            left join lateral (
+                select id from exercise_assignments
+                where exercise_id = e.id and assigned_by = e.author_id
+                order by id limit 1
+            ) first_assignment on true
+            where e.exercise_key like %s
+            """,
+            (f"{prefix}%",),
+        )
+        return {row["exercise_key"]: row for row in self.cursor.fetchall()}
+
     def get_account_role(self, account_id: int) -> str | None:
         self.cursor.execute(
             "select role from accounts where id = %s",
@@ -606,8 +646,9 @@ class PracticeTransaction:
         student_id: int | None = None,
         exercise_id: int | None = None,
         assignment_ids: Sequence[int] | None = None,
+        include_inactive: bool = False,
     ) -> tuple[ExerciseAssignment, ...]:
-        clauses = ["ea.revoked_at is null", "e.retired_at is null"]
+        clauses = ["true"] if include_inactive else ["ea.revoked_at is null", "e.retired_at is null"]
         params: list = []
         if viewer_role == "student":
             clauses.append("ea.student_id = %s")

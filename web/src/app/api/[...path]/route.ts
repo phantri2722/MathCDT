@@ -11,9 +11,10 @@ const routes: [RegExp, string[]][] = [
   [/^exercises$/, ["GET", "POST"]],
   [/^exercises\/[1-9]\d*$/, ["PATCH", "DELETE"]],
   [/^exercises\/preview$/, ["POST"]],
-  [/^exercises\/ai-(generate|classify)$/, ["POST"]],
+  [/^exercises\/ai-(generate|classify|plan-batch|generate-batch|refine-batch)$/, ["POST"]],
   [/^skills$/, ["GET"]],
   [/^assignments$/, ["GET", "POST"]],
+  [/^assignments\/batch$/, ["POST"]],
   [/^assignments\/[1-9]\d*$/, ["PATCH", "DELETE"]],
   [/^recommendations$/, ["GET"]],
   [/^attempts$/, ["GET", "POST"]],
@@ -24,6 +25,12 @@ const routes: [RegExp, string[]][] = [
   [/^practice\/attempts\/[1-9]\d*\/tutoring\/exchanges$/, ["GET", "POST"]],
   [/^practice\/attempts\/[1-9]\d*\/tutoring\/exchanges\/[1-9]\d*$/, ["GET"]],
 ];
+
+const routeTimeouts: Record<string, number> = {
+  "exercises/ai-generate-batch": 145_000,
+  "exercises/ai-refine-batch": 60_000,
+  "assignments/batch": 420_000,
+};
 
 function failure(status: number, code: string, message: string) {
   return NextResponse.json({ detail: { code, message } }, { status, headers: { "Cache-Control": "no-store" } });
@@ -45,7 +52,8 @@ async function proxy(request: NextRequest, { params }: { params: Promise<{ path:
     if (origin && origin !== requestOrigin) return failure(403, "invalid_origin", "Nguồn gửi yêu cầu không hợp lệ.");
   }
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 120_000);
+  const upstreamTimeoutMs = routeTimeouts[path] ?? 120_000;
+  const timer = setTimeout(() => controller.abort(), upstreamTimeoutMs);
   const abort = () => controller.abort();
   request.signal.addEventListener("abort", abort, { once: true });
   try {
@@ -60,9 +68,10 @@ async function proxy(request: NextRequest, { params }: { params: Promise<{ path:
     if (csrf) headers.set("X-CSRF-Token", csrf);
     let body: string | undefined;
     if (request.method === "POST" || request.method === "PATCH") {
-      if (Number(request.headers.get("content-length") || 0) > 65_536) return failure(413, "request_too_large", "Nội dung gửi quá dài.");
+      const maxBodyBytes = path === "assignments/batch" ? 2 * 1024 * 1024 : 65_536;
+      if (Number(request.headers.get("content-length") || 0) > maxBodyBytes) return failure(413, "request_too_large", "Nội dung gửi quá dài.");
       body = await request.text();
-      if (new TextEncoder().encode(body).length > 65_536) return failure(413, "request_too_large", "Nội dung gửi quá dài.");
+      if (new TextEncoder().encode(body).length > maxBodyBytes) return failure(413, "request_too_large", "Nội dung gửi quá dài.");
       headers.set("Content-Type", request.headers.get("content-type") || "application/json");
     }
     const response = await fetch(upstream, { method: request.method, headers, body, redirect: "manual", cache: "no-store", signal: controller.signal });

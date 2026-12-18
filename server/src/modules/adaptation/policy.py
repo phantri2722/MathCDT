@@ -110,12 +110,28 @@ def _latest_eligible_attempt(inputs: RecommendationInputs) -> AttemptFacts | Non
     )
 
 
-def _offered_by_skill(profile: LearnerProfile) -> dict[str, int]:
+def support_dependent_skills(profile: LearnerProfile) -> dict[str, int]:
     offered: dict[str, int] = defaultdict(int)
     for (skill_key, assistance), summary in profile.support.items():
         if assistance in TEACHING_ASSISTANCE:
             offered[skill_key] += summary.offered.count
-    return offered
+    return {
+        key: count for key, count in offered.items()
+        if count >= MIN_SUPPORT_DEPENDENT_OFFERS
+        and (key not in profile.mastery or profile.mastery[key].count == 0)
+    }
+
+
+def latest_helped_attempt(attempts: tuple[AttemptEvidence, ...], skill_key: str) -> AttemptEvidence | None:
+    return max(
+        (
+            attempt for attempt in attempts
+            if (primary := attempt.metadata.primary_skill) is not None and primary.key == skill_key
+            and any(item.assistance in TEACHING_ASSISTANCE for item in attempt.help)
+        ),
+        key=lambda attempt: (attempt.updated_at, attempt.id),
+        default=None,
+    )
 
 
 def _mastery_rank(profile: LearnerProfile, key: str):
@@ -139,28 +155,9 @@ def select_support_dependent_skill(
     )
     if not resolved_candidates:
         return None
-    offered_by_skill = _offered_by_skill(resolved_profile)
-    ordered_attempts = sorted(
-        inputs.evidence.attempts,
-        key=lambda item: (item.updated_at, item.id),
-        reverse=True,
-    )
     eligible = {}
-    for skill_key, offered_count in offered_by_skill.items():
-        if offered_count < MIN_SUPPORT_DEPENDENT_OFFERS:
-            continue
-        mastery = resolved_profile.mastery.get(skill_key)
-        if mastery is not None and mastery.count != 0:
-            continue
-        reference = next(
-            (
-                attempt for attempt in ordered_attempts
-                if (primary := attempt.metadata.primary_skill) is not None
-                and primary.key == skill_key
-                and any(item.assistance in TEACHING_ASSISTANCE for item in attempt.help)
-            ),
-            None,
-        )
+    for skill_key, offered_count in support_dependent_skills(resolved_profile).items():
+        reference = latest_helped_attempt(inputs.evidence.attempts, skill_key)
         if reference is None:
             continue
         matches = _comparable_candidates(
@@ -361,11 +358,7 @@ def select_embedding_source(inputs: RecommendationInputs, profile: LearnerProfil
         if practiced:
             target = min(practiced, key=lambda key: _mastery_rank(resolved_profile, key))
     if target is None:
-        dependent = {
-            key: offered for key, offered in _offered_by_skill(resolved_profile).items()
-            if offered >= MIN_SUPPORT_DEPENDENT_OFFERS
-            and (key not in resolved_profile.mastery or resolved_profile.mastery[key].count == 0)
-        }
+        dependent = support_dependent_skills(resolved_profile)
         if dependent:
             target = min(dependent, key=lambda key: (-dependent[key], key))
     source = next(

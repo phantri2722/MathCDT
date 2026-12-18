@@ -1,8 +1,8 @@
 Project MathCDT {
   database_type: 'PostgreSQL'
   Note: '''
-    Current MathCDT database schema, derived from migrations 001 through 011 in
-    server/migrations/. Applying them in numeric order yields these eleven tables.
+    Current MathCDT database schema, derived from migrations 001 through 012 in
+    server/migrations/. Applying them in numeric order yields these twelve tables.
     Two files carry the number 002: 002_add_account_credentials.sql (accounts
     credentials) runs before 002_create_tutoring_exchanges.sql.
       001 practice schema           007 practice_checks.recorded_state_version
@@ -13,7 +13,7 @@ Project MathCDT {
       004 roles and authorship      010 primary exercise skill tag
       005 practice_checks.          011 exercise visibility and targeted
           is_terminal                   exercise_assignments
-      006 adaptation metadata
+      006 adaptation metadata      012 exercise embeddings
     Closed value sets are stored as text with CHECK constraints, not PostgreSQL
     enums. Allowed values appear in the column notes. Primary keys are identity
     columns. Staff authorization under DEC11 remains a release gate and is
@@ -275,6 +275,23 @@ Table exercise_assignments {
   Note: 'Targeted exercise assignments from teachers/admins to verified student accounts. Private (assigned) exercises become visible only to students with an active row.'
 }
 
+Table exercise_embeddings {
+  exercise_id bigint [pk]
+  model_id text [not null]
+  dimensions integer [not null]
+  content_hash text [not null]
+  embedding "real[]" [not null]
+  source_text text [not null]
+  updated_at timestamptz [not null, default: `now()`]
+
+  checks {
+    `dimensions > 0 and cardinality(embedding) = dimensions` [name: 'exercise_embeddings_dimensions_match']
+  }
+
+  Note: 'Migration 012 stores embeddings as PostgreSQL arrays for in-process scoring of public exercises.'
+}
+
+Ref: exercises.id - exercise_embeddings.exercise_id [delete: cascade]
 Ref: exercise_assignments.exercise_id > exercises.id [delete: restrict]
 Ref: exercise_assignments.student_id > accounts.id [delete: cascade]
 Ref: exercise_assignments.assigned_by > accounts.id [delete: set null]

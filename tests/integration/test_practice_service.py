@@ -580,6 +580,7 @@ class PracticeServiceTests(unittest.TestCase):
             practice_paths,
             {
                 "/api/v1/assignments",
+                "/api/v1/assignments/batch",
                 "/api/v1/assignments/{assignment_id}",
                 "/api/v1/attempts",
                 "/api/v1/attempts/{attempt_id}/restore",
@@ -588,11 +589,17 @@ class PracticeServiceTests(unittest.TestCase):
                 "/api/v1/attempts/{attempt_id}/steps/remove-last",
                 "/api/v1/attempts/{attempt_id}",
                 "/api/v1/exercises",
+                "/api/v1/exercises/ai-classify",
+                "/api/v1/exercises/ai-generate",
+                "/api/v1/exercises/ai-generate-batch",
+                "/api/v1/exercises/ai-plan-batch",
+                "/api/v1/exercises/ai-refine-batch",
                 "/api/v1/exercises/preview",
                 "/api/v1/exercises/{exercise_id}",
                 "/api/v1/skills",
             },
         )
+        self.assertEqual(set(paths["/api/v1/assignments/batch"]), {"post"})
         self.assertEqual(set(paths["/api/v1/attempts"]), {"get", "post"})
         self.assertEqual(set(paths["/api/v1/exercises"]), {"get", "post"})
         self.assertEqual(set(paths["/api/v1/exercises/{exercise_id}"]), {"patch", "delete"})

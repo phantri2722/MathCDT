@@ -53,6 +53,31 @@ test("API proxy rejects unknown routes, wrong methods, cross-origin writes and o
   expect((await POST(new NextRequest("http://localhost/api/v1/attempts", { method: "POST", body: "A".repeat(65_537) }), contexts(["attempts"]))).status).toBe(413);
 });
 
+test("API proxy forwards a publish batch above the default body limit", async () => {
+  const previousFetch = globalThis.fetch;
+  const previousApiUrl = process.env.MATHCDT_API_URL;
+  process.env.MATHCDT_API_URL = "http://127.0.0.1:8000";
+  const body = JSON.stringify({ rows: Array.from({ length: 100 }, () => ({ statement: "Đề bài ".repeat(100) })) });
+  const context = { params: Promise.resolve({ path: ["v1", "assignments", "batch"] }) };
+  globalThis.fetch = async (url, init) => {
+    expect(String(url)).toBe("http://127.0.0.1:8000/api/v1/assignments/batch");
+    expect(init?.body).toBe(body);
+    expect(new Headers(init?.headers).get("X-CSRF-Token")).toBe("test-csrf");
+    return Response.json([], { status: 201 });
+  };
+  try {
+    expect(new TextEncoder().encode(body).length).toBeGreaterThan(65_536);
+    const request = new NextRequest("http://localhost/api/v1/assignments/batch", {
+      method: "POST", body, headers: { "Content-Type": "application/json", "X-CSRF-Token": "test-csrf" },
+    });
+    expect((await POST(request, context)).status).toBe(201);
+    expect((await GET(new NextRequest(request.url), context)).status).toBe(405);
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousApiUrl === undefined) delete process.env.MATHCDT_API_URL; else process.env.MATHCDT_API_URL = previousApiUrl;
+  }
+});
+
 test("API proxy reports invalid upstream configuration without leaking the configured URL", async () => {
   const previous = process.env.MATHCDT_API_URL;
   process.env.MATHCDT_API_URL = "https://test-user:test-secret@example.test";

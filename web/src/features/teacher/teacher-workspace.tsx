@@ -16,6 +16,7 @@ import {
   Plus,
   Search,
   Send,
+  Sparkles,
   Trash2,
   TriangleAlert,
   Users,
@@ -44,27 +45,13 @@ import { Modal } from "@/shared/ui/dialog";
 import { PageState } from "@/shared/ui/page-state";
 import { Button, LinkButton, Tag } from "@/shared/ui/primitives";
 import { ExerciseAuthorForm, emptyAuthorForm, type AuthorFormValue } from "./exercise-author-form";
+import { AiAssignmentWorkspace } from "./ai-assignment-workspace";
+import { formatDateTime } from "./teacher-datetime";
+import { fetchStudentRoster, isStudentVerified, type StudentAccount } from "./teacher-roster";
 import "./teacher-workspace.css";
 
-interface StudentAccount {
-  id: string;
-  email: string;
-  role: string;
-  verified?: boolean;
-  verified_at?: string | null;
-}
-
-function isStudentVerified(student: StudentAccount): boolean {
-  return Boolean(student.verified ?? student.verified_at);
-}
-
-interface AccountListResponse {
-  items: StudentAccount[];
-  total: number;
-}
-
-type TeacherTab = "assign" | "list" | "students";
-const TAB_ORDER: TeacherTab[] = ["assign", "list", "students"];
+type TeacherTab = "assign" | "ai" | "list" | "students";
+const TAB_ORDER: TeacherTab[] = ["assign", "ai", "list", "students"];
 
 const statusLabels: Record<Assignment["status"], string> = {
   not_started: "Chưa bắt đầu",
@@ -77,19 +64,6 @@ function StepStatusIcon({ status }: { status: StepStatus }) {
   if (status === "invalid" || status === "check_failed") return <TriangleAlert size={12} aria-hidden="true" />;
   if (status === "pending") return <LoaderCircle size={12} className="animate-spin motion-reduce:animate-none" aria-hidden="true" />;
   return <CircleHelp size={12} aria-hidden="true" />;
-}
-
-function formatDateTime(iso: string | null): string {
-  if (!iso) return "";
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleString("vi-VN", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
 }
 
 function toDatetimeLocalValue(iso: string | null): string {
@@ -112,7 +86,7 @@ export function TeacherWorkspace() {
   const [studentQuery, setStudentQuery] = useState("");
   const [loadingStudents, setLoadingStudents] = useState(false);
   const [studentsError, setStudentsError] = useState<string | null>(null);
-  const tabRefs = useRef<Record<TeacherTab, HTMLButtonElement | null>>({ assign: null, list: null, students: null });
+  const tabRefs = useRef<Record<TeacherTab, HTMLButtonElement | null>>({ assign: null, ai: null, list: null, students: null });
   const bankSearchRef = useRef<HTMLInputElement>(null);
   const studentSearchRef = useRef<HTMLInputElement>(null);
 
@@ -153,9 +127,7 @@ export function TeacherWorkspace() {
     setLoadingStudents(true);
     setStudentsError(null);
     try {
-      const params = new URLSearchParams({ role: "student", limit: "50" });
-      if (q.trim()) params.set("q", q.trim());
-      const res = await apiRequest<AccountListResponse>(`/accounts?${params.toString()}`);
+      const res = await fetchStudentRoster(q);
       setStudents(res.items);
     } catch (failure) {
       setStudents([]);
@@ -412,9 +384,10 @@ export function TeacherWorkspace() {
   }
 
   if (!ready) return <PageState loading title="Đang tải không gian giảng viên…" />;
-  if (error) return <PageState title="Chưa thể tải dữ liệu" message={error} onRetry={() => void reload()} />;
+  const loadError = error && <PageState title="Chưa thể tải dữ liệu" message={error} onRetry={() => void reload()} />;
 
   if (!isStaff) {
+    if (loadError) return loadError;
     return (
       <div className="panel mx-auto max-w-lg rounded-2xl p-8 text-center">
         <GraduationCap size={36} className="mx-auto text-primary" aria-hidden="true" />
@@ -440,8 +413,9 @@ export function TeacherWorkspace() {
         ? "Chọn học sinh để giao bài"
         : `Giao bài cho ${selectedStudents.length} học sinh`;
 
-  return (
-    <div className="teacher-workspace">
+  return <>
+    {loadError}
+    <div className="teacher-workspace" hidden={Boolean(error)}>
       <header className="teacher-header">
         <div>
           <h1>Không gian Giảng viên</h1>
@@ -481,6 +455,20 @@ export function TeacherWorkspace() {
         >
           <Plus size={15} aria-hidden="true" />
           Tạo &amp; giao bài
+        </button>
+        <button
+          ref={(el) => { tabRefs.current.ai = el; }}
+          id="teacher-tab-ai"
+          type="button"
+          role="tab"
+          aria-selected={tab === "ai"}
+          aria-controls="teacher-panel-ai"
+          tabIndex={tab === "ai" ? 0 : -1}
+          className={`teacher-tab ${tab === "ai" ? "is-active" : ""}`}
+          onClick={() => setTab("ai")}
+        >
+          <Sparkles size={15} aria-hidden="true" />
+          Giao bài AI
         </button>
         <button
           ref={(el) => { tabRefs.current.list = el; }}
@@ -814,6 +802,15 @@ export function TeacherWorkspace() {
         </div>
       )}
 
+      <section
+        id="teacher-panel-ai"
+        role="tabpanel"
+        aria-labelledby="teacher-tab-ai"
+        hidden={tab !== "ai"}
+      >
+        <AiAssignmentWorkspace key={user?.accountId} active={tab === "ai" && !error} skills={skills} onReload={reload} />
+      </section>
+
       {tab === "list" && (
         <section
           id="teacher-panel-list"
@@ -1079,7 +1076,7 @@ export function TeacherWorkspace() {
       )}
 
       <Modal
-        open={Boolean(editingAssignment)}
+        open={!error && Boolean(editingAssignment)}
         onClose={() => { if (!savingEdit) setEditingAssignment(null); }}
         title="Cập nhật bài đã giao"
       >
@@ -1118,7 +1115,7 @@ export function TeacherWorkspace() {
       </Modal>
 
       <Modal
-        open={Boolean(revokingAssignment)}
+        open={!error && Boolean(revokingAssignment)}
         onClose={() => { if (!revoking) setRevokingAssignment(null); }}
         title="Thu hồi bài đã giao"
       >
@@ -1139,5 +1136,5 @@ export function TeacherWorkspace() {
         </div>
       </Modal>
     </div>
-  );
+  </>;
 }

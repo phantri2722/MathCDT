@@ -1,0 +1,60 @@
+[
+  {
+    "id": "absolute-level-1",
+    "instruction": "hạ độ khó xuống 1 cho An Nguyễn, an.nguyen@school.example",
+    "draft": [
+      {"student": 24, "segment": "cold_start", "rank": 3},
+      {"student": 25, "segment": "cold_start", "rank": 3}
+    ],
+    "scope": {"type": "student_ids", "student_ids": ["24"]},
+    "operations": [
+      {"op": "regenerate", "selector": {"type": "all"}, "target_difficulty": 1}
+    ],
+    "generate": [["24:1", 1]],
+    "remove": [],
+    "excluded_text": ["An Nguyễn", "an.nguyen@school.example", "25:1"]
+  },
+  {
+    "id": "replace-advanced-group",
+    "instruction": "bỏ nhóm Giỏi ra khỏi bài cơ bản, tạo riêng 3 bài độ khó 3",
+    "draft": [
+      {"student": 20, "segment": "advanced", "rank": 1, "skill": "linear-equation-distribution"},
+      {"student": 21, "segment": "advanced", "rank": 1, "skill": "linear-equation-distribution"},
+      {"student": 1, "segment": "weak", "rank": 1}
+    ],
+    "scope": {"type": "all"},
+    "operations": [
+      {"op": "remove", "selector": {"type": "segment", "segment": "advanced"}},
+      {"op": "add", "selector": {"type": "segment", "segment": "advanced"}, "count": 3, "target_difficulty": 3}
+    ],
+    "generate": [["20:1", 3], ["20:2", 3], ["20:3", 3], ["21:1", 3], ["21:2", 3], ["21:3", 3]],
+    "remove": ["20:1", "21:1"]
+  },
+  {
+    "id": "follow-up-relative",
+    "instruction": "giảm một mức nữa cho em đó",
+    "history": [
+      {"instruction": "hạ độ khó xuống 3 cho An Nguyễn", "scope": {"type": "student_ids", "student_ids": ["24"]}}
+    ],
+    "draft": [{"student": 24, "segment": "cold_start", "rank": 3, "skill": "linear-equation-distribution"}],
+    "scope": {"type": "all"},
+    "operations": [
+      {"op": "regenerate", "selector": {"type": "all"}, "difficulty_delta": -1}
+    ],
+    "generate": [["24:1", 2]],
+    "remove": [],
+    "excluded_text": ["An Nguyễn"],
+    "expected_history_text": "hạ độ khó xuống 3"
+  },
+  {
+    "id": "reject-invented-alias",
+    "instruction": "giữ bài của An Nguyễn",
+    "draft": [{"student": 24, "segment": "cold_start", "rank": 1}],
+    "scope": {"type": "all"},
+    "operations": [
+      {"op": "keep", "selector": {"type": "students", "aliases": ["invented"]}}
+    ],
+    "expect_error": "phạm vi",
+    "excluded_text": ["An Nguyễn"]
+  }
+]

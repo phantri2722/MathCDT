@@ -1450,6 +1450,226 @@ paths:
           maxLength: 19
           pattern: ^[1-9][0-9]*$
           title: Assignment Id
+  /api/v1/exercises/ai-plan-batch:
+    post:
+      tags:
+      - practice
+      summary: Ai Plan Batch
+      operationId: ai_plan_batch_api_v1_exercises_ai_plan_batch_post
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlanBatchRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanBatchResponse'
+        '401':
+          description: Session cookie is missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '403':
+          description: Session is invalid, or a write lacks a valid CSRF token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '422':
+          description: Request or batch spec is invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationResponse'
+        '503':
+          description: Database is temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+      security:
+      - CsrfToken: []
+        SessionCookie: []
+  /api/v1/exercises/ai-generate-batch:
+    post:
+      tags:
+      - practice
+      summary: Ai Generate Batch
+      operationId: ai_generate_batch_api_v1_exercises_ai_generate_batch_post
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenerateBatchRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenerateBatchResponse'
+        '401':
+          description: Session cookie is missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '403':
+          description: Session is invalid, or a write lacks a valid CSRF token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '422':
+          description: Request or batch spec is invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationResponse'
+        '503':
+          description: Database is temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+      security:
+      - CsrfToken: []
+        SessionCookie: []
+  /api/v1/assignments/batch:
+    post:
+      tags:
+      - practice
+      summary: Publish Assignment Batch
+      description: Publish the selected rows atomically and reuse the batch key for
+        retries.
+      operationId: publish_assignment_batch_api_v1_assignments_batch_post
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublishBatchRequest'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AssignmentResponse'
+                title: Response Publish Assignment Batch Api V1 Assignments Batch
+                  Post
+        '401':
+          description: Session cookie is missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '403':
+          description: Session is invalid, or a write lacks a valid CSRF token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '422':
+          description: Request or batch spec is invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationResponse'
+        '503':
+          description: Practice storage or STACK is temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '409':
+          description: The batch key is already in use for a different batch.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+      security:
+      - CsrfToken: []
+        SessionCookie: []
+  /api/v1/exercises/ai-refine-batch:
+    post:
+      tags:
+      - practice
+      summary: Ai Refine Batch
+      operationId: ai_refine_batch_api_v1_exercises_ai_refine_batch_post
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefineBatchRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RefineBatchResponse'
+        '401':
+          description: Session cookie is missing.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '403':
+          description: Session is invalid, or a write lacks a valid CSRF token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '422':
+          description: Request or batch spec is invalid.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationResponse'
+        '503':
+          description: Database is temporarily unavailable.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '413':
+          description: Refine request exceeds 64 KiB.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '429':
+          description: Authoring provider is busy or rate limited.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '502':
+          description: Authoring provider did not return a valid interpretation.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '504':
+          description: Authoring provider timed out.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+      security:
+      - CsrfToken: []
+        SessionCookie: []
   /api/v1/recommendations:
     get:
       tags:
@@ -1808,6 +2028,17 @@ components:
       - problem_kind
       - preview
       title: AIGenerateExerciseResponse
+    AllScope:
+      properties:
+        type:
+          type: string
+          const: all
+          title: Type
+      additionalProperties: false
+      type: object
+      required:
+      - type
+      title: AllScope
     AssignmentResponse:
       properties:
         id:
@@ -2024,6 +2255,133 @@ components:
       - state_version
       - completed
       title: AttemptSummaryResponse
+    BatchExercise:
+      properties:
+        equation_text:
+          type: string
+          title: Equation Text
+        problem_kind:
+          type: string
+          enum:
+          - equation
+          - evaluate
+          - expand
+          - factor
+          - prime_factor
+          - derivative
+          - integral
+          - vector
+          - set
+          title: Problem Kind
+        assume_pos:
+          type: boolean
+          title: Assume Pos
+        statement:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Statement
+        primary_skill_key:
+          type: string
+          title: Primary Skill Key
+        target_difficulty:
+          type: integer
+          maximum: 5.0
+          minimum: 1.0
+          title: Target Difficulty
+        difficulty_rank:
+          type: integer
+          maximum: 5.0
+          minimum: 1.0
+          title: Difficulty Rank
+        estimated_difficulty:
+          type: integer
+          maximum: 5.0
+          minimum: 1.0
+          title: Estimated Difficulty
+        anchored_difficulty:
+          anyOf:
+          - type: integer
+            maximum: 5.0
+            minimum: 1.0
+          - type: 'null'
+          title: Anchored Difficulty
+        has_difficulty_anchor:
+          type: boolean
+          title: Has Difficulty Anchor
+        preview:
+          $ref: '#/components/schemas/PreviewExerciseResponse'
+      type: object
+      required:
+      - equation_text
+      - problem_kind
+      - assume_pos
+      - statement
+      - primary_skill_key
+      - target_difficulty
+      - difficulty_rank
+      - estimated_difficulty
+      - anchored_difficulty
+      - has_difficulty_anchor
+      - preview
+      title: BatchExercise
+    BatchRowSpec:
+      properties:
+        student_id:
+          type: string
+          maxLength: 19
+          pattern: ^[1-9][0-9]*$
+          title: Student Id
+        slot:
+          type: integer
+          maximum: 3.0
+          minimum: 1.0
+          title: Slot
+        row_id:
+          type: string
+          maxLength: 21
+          title: Row Id
+        skill_key:
+          type: string
+          maxLength: 100
+          minLength: 1
+          title: Skill Key
+        problem_kind:
+          type: string
+          enum:
+          - equation
+          - evaluate
+          - expand
+          - factor
+          - prime_factor
+          - derivative
+          - integral
+          - vector
+          - set
+          title: Problem Kind
+        target_difficulty:
+          type: integer
+          maximum: 5.0
+          minimum: 1.0
+          title: Target Difficulty
+        assume_pos:
+          type: boolean
+          title: Assume Pos
+          default: false
+        allow_no_solution:
+          type: boolean
+          title: Allow No Solution
+          default: false
+      additionalProperties: false
+      type: object
+      required:
+      - student_id
+      - slot
+      - row_id
+      - skill_key
+      - problem_kind
+      - target_difficulty
+      title: BatchRowSpec
     CandidateResponse:
       properties:
         kind:
@@ -2525,6 +2883,109 @@ components:
       - finished_at
       - published_at
       title: ExchangeResponse
+    ExcludedLearner:
+      properties:
+        status:
+          type: string
+          enum:
+          - invalid_target
+          - unverified
+          title: Status
+        reason:
+          type: string
+          title: Reason
+      type: object
+      required:
+      - status
+      - reason
+      title: ExcludedLearner
+    ExcludedStudent:
+      properties:
+        student_id:
+          type: string
+          maxLength: 19
+          pattern: ^[1-9][0-9]*$
+          title: Student Id
+        exclusion:
+          $ref: '#/components/schemas/ExcludedLearner'
+      type: object
+      required:
+      - student_id
+      - exclusion
+      title: ExcludedStudent
+    ExistingDraftRow:
+      properties:
+        student_id:
+          type: string
+          maxLength: 19
+          pattern: ^[1-9][0-9]*$
+          title: Student Id
+        slot:
+          type: integer
+          maximum: 3.0
+          minimum: 1.0
+          title: Slot
+        row_id:
+          type: string
+          maxLength: 21
+          title: Row Id
+        equation_text:
+          anyOf:
+          - type: string
+            maxLength: 1024
+          - type: 'null'
+          title: Equation Text
+        problem_kind:
+          type: string
+          enum:
+          - equation
+          - evaluate
+          - expand
+          - factor
+          - prime_factor
+          - derivative
+          - integral
+          - vector
+          - set
+          title: Problem Kind
+        assume_pos:
+          type: boolean
+          title: Assume Pos
+          default: false
+      additionalProperties: false
+      type: object
+      required:
+      - student_id
+      - slot
+      - row_id
+      - problem_kind
+      title: ExistingDraftRow
+    FailedRow:
+      properties:
+        row_id:
+          type: string
+          title: Row Id
+        status:
+          type: string
+          const: error
+          title: Status
+          default: error
+        code:
+          type: string
+          title: Code
+        reason:
+          type: string
+          title: Reason
+        retryable:
+          type: boolean
+          title: Retryable
+      type: object
+      required:
+      - row_id
+      - code
+      - reason
+      - retryable
+      title: FailedRow
     ForgotRequest:
       properties:
         email:
@@ -2536,6 +2997,111 @@ components:
       required:
       - email
       title: ForgotRequest
+    GenerateBatchRequest:
+      properties:
+        rows:
+          items:
+            $ref: '#/components/schemas/GenerateRow'
+          type: array
+          maxItems: 15
+          minItems: 1
+          title: Rows
+        draft_rows:
+          items:
+            $ref: '#/components/schemas/ExistingDraftRow'
+          type: array
+          maxItems: 100
+          title: Draft Rows
+        intent:
+          type: string
+          maxLength: 2000
+          title: Intent
+          default: ''
+      additionalProperties: false
+      type: object
+      required:
+      - rows
+      title: GenerateBatchRequest
+    GenerateBatchResponse:
+      properties:
+        rows:
+          items:
+            oneOf:
+            - $ref: '#/components/schemas/ReadyRow'
+            - $ref: '#/components/schemas/FailedRow'
+            discriminator:
+              propertyName: status
+              mapping:
+                error: '#/components/schemas/FailedRow'
+                ready: '#/components/schemas/ReadyRow'
+          type: array
+          title: Rows
+      type: object
+      required:
+      - rows
+      title: GenerateBatchResponse
+    GenerateRow:
+      properties:
+        student_id:
+          type: string
+          maxLength: 19
+          pattern: ^[1-9][0-9]*$
+          title: Student Id
+        slot:
+          type: integer
+          maximum: 3.0
+          minimum: 1.0
+          title: Slot
+        row_id:
+          type: string
+          maxLength: 21
+          title: Row Id
+        skill_key:
+          type: string
+          maxLength: 100
+          minLength: 1
+          title: Skill Key
+        problem_kind:
+          type: string
+          enum:
+          - equation
+          - evaluate
+          - expand
+          - factor
+          - prime_factor
+          - derivative
+          - integral
+          - vector
+          - set
+          title: Problem Kind
+        target_difficulty:
+          type: integer
+          maximum: 5.0
+          minimum: 1.0
+          title: Target Difficulty
+        assume_pos:
+          type: boolean
+          title: Assume Pos
+          default: false
+        allow_no_solution:
+          type: boolean
+          title: Allow No Solution
+          default: false
+        hint:
+          type: string
+          maxLength: 2000
+          title: Hint
+          default: ''
+      additionalProperties: false
+      type: object
+      required:
+      - student_id
+      - slot
+      - row_id
+      - skill_key
+      - problem_kind
+      - target_difficulty
+      title: GenerateRow
     HTTPValidationError:
       properties:
         detail:
@@ -2576,6 +3142,111 @@ components:
       required:
       - role
       title: PatchRoleRequest
+    PlanBatchRequest:
+      properties:
+        student_ids:
+          items:
+            type: string
+            maxLength: 19
+            pattern: ^[1-9][0-9]*$
+          type: array
+          maxItems: 100
+          minItems: 1
+          title: Student Ids
+        count_per_student:
+          type: integer
+          maximum: 3.0
+          minimum: 1.0
+          title: Count Per Student
+          default: 1
+        intent:
+          type: string
+          maxLength: 2000
+          title: Intent
+          default: ''
+        skill_key:
+          anyOf:
+          - type: string
+            maxLength: 100
+            minLength: 1
+          - type: 'null'
+          title: Skill Key
+        problem_kind:
+          anyOf:
+          - type: string
+            enum:
+            - equation
+            - evaluate
+            - expand
+            - factor
+            - prime_factor
+            - derivative
+            - integral
+            - vector
+            - set
+          - type: 'null'
+          title: Problem Kind
+        target_difficulty:
+          anyOf:
+          - type: integer
+            maximum: 5.0
+            minimum: 1.0
+          - type: 'null'
+          title: Target Difficulty
+      additionalProperties: false
+      type: object
+      required:
+      - student_ids
+      title: PlanBatchRequest
+    PlanBatchResponse:
+      properties:
+        intent:
+          type: string
+          maxLength: 2000
+          title: Intent
+        specs:
+          items:
+            $ref: '#/components/schemas/StudentPlan'
+          type: array
+          title: Specs
+        excluded:
+          items:
+            $ref: '#/components/schemas/ExcludedStudent'
+          type: array
+          title: Excluded
+      type: object
+      required:
+      - intent
+      - specs
+      - excluded
+      title: PlanBatchResponse
+    PlanRow:
+      properties:
+        spec:
+          $ref: '#/components/schemas/BatchRowSpec'
+        has_difficulty_anchor:
+          type: boolean
+          title: Has Difficulty Anchor
+        confidence:
+          type: string
+          enum:
+          - low
+          - medium
+          - high
+          title: Confidence
+        rationale:
+          type: string
+          title: Rationale
+        evidence:
+          $ref: '#/components/schemas/ProposalEvidence'
+      type: object
+      required:
+      - spec
+      - has_difficulty_anchor
+      - confidence
+      - rationale
+      - evidence
+      title: PlanRow
     PreviewExerciseRequest:
       properties:
         equation_text:
@@ -2637,6 +3308,151 @@ components:
       required:
       - status
       title: PreviewExerciseResponse
+    ProposalEvidence:
+      properties:
+        skill_key:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Skill Key
+        sample_count:
+          type: integer
+          title: Sample Count
+        reason_code:
+          type: string
+          title: Reason Code
+        error_code:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Error Code
+        error_label:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Error Label
+      type: object
+      required:
+      - skill_key
+      - sample_count
+      - reason_code
+      title: ProposalEvidence
+    PublishBatchRequest:
+      properties:
+        batch_key:
+          type: string
+          format: uuid
+          title: Batch Key
+        rows:
+          items:
+            $ref: '#/components/schemas/PublishRow'
+          type: array
+          maxItems: 100
+          minItems: 1
+          title: Rows
+        due_at:
+          type: string
+          format: date-time
+          title: Due At
+        note:
+          anyOf:
+          - type: string
+            maxLength: 1000
+          - type: 'null'
+          title: Note
+      additionalProperties: false
+      type: object
+      required:
+      - batch_key
+      - rows
+      - due_at
+      title: PublishBatchRequest
+    PublishRow:
+      properties:
+        student_id:
+          type: string
+          maxLength: 19
+          pattern: ^[1-9][0-9]*$
+          title: Student Id
+        slot:
+          type: integer
+          maximum: 3.0
+          minimum: 1.0
+          title: Slot
+        row_id:
+          type: string
+          maxLength: 21
+          title: Row Id
+        equation_text:
+          type: string
+          maxLength: 1024
+          minLength: 1
+          title: Equation Text
+        problem_kind:
+          type: string
+          enum:
+          - equation
+          - evaluate
+          - expand
+          - factor
+          - prime_factor
+          - derivative
+          - integral
+          - vector
+          - set
+          title: Problem Kind
+        assume_pos:
+          type: boolean
+          title: Assume Pos
+          default: false
+        allow_no_solution:
+          type: boolean
+          title: Allow No Solution
+          default: false
+        statement:
+          anyOf:
+          - type: string
+            maxLength: 2000
+          - type: 'null'
+          title: Statement
+        primary_skill_key:
+          type: string
+          maxLength: 100
+          minLength: 1
+          title: Primary Skill Key
+        difficulty_rank:
+          type: integer
+          maximum: 5.0
+          minimum: 1.0
+          title: Difficulty Rank
+      additionalProperties: false
+      type: object
+      required:
+      - student_id
+      - slot
+      - row_id
+      - equation_text
+      - problem_kind
+      - primary_skill_key
+      - difficulty_rank
+      title: PublishRow
+    ReadyRow:
+      properties:
+        row_id:
+          type: string
+          title: Row Id
+        status:
+          type: string
+          const: ready
+          title: Status
+          default: ready
+        exercise:
+          $ref: '#/components/schemas/BatchExercise'
+      type: object
+      required:
+      - row_id
+      - exercise
+      title: ReadyRow
     RecommendationResponse:
       properties:
         exercise:
@@ -2655,6 +3471,262 @@ components:
       - reason_code
       - explanation
       title: RecommendationResponse
+    RefineBatchRequest:
+      properties:
+        instruction:
+          type: string
+          maxLength: 2000
+          minLength: 1
+          title: Instruction
+        scope:
+          oneOf:
+          - $ref: '#/components/schemas/AllScope'
+          - $ref: '#/components/schemas/StudentScope'
+          - $ref: '#/components/schemas/RowScope'
+          title: Scope
+          discriminator:
+            propertyName: type
+            mapping:
+              all: '#/components/schemas/AllScope'
+              row_ids: '#/components/schemas/RowScope'
+              student_ids: '#/components/schemas/StudentScope'
+        draft:
+          items:
+            $ref: '#/components/schemas/RefineDraftRow'
+          type: array
+          maxItems: 100
+          minItems: 1
+          title: Draft
+        draft_revision:
+          type: string
+          pattern: ^[A-Za-z0-9_-]{1,64}$
+          title: Draft Revision
+        history:
+          items:
+            $ref: '#/components/schemas/RefineChatTurn'
+          type: array
+          maxItems: 6
+          title: History
+      additionalProperties: false
+      type: object
+      required:
+      - instruction
+      - scope
+      - draft
+      - draft_revision
+      title: RefineBatchRequest
+    RefineBatchResponse:
+      properties:
+        draft_revision:
+          type: string
+          pattern: ^[A-Za-z0-9_-]{1,64}$
+          title: Draft Revision
+        operations:
+          items:
+            oneOf:
+            - $ref: '#/components/schemas/RefineExistingRow'
+            - $ref: '#/components/schemas/RefineGenerateRow'
+            discriminator:
+              propertyName: op
+              mapping:
+                add: '#/components/schemas/RefineGenerateRow'
+                keep: '#/components/schemas/RefineExistingRow'
+                regenerate: '#/components/schemas/RefineGenerateRow'
+                remove: '#/components/schemas/RefineExistingRow'
+          type: array
+          title: Operations
+        history_turn:
+          $ref: '#/components/schemas/RefineChatTurn'
+      type: object
+      required:
+      - draft_revision
+      - operations
+      - history_turn
+      title: RefineBatchResponse
+    RefineChatTurn:
+      properties:
+        instruction:
+          type: string
+          maxLength: 2000
+          minLength: 1
+          title: Instruction
+        scope:
+          oneOf:
+          - $ref: '#/components/schemas/AllScope'
+          - $ref: '#/components/schemas/StudentScope'
+          - $ref: '#/components/schemas/RowScope'
+          title: Scope
+          discriminator:
+            propertyName: type
+            mapping:
+              all: '#/components/schemas/AllScope'
+              row_ids: '#/components/schemas/RowScope'
+              student_ids: '#/components/schemas/StudentScope'
+        outcome:
+          anyOf:
+          - $ref: '#/components/schemas/RefineTurnOutcome'
+          - type: 'null'
+      additionalProperties: false
+      type: object
+      required:
+      - instruction
+      - scope
+      title: RefineChatTurn
+    RefineDraftRow:
+      properties:
+        student_id:
+          type: string
+          maxLength: 19
+          pattern: ^[1-9][0-9]*$
+          title: Student Id
+        slot:
+          type: integer
+          maximum: 3.0
+          minimum: 1.0
+          title: Slot
+        row_id:
+          type: string
+          maxLength: 21
+          title: Row Id
+        skill_key:
+          type: string
+          maxLength: 100
+          minLength: 1
+          title: Skill Key
+        problem_kind:
+          type: string
+          enum:
+          - equation
+          - evaluate
+          - expand
+          - factor
+          - prime_factor
+          - derivative
+          - integral
+          - vector
+          - set
+          title: Problem Kind
+        target_difficulty:
+          type: integer
+          maximum: 5.0
+          minimum: 1.0
+          title: Target Difficulty
+        assume_pos:
+          type: boolean
+          title: Assume Pos
+          default: false
+        allow_no_solution:
+          type: boolean
+          title: Allow No Solution
+          default: false
+        segment:
+          type: string
+          enum:
+          - cold_start
+          - lapsed
+          - support_dependent
+          - weak
+          - advanced
+          - developing
+          title: Segment
+        equation_text:
+          anyOf:
+          - type: string
+            maxLength: 200
+          - type: 'null'
+          title: Equation Text
+      additionalProperties: false
+      type: object
+      required:
+      - student_id
+      - slot
+      - row_id
+      - skill_key
+      - problem_kind
+      - target_difficulty
+      - segment
+      title: RefineDraftRow
+    RefineExistingRow:
+      properties:
+        op:
+          type: string
+          enum:
+          - keep
+          - remove
+          title: Op
+        row_id:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}:[1-3]$
+          title: Row Id
+      type: object
+      required:
+      - op
+      - row_id
+      title: RefineExistingRow
+    RefineGenerateRow:
+      properties:
+        spec:
+          $ref: '#/components/schemas/GenerateRow'
+        has_difficulty_anchor:
+          type: boolean
+          title: Has Difficulty Anchor
+        confidence:
+          type: string
+          enum:
+          - low
+          - medium
+          - high
+          title: Confidence
+        rationale:
+          type: string
+          title: Rationale
+        evidence:
+          $ref: '#/components/schemas/ProposalEvidence'
+        op:
+          type: string
+          enum:
+          - regenerate
+          - add
+          title: Op
+      type: object
+      required:
+      - spec
+      - has_difficulty_anchor
+      - confidence
+      - rationale
+      - evidence
+      - op
+      title: RefineGenerateRow
+    RefineTurnOutcome:
+      properties:
+        regenerated:
+          type: integer
+          maximum: 100.0
+          minimum: 0.0
+          title: Regenerated
+        added:
+          type: integer
+          maximum: 100.0
+          minimum: 0.0
+          title: Added
+        removed:
+          type: integer
+          maximum: 100.0
+          minimum: 0.0
+          title: Removed
+        failed:
+          type: integer
+          maximum: 100.0
+          minimum: 0.0
+          title: Failed
+      additionalProperties: false
+      type: object
+      required:
+      - regenerated
+      - added
+      - removed
+      - failed
+      title: RefineTurnOutcome
     RemoveLastStepRequest:
       properties:
         client_submission_key:
@@ -2700,6 +3772,26 @@ components:
       required:
       - expected_state_version
       title: RetryCheckRequest
+    RowScope:
+      properties:
+        type:
+          type: string
+          const: row_ids
+          title: Type
+        row_ids:
+          items:
+            type: string
+            pattern: ^[1-9][0-9]{0,18}:[1-3]$
+          type: array
+          maxItems: 100
+          minItems: 1
+          title: Row Ids
+      additionalProperties: false
+      type: object
+      required:
+      - type
+      - row_ids
+      title: RowScope
     SessionResponse:
       properties:
         csrf_token:
@@ -2768,6 +3860,102 @@ components:
       - equation_text
       - removed
       title: StepResponse
+    StudentPlan:
+      properties:
+        student_id:
+          type: string
+          maxLength: 19
+          pattern: ^[1-9][0-9]*$
+          title: Student Id
+        segment:
+          type: string
+          enum:
+          - cold_start
+          - lapsed
+          - support_dependent
+          - weak
+          - advanced
+          - developing
+          title: Segment
+        skill_key:
+          type: string
+          maxLength: 100
+          minLength: 1
+          title: Skill Key
+        problem_kind:
+          type: string
+          enum:
+          - equation
+          - evaluate
+          - expand
+          - factor
+          - prime_factor
+          - derivative
+          - integral
+          - vector
+          - set
+          title: Problem Kind
+        target_difficulty:
+          type: integer
+          maximum: 5.0
+          minimum: 1.0
+          title: Target Difficulty
+        count:
+          type: integer
+          maximum: 3.0
+          minimum: 1.0
+          title: Count
+        confidence:
+          type: string
+          enum:
+          - low
+          - medium
+          - high
+          title: Confidence
+        rationale:
+          type: string
+          title: Rationale
+        evidence:
+          $ref: '#/components/schemas/ProposalEvidence'
+        rows:
+          items:
+            $ref: '#/components/schemas/PlanRow'
+          type: array
+          title: Rows
+      type: object
+      required:
+      - student_id
+      - segment
+      - skill_key
+      - problem_kind
+      - target_difficulty
+      - count
+      - confidence
+      - rationale
+      - evidence
+      - rows
+      title: StudentPlan
+    StudentScope:
+      properties:
+        type:
+          type: string
+          const: student_ids
+          title: Type
+        student_ids:
+          items:
+            type: string
+            maxLength: 19
+            pattern: ^[1-9][0-9]*$
+          type: array
+          maxItems: 100
+          minItems: 1
+          title: Student Ids
+      additionalProperties: false
+      type: object
+      required:
+      - type
+      - student_ids
+      title: StudentScope
     SubmitStepRequest:
       properties:
         position:
