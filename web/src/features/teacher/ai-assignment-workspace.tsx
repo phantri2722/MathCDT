@@ -31,11 +31,11 @@ export function AiAssignmentWorkspace({ active, skills, onReload }: {
   const editTrigger = useRef<HTMLElement | null>(null);
   const setup = useRef<HTMLDivElement>(null);
   const { plan, draft, started, action, error, failures, refineFailures, excludedRows, reset, requestPlan, generate,
-    togglePublishRow, updateRow, refine } = useAiAssignmentDraft();
+    togglePublishRow, updateRow, markPublishFailure, refine } = useAiAssignmentDraft();
   useAiDraftWarning(Boolean(plan || selected.length || setupDirty));
 
   const rows = draft?.rows ?? [];
-  const included = rows.filter(row => row.exercise && !excludedRows.has(row.spec.row_id));
+  const included = rows.filter(row => row.exercise && !failures[row.spec.row_id] && !excludedRows.has(row.spec.row_id));
   const editingRow = rows.find(row => row.spec.row_id === editing);
   const busy = Boolean(action || publishLocked);
   const studentLabel = (id: string) => {
@@ -127,15 +127,15 @@ export function AiAssignmentWorkspace({ active, skills, onReload }: {
                   {publishLocked ? "Xem lại yêu cầu giao bài" : "Xem lại và giao bài"}
                 </Button>
               </section>
-              <AiAssignmentPublish open={confirming} rows={included} studentLabel={studentLabel} onClose={() => setConfirming(false)}
-                onLockChange={setPublishLocked} onPublished={published}
+              <AiAssignmentPublish open={active && confirming} rows={included} studentLabel={studentLabel} onClose={() => setConfirming(false)}
+                onLockChange={setPublishLocked} onRowError={markPublishFailure} onPublished={published}
               />
             </>
           )}
         </>
       )}
       {editingRow?.exercise && (
-        <AiAssignmentEdit row={editingRow} rows={rows} onClose={closeEdit} onSave={exercise => {
+        <AiAssignmentEdit open={active} row={editingRow} rows={rows} onClose={closeEdit} onSave={exercise => {
           updateRow(editingRow.spec.row_id, exercise);
           closeEdit();
         }} />

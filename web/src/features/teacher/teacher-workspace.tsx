@@ -384,9 +384,10 @@ export function TeacherWorkspace() {
   }
 
   if (!ready) return <PageState loading title="Đang tải không gian giảng viên…" />;
-  if (error) return <PageState title="Chưa thể tải dữ liệu" message={error} onRetry={() => void reload()} />;
+  const loadError = error && <PageState title="Chưa thể tải dữ liệu" message={error} onRetry={() => void reload()} />;
 
   if (!isStaff) {
+    if (loadError) return loadError;
     return (
       <div className="panel mx-auto max-w-lg rounded-2xl p-8 text-center">
         <GraduationCap size={36} className="mx-auto text-primary" aria-hidden="true" />
@@ -412,8 +413,9 @@ export function TeacherWorkspace() {
         ? "Chọn học sinh để giao bài"
         : `Giao bài cho ${selectedStudents.length} học sinh`;
 
-  return (
-    <div className="teacher-workspace">
+  return <>
+    {loadError}
+    <div className="teacher-workspace" hidden={Boolean(error)}>
       <header className="teacher-header">
         <div>
           <h1>Không gian Giảng viên</h1>
@@ -806,7 +808,7 @@ export function TeacherWorkspace() {
         aria-labelledby="teacher-tab-ai"
         hidden={tab !== "ai"}
       >
-        <AiAssignmentWorkspace key={user?.accountId} active={tab === "ai"} skills={skills} onReload={reload} />
+        <AiAssignmentWorkspace key={user?.accountId} active={tab === "ai" && !error} skills={skills} onReload={reload} />
       </section>
 
       {tab === "list" && (
@@ -1074,7 +1076,7 @@ export function TeacherWorkspace() {
       )}
 
       <Modal
-        open={Boolean(editingAssignment)}
+        open={!error && Boolean(editingAssignment)}
         onClose={() => { if (!savingEdit) setEditingAssignment(null); }}
         title="Cập nhật bài đã giao"
       >
@@ -1113,7 +1115,7 @@ export function TeacherWorkspace() {
       </Modal>
 
       <Modal
-        open={Boolean(revokingAssignment)}
+        open={!error && Boolean(revokingAssignment)}
         onClose={() => { if (!revoking) setRevokingAssignment(null); }}
         title="Thu hồi bài đã giao"
       >
@@ -1134,5 +1136,5 @@ export function TeacherWorkspace() {
         </div>
       </Modal>
     </div>
-  );
+  </>;
 }

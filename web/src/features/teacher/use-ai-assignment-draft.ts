@@ -176,6 +176,10 @@ export function useAiAssignmentDraft() {
     });
   }
 
+  function markPublishFailure(id: string, message: string) {
+    setFailures(previous => ({ ...previous, [id]: rowFailure(id, "publish_invalid", message) }));
+  }
+
   function updateRow(id: string, exercise?: BatchExercise) {
     const current = currentDraft.current;
     if (!current || operation.current) return;
@@ -193,6 +197,7 @@ export function useAiAssignmentDraft() {
       rows: current.rows.flatMap(item => item !== row ? [item] : next ? [next] : []),
     });
     setFailures(previous => {
+      if (exercise && previous[id]?.code === "publish_invalid" && exercise.equation_text === row.exercise?.equation_text) return previous;
       const updated = { ...previous };
       delete updated[id];
       return updated;
@@ -216,12 +221,13 @@ export function useAiAssignmentDraft() {
       if (!result || controller.signal.aborted || currentDraft.current?.draft_revision !== snapshot.draft_revision) return false;
 
       const updated = applyBatchRefine(currentDraft.current, result);
-      const survivingRows = new Set(updated.rows.map(row => row.spec.row_id));
-      const readyRows = new Set(updated.rows.filter(row => row.exercise).map(row => row.spec.row_id));
+      // A replacement can reuse a removed row's ID. Only untouched rows keep their selection and errors.
+      const originalRows = new Set(snapshot.rows);
+      const unchangedRows = new Set(updated.rows.filter(row => originalRows.has(row)).map(row => row.spec.row_id));
       saveDraft(updated);
       setFailures(previous => Object.fromEntries(Object.entries(previous)
-        .filter(([id]) => survivingRows.has(id) && !readyRows.has(id))));
-      setExcludedRows(previous => new Set([...previous].filter(id => survivingRows.has(id))));
+        .filter(([id]) => unchangedRows.has(id))));
+      setExcludedRows(previous => new Set([...previous].filter(id => unchangedRows.has(id))));
       setRefineFailures(result.failures);
       return updated !== snapshot;
     } catch (failure) {
@@ -234,6 +240,6 @@ export function useAiAssignmentDraft() {
 
   return {
     plan, draft, started, action, error, failures, refineFailures, excludedRows,
-    reset, requestPlan, generate, togglePublishRow, updateRow, refine,
+    reset, requestPlan, generate, togglePublishRow, updateRow, markPublishFailure, refine,
   };
 }

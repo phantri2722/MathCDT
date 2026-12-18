@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Cookie, Header, HTTPException, Request
+from fastapi import APIRouter, Cookie, Depends, Header, HTTPException, Request
 from fastapi.routing import APIRoute
 
 from server.src.api_contract import SESSION_ERRORS, STORAGE_ERROR, ValidationResponse, error_response
@@ -18,10 +18,13 @@ SessionCookie = Annotated[str | None, Cookie(alias="mathcdt_session")]
 CsrfHeader = Annotated[str | None, Header(alias="X-CSRF-Token")]
 
 
-def _session(token: str | None, csrf: str | None) -> SessionEvidence:
-    if token is None:
+def _session(session_token: SessionCookie = None, csrf_token: CsrfHeader = None) -> SessionEvidence:
+    if session_token is None:
         raise HTTPException(status_code=401, detail="Authentication required")
-    return SessionEvidence(token, csrf, "POST")
+    return SessionEvidence(session_token, csrf_token, "POST")
+
+
+BatchSession = Annotated[SessionEvidence, Depends(_session)]
 
 
 class RefineRoute(APIRoute):
@@ -51,27 +54,21 @@ def build_batch_router(service: BatchAuthoringService, alias_key: bytes) -> APIR
     })
 
     @router.post("/exercises/ai-plan-batch", response_model=PlanBatchResponse)
-    def ai_plan_batch(
-        request: PlanBatchRequest, session_token: SessionCookie = None, csrf_token: CsrfHeader = None,
-    ) -> PlanBatchResponse:
-        return service.plan(_session(session_token, csrf_token), request)
+    def ai_plan_batch(request: PlanBatchRequest, session: BatchSession) -> PlanBatchResponse:
+        return service.plan(session, request)
 
     @router.post("/exercises/ai-generate-batch", response_model=GenerateBatchResponse)
-    def ai_generate_batch(
-        request: GenerateBatchRequest, session_token: SessionCookie = None, csrf_token: CsrfHeader = None,
-    ) -> GenerateBatchResponse:
-        return service.generate(_session(session_token, csrf_token), request)
+    def ai_generate_batch(request: GenerateBatchRequest, session: BatchSession) -> GenerateBatchResponse:
+        return service.generate(session, request)
 
     @router.post("/assignments/batch", response_model=list[AssignmentResponse], status_code=201, responses={
         409: error_response("The batch key is already in use for a different batch."),
         503: error_response("Practice storage or STACK is temporarily unavailable."),
     })
-    def publish_assignment_batch(
-        request: PublishBatchRequest, session_token: SessionCookie = None, csrf_token: CsrfHeader = None,
-    ) -> list[AssignmentResponse]:
+    def publish_assignment_batch(request: PublishBatchRequest, session: BatchSession) -> list[AssignmentResponse]:
         """Publish the selected rows atomically and reuse the batch key for retries."""
         try:
-            assignments = service.publish(_session(session_token, csrf_token), request)
+            assignments = service.publish(session, request)
         except StackTechnicalError as error:
             raise HTTPException(status_code=503, detail="STACK tạm thời không phản hồi.") from error
         return [_assignment_response(assignment) for assignment in assignments]
@@ -84,10 +81,8 @@ def build_batch_router(service: BatchAuthoringService, alias_key: bytes) -> APIR
         502: error_response("Authoring provider did not return a valid interpretation."),
         504: error_response("Authoring provider timed out."),
     })
-    def ai_refine_batch(
-        request: RefineBatchRequest, session_token: SessionCookie = None, csrf_token: CsrfHeader = None,
-    ) -> RefineBatchResponse:
-        return service.refine(_session(session_token, csrf_token), request, alias_key=alias_key)
+    def ai_refine_batch(request: RefineBatchRequest, session: BatchSession) -> RefineBatchResponse:
+        return service.refine(session, request, alias_key=alias_key)
 
     router.include_router(refine_router)
     return router

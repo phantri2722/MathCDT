@@ -89,7 +89,7 @@ export function AiAssignmentReview({ rows, failures, excludedRows, skills, stude
   onRemove: (id: string) => void;
   onToggle: (id: string) => void;
 }) {
-  const ready = rows.filter(row => row.exercise).length;
+  const ready = rows.filter(row => row.exercise && !failures[row.spec.row_id]).length;
   const failed = rows.filter(row => failures[row.spec.row_id]).length;
   return (
     <>
@@ -116,22 +116,21 @@ export function AiAssignmentReview({ rows, failures, excludedRows, skills, stude
                 <>
                   <div className="ai-expression"><MaximaMath value={row.exercise.equation_text} /></div>
                   {row.exercise.statement && <p className="whitespace-pre-wrap break-words">{row.exercise.statement}</p>}
-                  <Checkbox
+                  {!fail && <Checkbox
                     label="Chọn giao"
                     aria-label={`Chọn giao ${label}`}
                     disabled={busy}
                     checked={!excludedRows.has(id)}
                     onChange={() => onToggle(id)}
-                  />
+                  />}
                 </>
-              ) : fail ? (
-                <p role="alert" className="text-danger">{fail.reason}</p>
-              ) : (
+              ) : !fail && (
                 <p className="text-neutral-70">{generating ? "Đang chờ kết quả sinh bài…" : "Chưa sinh bài"}</p>
               )}
+              {fail && <p role="alert" className="text-danger">{fail.reason}</p>}
               <Evidence row={row} skills={skills} />
               <div className="flex flex-wrap gap-1">
-                {!row.exercise && (fail?.retryable ?? true) && (
+                {(!row.exercise || fail) && (fail?.retryable ?? true) && (
                   <Button disabled={busy} variant="outline" onClick={() => onRetry(row)}>{fail ? "Thử sinh lại" : "Sinh ô này"}</Button>
                 )}
                 {row.exercise && <Button disabled={busy} variant="outline" onClick={() => onEdit(row)}>Sửa ô</Button>}

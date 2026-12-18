@@ -5,6 +5,7 @@ import type { AssignmentResponse } from "../../src/shared/learning/types";
 const SKILL = "linear-equation-balance";
 export const LOWER_DIFFICULTY = "hạ độ khó xuống 1";
 export const REPLACE_ADVANCED = "bỏ nhóm Giỏi ra khỏi bài cơ bản, tạo riêng 3 bài độ khó 3";
+export const DRAFT_RATIONALE = "Có hai lượt làm nhất quán ở kỹ năng này.";
 
 function proposal(student: string, rank: Rank = 2, slot: DraftSpec["slot"] = 1) {
   return {
@@ -14,17 +15,19 @@ function proposal(student: string, rank: Rank = 2, slot: DraftSpec["slot"] = 1) 
     },
     has_difficulty_anchor: student !== "101",
     confidence: "medium",
-    rationale: "Có hai lượt làm nhất quán ở kỹ năng này.",
+    rationale: DRAFT_RATIONALE,
     evidence: { skill_key: SKILL, sample_count: 2, reason_code: "independent_completion", error_code: null, error_label: null },
   } satisfies Omit<BatchDraftRow, "segment" | "exercise">;
 }
 
 type PublishBody = {
-  batch_key: string; due_at: string; note: string;
-  rows: (Pick<AssignmentResponse, "student_id" | "equation_text" | "statement" | "problem_kind"> & { row_id: string })[];
+  batch_key: string; due_at: string; note: string | null;
+  rows: (Pick<AssignmentResponse, "student_id" | "equation_text" | "statement" | "problem_kind" | "assume_pos"> & { row_id: string })[];
 };
 
-export async function installTeacherAiRoutes(page: Page, { csrf }: { csrf: string }) {
+export async function installTeacherAiRoutes(page: Page, { csrf, parallelDuplicates = false }: {
+  csrf: string; parallelDuplicates?: boolean;
+}) {
   const accounts = [
     ...Array.from({ length: 7 }, (_, index) => ({
       id: String(101 + index), email: `hoc-sinh-${index + 1}@example.com`, role: "student", verified: true,
@@ -71,17 +74,22 @@ export async function installTeacherAiRoutes(page: Page, { csrf }: { csrf: strin
     } });
   });
   await page.route("**/api/v1/exercises/ai-generate-batch", async route => {
-    const { rows } = route.request().postDataJSON() as { rows: DraftSpec[] };
+    const { rows, draft_rows } = route.request().postDataJSON() as {
+      rows: DraftSpec[]; draft_rows: { row_id: string; equation_text?: string }[];
+    };
     const initial = generateCalls.length < 2;
     generateCalls.push(rows);
     expect(new Set(rows.map(row => row.student_id)).size).toBeLessThanOrEqual(5);
+    if (parallelDuplicates && initial) expect(draft_rows.every(row => row.equation_text === undefined)).toBe(true);
     if (initial && rows.some(row => row.student_id === "101")) await firstBatchHeld;
     await route.fulfill({ json: {
-      rows: rows.map(row => initial && row.student_id === "101" ? {
+      rows: rows.map(row => initial && !parallelDuplicates && row.student_id === "101" ? {
         row_id: row.row_id, status: "error", code: "stack_invalid", reason: "STACK chưa kiểm tra được ô này.", retryable: true,
       } : {
         row_id: row.row_id, status: "ready", exercise: {
-          equation_text: `${row.target_difficulty + 1}*x+${row.student_id}=${row.slot + 5}`,
+          equation_text: parallelDuplicates && row.student_id === "101" ? "x + 17 = 52"
+            : parallelDuplicates && row.student_id === "106" ? "y + 17 = 52"
+            : `${row.target_difficulty + 1}*x+${row.student_id}=${row.slot + 5}`,
           problem_kind: row.problem_kind, assume_pos: false, statement: "Giải phương trình.",
           primary_skill_key: SKILL, target_difficulty: row.target_difficulty, difficulty_rank: row.target_difficulty,
           estimated_difficulty: row.target_difficulty, anchored_difficulty: row.student_id === "101" ? null : row.target_difficulty,
@@ -122,15 +130,15 @@ export async function installTeacherAiRoutes(page: Page, { csrf }: { csrf: strin
     const body = route.request().postDataJSON() as PublishBody;
     publishCalls.push(body);
     expect(body.batch_key).toMatch(/^[a-f0-9-]{36}$/);
-    expect(JSON.stringify(body)).not.toMatch(/confidence|rationale|evidence|preview|@example\.com/);
+    expect(JSON.stringify(body)).not.toMatch(/confidence|rationale|evidence|segment|preview|@example\.com/);
     let assignments = saved.get(body.batch_key);
     if (!assignments) {
       assignments = body.rows.map((row, index) => ({
         id: String(501 + index), exercise_id: String(601 + index), exercise_key: `ai-${body.batch_key}-${row.row_id}`,
-        equation_text: row.equation_text, problem_kind: row.problem_kind, statement: row.statement,
+        equation_text: row.equation_text, problem_kind: row.problem_kind, assume_pos: row.assume_pos, statement: row.statement,
         visibility: "assigned", student_id: row.student_id, student_email: accounts.find(account => account.id === row.student_id)!.email,
-        assigned_by: "90", note: body.note, due_at: body.due_at, assigned_at: "2026-12-18T01:00:00Z",
-        has_attempt: false, completed: false,
+        assigned_by: "90", assigned_by_email: "teacher@example.com", note: body.note, due_at: body.due_at, assigned_at: "2026-12-18T01:00:00Z",
+        has_attempt: false, completed: false, open_attempt_id: null, completed_attempt_id: null,
       }));
       saved.set(body.batch_key, assignments);
       await route.fulfill({ status: 504, json: { detail: "Gateway chưa nhận được phản hồi." } });

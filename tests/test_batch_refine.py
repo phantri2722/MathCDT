@@ -6,16 +6,15 @@ from fastapi.testclient import TestClient
 import pytest
 
 from server.src.app import create_app
-from server.src.modules.accounts import VerifiedAccount
 from server.src.modules.mathematics import StackSolve
 from server.src.modules.practice.authoring_ai import AuthoringAIError, GeneratedExerciseCandidate, GeminiExerciseAuthoringProvider
 from server.src.modules.practice.batch_refine_model import BatchInterpretation, MAX_REFINE_BODY_BYTES
 from server.src.modules.practice.learner_digest import ExcludedLearner
-from tests.test_batch_authoring import FakeLearners, _row, demo
+from tests.test_batch_authoring import SESSION, BatchRouteResolver, FakeLearners, _row, demo
 
 URL = "/api/v1/exercises/ai-refine-batch"
 GENERATE_URL = "/api/v1/exercises/ai-generate-batch"
-HEADERS = {"X-CSRF-Token": "staff"}
+HEADERS = {"X-CSRF-Token": SESSION.csrf_token}
 ALL = {"type": "all"}
 
 
@@ -46,16 +45,10 @@ def refine_api(demo, monkeypatch):
     learners = FakeLearners(digests, histories)
     provider = FakeProvider()
 
-    class Resolver:
-        def resolve(self, session):
-            if session.csrf_token == "staff":
-                return VerifiedAccount(999, "teacher")
-            if session.csrf_token == "student":
-                return VerifiedAccount(24, "student")
-            return None
-
     def snapshot(self, session, ids):
-        return learners.read_snapshot(type(session)("fixture", "csrf", "POST"), ids)
+        actor = self.sessions.resolve(session)
+        assert actor is not None and actor.role == "teacher"
+        return learners.read_snapshot(session, ids)
 
     original = provider.interpret_batch_refine
 
@@ -70,8 +63,8 @@ def refine_api(demo, monkeypatch):
                         lambda *a: defaultdict(list))
     monkeypatch.setattr("server.src.modules.practice.service.solve_stack_equation",
                         lambda *a, **k: StackSolve("ok", solution="x=35"))
-    client = TestClient(create_app("unused", bytes(32), Resolver(), authoring_provider=provider))
-    client.cookies.set("mathcdt_session", "fixture")
+    client = TestClient(create_app("unused", bytes(32), BatchRouteResolver(), authoring_provider=provider))
+    client.cookies.set("mathcdt_session", SESSION.session_token)
     return client, provider, learners, snapshot
 
 
@@ -256,11 +249,13 @@ def test_limits_roles_and_recheck_before_interpretation(refine_api):
     client, provider, learners, _ = refine_api
     with patch("server.src.modules.adaptation.repository.AdaptationRepository.read_snapshot") as db:
         assert post(refine_api, request(), headers={}).status_code == 403
-        assert post(refine_api, request(), headers={"X-CSRF-Token": "student"}).status_code == 403
+        assert post(refine_api, request(), headers={"X-CSRF-Token": "wrong"}).status_code == 403
+        assert post(refine_api, request(), headers={"X-CSRF-Token": "student-csrf"}).status_code == 403
         client.cookies.clear()
         assert post(refine_api, request(), headers={}).status_code == 401
+        assert post(refine_api, {"bad": 1}).status_code == 401
         db.assert_not_called()
-    client.cookies.set("mathcdt_session", "fixture")
+    client.cookies.set("mathcdt_session", SESSION.session_token)
     assert post(refine_api, request(history=[{"instruction": "giữ", "scope": ALL}] * 7)).status_code == 422
     assert post(refine_api, request(instruction="a" * 2001)).status_code == 422
     assert post(refine_api, request(draft=[draft_row(), draft_row()])).status_code == 422

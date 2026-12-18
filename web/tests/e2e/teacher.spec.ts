@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { installApi } from "../fixtures/api";
-import { installTeacherAiRoutes, LOWER_DIFFICULTY, REPLACE_ADVANCED } from "../fixtures/teacher-ai";
+import { DRAFT_RATIONALE, installTeacherAiRoutes, LOWER_DIFFICULTY, REPLACE_ADVANCED } from "../fixtures/teacher-ai";
 
 async function installTeacherRoutes(page: Page) {
   const api = await installApi(page);
@@ -547,6 +547,11 @@ test("dark mode maintains WCAG AA contrast on teacher workspace headings, labels
 test("teacher AI assignment plans, generates, refines, and retries one publish for the student", async ({ page }) => {
   const api = await installTeacherRoutes(page);
   const batch = await installTeacherAiRoutes(page, { csrf: api.state.user.csrf_token });
+  batch.saved.set("previous", [{
+    id: "401", exercise_id: "601", exercise_key: "previous-assignment", equation_text: "x+4=10",
+    student_id: "105", student_email: "hoc-sinh-5@example.com", assigned_by: "90",
+    note: "Bài giao trước", assigned_at: "2026-12-17T01:00:00Z", has_attempt: false, completed: false,
+  }]);
   await page.goto("/teacher");
   const aiTab = page.getByRole("tab", { name: "Giao bài AI" });
   await aiTab.click();
@@ -605,19 +610,26 @@ test("teacher AI assignment plans, generates, refines, and retries one publish f
   expect(batch.generateCalls[2].map(row => row.row_id)).toEqual(["101:1"]);
 
   const chat = panel.getByRole("region", { name: "Chat điều chỉnh" });
+  await weak.getByRole("checkbox", { name: /Chọn giao/ }).uncheck();
   await chat.getByLabel("Phạm vi điều chỉnh").selectOption("row_ids");
   await chat.getByRole("checkbox", { name: "Học sinh 1 · Bài 1", exact: true }).check();
   await chat.getByLabel("Yêu cầu điều chỉnh").fill(LOWER_DIFFICULTY);
   await chat.getByRole("button", { name: "Gửi yêu cầu điều chỉnh" }).click();
   await expect(weak.getByText("Mức 1", { exact: true })).toBeVisible();
+  await expect(weak.getByRole("checkbox", { name: /Chọn giao/ })).toBeChecked();
   const other = panel.getByRole("article", { name: "Học sinh 2 · Bài 1", exact: true });
   await expect(other.getByText("Mức 2", { exact: true })).toBeVisible();
 
+  const unchanged = panel.getByRole("checkbox", { name: "Chọn giao Học sinh 4 · Bài 1" });
+  await unchanged.uncheck();
+  await panel.getByRole("checkbox", { name: "Chọn giao Học sinh 6 · Bài 1" }).uncheck();
   await chat.getByLabel("Phạm vi điều chỉnh").selectOption("all");
   await chat.getByLabel("Yêu cầu điều chỉnh").fill(REPLACE_ADVANCED);
   await chat.getByRole("button", { name: "Gửi yêu cầu điều chỉnh" }).click();
   const advanced = panel.getByRole("article", { name: /^Học sinh 6 · Bài/ });
   await expect(advanced.getByText("Mức 3", { exact: true })).toHaveCount(3);
+  await expect(advanced.getByRole("checkbox", { checked: true })).toHaveCount(3);
+  await expect(unchanged).not.toBeChecked();
   await expect(chat.getByRole("log")).toContainText(LOWER_DIFFICULTY);
   await expect(chat.getByRole("log")).toContainText(REPLACE_ADVANCED);
 
@@ -629,7 +641,6 @@ test("teacher AI assignment plans, generates, refines, and retries one publish f
   expect(batch.verifiedEdits()).toBe(1);
   await expect(other.getByText("Chưa có mốc")).toBeVisible();
   await panel.getByRole("article", { name: "Học sinh 3 · Bài 1", exact: true }).getByRole("button", { name: "Xóa ô" }).click();
-  await panel.getByRole("checkbox", { name: "Chọn giao Học sinh 4 · Bài 1" }).uncheck();
 
   await panel.getByRole("button", { name: "Xem lại và giao bài" }).click();
   const confirm = page.getByRole("dialog", { name: "Xác nhận giao bài AI" });
@@ -642,6 +653,34 @@ test("teacher AI assignment plans, generates, refines, and retries one publish f
   });
   await expect(confirm.getByRole("alert")).toContainText("cùng mã giao bài");
   expect(batch.publishCalls).toHaveLength(1);
+  await expect(confirm.getByLabel("Hạn hoàn thành", { exact: true })).toBeDisabled();
+
+  let failReload = false;
+  await page.route("**/api/v1/assignments/401", route => {
+    expect(route.request().method()).toBe("DELETE");
+    expect(batch.saved.delete("previous")).toBe(true);
+    failReload = true;
+    return route.fulfill({ status: 204 });
+  });
+  await page.route("**/api/v1/attempts", route => {
+    if (!failReload) return route.fallback();
+    failReload = false;
+    return route.fulfill({ status: 503, json: { detail: "Tạm thời chưa tải được bài làm." } });
+  });
+  await confirm.getByRole("button", { name: "Quay lại" }).click();
+  await page.getByRole("tab", { name: /Bài đã giao/ }).click();
+  const previous = page.getByRole("tabpanel").getByRole("article").filter({ hasText: "Bài giao trước" });
+  await previous.getByRole("button", { name: "Thu hồi", exact: true }).click();
+  await page.getByRole("dialog", { name: "Thu hồi bài đã giao" }).getByRole("button", { name: "Thu hồi", exact: true }).click();
+  const reloadError = page.getByRole("alert").filter({ hasText: "Chưa thể tải dữ liệu" });
+  await expect(reloadError).toContainText("Tạm thời chưa tải được bài làm.");
+  await expect(page.getByRole("tablist", { name: "Chức năng giảng viên" })).toBeHidden();
+  await reloadError.getByRole("button", { name: "Thử lại" }).click();
+  await expect(page.getByRole("tabpanel").getByRole("heading", { name: "Danh sách bài đã giao" })).toBeVisible();
+  await aiTab.click();
+  await expect(chat.getByRole("log")).toContainText(REPLACE_ADVANCED);
+  await expect(panel.getByRole("button", { name: "Sửa mục tiêu" })).toBeDisabled();
+  await panel.getByRole("button", { name: "Xem lại yêu cầu giao bài" }).click();
   await expect(confirm.getByLabel("Hạn hoàn thành", { exact: true })).toBeDisabled();
   await confirm.getByRole("button", { name: "Thử giao lại" }).click();
   await expect(confirm.getByRole("alert")).toContainText("chưa trả đủ thông tin");
@@ -656,8 +695,123 @@ test("teacher AI assignment plans, generates, refines, and retries one publish f
   await expect(page.getByRole("tabpanel").getByRole("button", { name: "Thu hồi", exact: true })).toHaveCount(6);
 
   batch.switchToStudent();
+  const studentAssignments = page.waitForResponse(response =>
+    new URL(response.url()).pathname.endsWith("/api/v1/assignments") && response.request().method() === "GET");
   await page.goto("/exercises");
+  const studentResponse = await studentAssignments;
+  expect(studentResponse.ok()).toBe(true);
+  const assignments = await studentResponse.json();
+  expect(assignments).toHaveLength(3);
+  expect(assignments.every((item: { student_id: string }) => item.student_id === "106")).toBe(true);
+  expect(JSON.stringify(assignments)).not.toMatch(/"(?:rationale|evidence|segment)"\s*:|independent_completion|"advanced"/);
+  expect(JSON.stringify(assignments)).not.toContain(DRAFT_RATIONALE);
   await expect(page.locator(".catalog-assigned-card")).toHaveCount(3);
   await expect(page.locator(".catalog-assigned-card").first()).toContainText("Nộp trước buổi học sau");
-  await expect(page.getByText("Có hai lượt làm nhất quán ở kỹ năng này.")).toHaveCount(0);
+  await expect(page.getByText(DRAFT_RATIONALE, { exact: true })).toHaveCount(0);
+  await expect(page.getByText(/Bằng chứng|Hoàn thành độc lập|\bGiỏi\b/)).toHaveCount(0);
+});
+
+async function openAiPublish(page: Page, { parallelDuplicates = false } = {}) {
+  const api = await installTeacherRoutes(page);
+  const batch = await installTeacherAiRoutes(page, { csrf: api.state.user.csrf_token, parallelDuplicates });
+  batch.releaseFirstBatch();
+  await page.goto("/teacher");
+  await page.getByRole("tab", { name: "Giao bài AI" }).click();
+  const panel = page.getByRole("tabpanel", { name: "Giao bài AI" });
+  for (let i = 1; i <= 7; i++) {
+    await panel.getByRole("checkbox", { name: `hoc-sinh-${i}@example.com`, exact: true }).check();
+  }
+  await panel.getByRole("textbox", { name: "Ý định", exact: true }).fill("Ôn phép biến đổi hai vế");
+  await panel.getByRole("combobox", { name: "Kỹ năng", exact: true }).selectOption("linear-equation-balance");
+  await panel.getByRole("combobox", { name: "Dạng toán", exact: true }).selectOption("equation");
+  await panel.getByRole("combobox", { name: "Độ khó mục tiêu", exact: true }).selectOption("2");
+  await panel.getByRole("button", { name: "Lập kế hoạch" }).click();
+  await panel.getByRole("button", { name: "Sinh 6 bài" }).click();
+  await expect(panel.getByText(/6\/6 ô đã xử lý/)).toBeVisible();
+  const publish = panel.getByRole("button", { name: "Xem lại và giao bài" });
+  await publish.click();
+  const confirm = page.getByRole("dialog", { name: "Xác nhận giao bài AI" });
+  const due = confirm.getByLabel("Hạn hoàn thành", { exact: true });
+  await due.fill("2030-01-15T10:00");
+  return { panel, publish, confirm, due };
+}
+
+test("teacher can recover from a publish conflict and explicitly abandon an uncertain publish key", async ({ page }) => {
+  const { panel, publish, confirm, due } = await openAiPublish(page);
+  const requests: { batch_key: string; note: string | null }[] = [];
+  await page.route("**/api/v1/assignments/batch", route => {
+    requests.push(route.request().postDataJSON());
+    const conflict = requests.length === 1 || requests.length === 4;
+    return route.fulfill({ status: conflict ? 409 : 503, json: {
+      detail: conflict ? "Mã lô đã được dùng cho nội dung giao bài khác." : "STACK tạm thời không phản hồi.",
+    } });
+  });
+  const submit = confirm.getByRole("button", { name: "Xác nhận giao bài", exact: true });
+  const back = confirm.getByRole("button", { name: "Quay lại" });
+  await submit.click();
+  await expect(confirm.getByRole("alert")).toHaveText("Mã lô đã được dùng cho nội dung giao bài khác.");
+  await expect(due).toBeEnabled();
+  await back.click();
+  await expect(panel.getByRole("button", { name: "Sửa mục tiêu" })).toBeEnabled();
+
+  await publish.click();
+  await submit.click();
+  await expect(confirm.getByRole("alert")).toContainText("cùng mã giao bài");
+  expect(requests[1].batch_key).not.toBe(requests[0].batch_key);
+  const retry = confirm.getByRole("button", { name: "Thử giao lại" });
+  await retry.click();
+  await expect.poll(() => requests.length).toBe(3);
+  await expect(retry).toBeEnabled();
+  expect(requests[2]).toEqual(requests[1]);
+
+  const cancel = confirm.getByRole("button", { name: "Hủy mã giao bài để chỉnh sửa" });
+  const warning = confirm.getByText("Lần giao trước có thể đã thành công. Hãy kiểm tra tab Bài đã giao trước khi giao lại.");
+  await cancel.click();
+  await expect(warning).toBeVisible();
+  await expect(due).toBeDisabled();
+  await confirm.getByRole("button", { name: "Giữ mã giao bài" }).click();
+  await expect(warning).toBeHidden();
+  await cancel.click();
+  await confirm.getByRole("button", { name: "Xác nhận hủy mã giao bài" }).click();
+  await expect(confirm).toBeHidden();
+  await expect(panel.getByRole("button", { name: "Sửa mục tiêu" })).toBeEnabled();
+  await expect(panel.getByRole("button", { name: "Sửa ô", exact: true }).first()).toBeEnabled();
+  await publish.click();
+  await confirm.getByLabel("Ghi chú chung cho học sinh").fill("Ghi chú sau khi hủy mã");
+  await submit.click();
+  await expect(confirm.getByRole("alert")).toContainText("Mã lô đã được dùng");
+  expect(requests[3].batch_key).not.toBe(requests[1].batch_key);
+  expect(requests[3].note).toBe("Ghi chú sau khi hủy mã");
+});
+
+test("teacher can correct the row rejected as a near duplicate at publish time", async ({ page }) => {
+  const { panel, publish, confirm } = await openAiPublish(page, { parallelDuplicates: true });
+  const message = "Ô 106:1 trùng hoặc gần trùng ô khác trong lô.";
+  await page.route("**/api/v1/assignments/batch", route => {
+    const { rows } = route.request().postDataJSON();
+    expect(rows[0]).toMatchObject({ row_id: "101:1", equation_text: "x + 17 = 52" });
+    expect(rows.at(-1)).toMatchObject({ row_id: "106:1", equation_text: "y + 17 = 52" });
+    return route.fulfill({ status: 422, json: { detail: message } });
+  });
+  await expect(confirm.getByText("Giao 6 ô cho 6 học sinh")).toBeVisible();
+  await confirm.getByRole("button", { name: "Xác nhận giao bài", exact: true }).click();
+  await expect(confirm.getByRole("alert")).toHaveText(message);
+  await confirm.getByRole("button", { name: "Quay lại" }).click();
+
+  const row = panel.getByRole("article", { name: "Học sinh 6 · Bài 1", exact: true });
+  await expect(row.getByRole("alert")).toHaveText(message);
+  await expect(row.getByRole("checkbox", { name: /Chọn giao/ })).toHaveCount(0);
+  await expect(panel.getByText("6/6 ô đã xử lý · 5 sẵn sàng · 1 lỗi")).toBeVisible();
+  await publish.click();
+  await expect(confirm.getByText("Giao 5 ô cho 5 học sinh")).toBeVisible();
+  await confirm.getByRole("button", { name: "Quay lại" }).click();
+
+  await row.getByRole("button", { name: "Sửa ô" }).click();
+  const edit = page.getByRole("dialog", { name: "Sửa ô bài tập" });
+  const expression = edit.getByLabel("Biểu thức (cú pháp Maxima)");
+  await expect(expression).toHaveValue("y + 17 = 52");
+  await expression.fill("4*x+102=20");
+  await edit.getByRole("button", { name: "Lưu ô" }).click();
+  await expect(row.getByRole("checkbox", { name: /Chọn giao/ })).toBeChecked();
+  await expect(row.getByRole("alert")).toHaveCount(0);
 });

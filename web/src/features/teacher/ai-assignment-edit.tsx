@@ -7,7 +7,8 @@ import { Button } from "@/shared/ui/primitives";
 import type { BatchDraftRow, BatchExercise } from "./batch-refine";
 import { hasDuplicateExpression } from "./use-ai-assignment-draft";
 
-export function AiAssignmentEdit({ row, rows, onClose, onSave }: {
+export function AiAssignmentEdit({ open, row, rows, onClose, onSave }: {
+  open: boolean;
   row: BatchDraftRow;
   rows: BatchDraftRow[];
   onClose: () => void;
@@ -66,7 +67,7 @@ export function AiAssignmentEdit({ row, rows, onClose, onSave }: {
   }
 
   return (
-    <Modal open onClose={() => { if (!request.current) onClose(); }} title="Sửa ô bài tập">
+    <Modal open={open} onClose={() => { if (!request.current) onClose(); }} title="Sửa ô bài tập">
       <form className="space-y-3" onSubmit={event => void save(event)}>
         <fieldset disabled={checking} className="space-y-3">
           <label className="ai-field">

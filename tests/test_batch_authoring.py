@@ -378,23 +378,41 @@ def test_duplicate_structure_allows_math_variants():
     )
 
 
-def test_routes_require_verified_staff_and_csrf_before_db():
-    class Resolver:
-        def resolve(self, session):
-            if session.csrf_token == "good":
-                return VerifiedAccount(1, "student")
-            if session.csrf_token == "staff":
-                return VerifiedAccount(9, "teacher")
-            return None
+class BatchRouteResolver:
+    def resolve(self, session):
+        assert session.method == "POST"
+        assert session.session_token == SESSION.session_token
+        if session.csrf_token == SESSION.csrf_token:
+            return VerifiedAccount(999, "teacher")
+        if session.csrf_token == "student-csrf":
+            return VerifiedAccount(24, "student")
+        return None
 
-    client = TestClient(create_app("unused", bytes(32), Resolver()))
-    with patch("server.src.modules.adaptation.repository.AdaptationRepository.read_snapshot") as db:
-        for action, body in (("plan", {"student_ids": ["1"]}), ("generate", {"rows": [_row(1)]})):
-            url = f"/api/v1/exercises/ai-{action}-batch"
-            assert client.post(url, json=body).status_code == 401
-            client.cookies.set("mathcdt_session", "fixture")
-            assert client.post(url, json=body).status_code == 403
-            assert client.post(url, json=body, headers={"X-CSRF-Token": "good"}).status_code == 403
-            assert client.post(url, json={"bad": 1}, headers={"X-CSRF-Token": "staff"}).status_code == 422
-            client.cookies.clear()
-        db.assert_not_called()
+
+@pytest.mark.parametrize(("route", "body"), [
+    ("/exercises/ai-plan-batch", {"student_ids": ["1"]}),
+    ("/exercises/ai-generate-batch", {"rows": [_row(1)]}),
+    ("/assignments/batch", {
+        "batch_key": "e8925a8f-01ac-4f92-8d23-88e59ebea01c", "due_at": "2030-01-02T18:00:00+07:00",
+        "rows": [{"row_id": "1:1", "student_id": "1", "slot": 1, "equation_text": "x+17=52",
+                  "problem_kind": "equation", "primary_skill_key": "linear-equation-balance", "difficulty_rank": 1}],
+    }),
+])
+def test_routes_require_verified_staff_and_csrf_before_db(route, body):
+    client = TestClient(create_app("unused", bytes(32), BatchRouteResolver()))
+    url = f"/api/v1{route}"
+    invalid = {"bad": 1}
+    staff = {"X-CSRF-Token": SESSION.csrf_token}
+    with (
+        patch("server.src.modules.adaptation.repository.AdaptationRepository.read_snapshot") as digest_db,
+        patch("server.src.modules.practice.repository.PracticeRepository.transaction") as practice_db,
+    ):
+        assert client.post(url, json=body, headers=staff).status_code == 401
+        assert client.post(url, json=invalid, headers=staff).status_code == 401
+        client.cookies.set("mathcdt_session", SESSION.session_token)
+        assert client.post(url, json=body).status_code == 403
+        assert client.post(url, json=body, headers={"X-CSRF-Token": "wrong"}).status_code == 403
+        assert client.post(url, json=body, headers={"X-CSRF-Token": "student-csrf"}).status_code == 403
+        assert client.post(url, json=invalid, headers=staff).status_code == 422
+        digest_db.assert_not_called()
+        practice_db.assert_not_called()
