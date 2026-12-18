@@ -24,6 +24,7 @@ if TYPE_CHECKING:
 DEFAULT_MODEL_ID = "gemini-3.5-flash-lite"
 TIMEOUT_MS = 45_000
 MAX_OUTPUT_TOKENS = 1024
+REFINE_MAX_OUTPUT_TOKENS = 4096
 GENERATE_TEMPERATURE = 0.4
 CLASSIFY_TEMPERATURE = 0.1
 
@@ -196,6 +197,47 @@ def _format_skills_context(skills: Sequence[SkillSummary]) -> str:
     return "\n".join(lines)
 
 
+def _build_generate_user_content(
+    prompt: str,
+    skills: Sequence[SkillSummary],
+    *,
+    feedback: str | None = None,
+) -> str:
+    skills_text = _format_skills_context(skills)
+    parts = [
+        f"Yêu cầu của giảng viên:\n{prompt.strip()}",
+        f"\nDanh sách kỹ năng hợp lệ trong hệ thống:\n{skills_text}",
+    ]
+    if feedback:
+        parts.append(
+            "\nLần tạo trước chưa qua kiểm tra. Hãy sửa theo phản hồi và giữ các yêu cầu của đề:\n"
+            + feedback.strip()
+        )
+    return "\n".join(parts)
+
+
+def _build_classify_user_content(
+    equation_text: str,
+    statement: str | None,
+    skills: Sequence[SkillSummary],
+) -> str:
+    skills_text = _format_skills_context(skills)
+    statement_block = statement.strip() if statement and statement.strip() else "(Không có đề bài bằng lời)"
+    return (
+        f"Công thức/biểu thức giảng viên nhập:\n{equation_text.strip()}\n\n"
+        f"Đề bài bằng lời:\n{statement_block}\n\n"
+        f"Danh sách kỹ năng hợp lệ trong hệ thống:\n{skills_text}"
+    )
+
+
+def _decode_model[T: BaseModel](text: str, model_cls: type[T]) -> T:
+    try:
+        decoded = json.loads(text, object_pairs_hook=_unique_object)
+        return model_cls.model_validate(decoded)
+    except (ValueError, ValidationError, RecursionError):
+        raise AuthoringAIError("malformed") from None
+
+
 def _parse_response[T: BaseModel](response: types.GenerateContentResponse, model_cls: type[T]) -> T:
     feedback = response.prompt_feedback
     if feedback and feedback.block_reason not in (None, "BLOCK_REASON_UNSPECIFIED"):
@@ -236,11 +278,7 @@ def _parse_response[T: BaseModel](response: types.GenerateContentResponse, model
     text = "".join(text_parts)
     if not text.strip():
         raise AuthoringAIError("empty")
-    try:
-        decoded = json.loads(text, object_pairs_hook=_unique_object)
-        return model_cls.model_validate(decoded)
-    except (ValueError, ValidationError, RecursionError):
-        raise AuthoringAIError("malformed") from None
+    return _decode_model(text, model_cls)
 
 
 class GeminiExerciseAuthoringProvider:
@@ -331,19 +369,9 @@ class GeminiExerciseAuthoringProvider:
         *,
         feedback: str | None = None,
     ) -> GeneratedExerciseCandidate:
-        skills_text = _format_skills_context(skills)
-        parts = [
-            f"Yêu cầu của giảng viên:\n{prompt.strip()}",
-            f"\nDanh sách kỹ năng hợp lệ trong hệ thống:\n{skills_text}",
-        ]
-        if feedback:
-            parts.append(
-                "\nLần tạo trước chưa qua kiểm tra. Hãy sửa theo phản hồi và giữ các yêu cầu của đề:\n"
-                + feedback.strip()
-            )
         return self._call_structured(
             system_instruction=_GENERATE_SYSTEM_INSTRUCTION,
-            user_content="\n".join(parts),
+            user_content=_build_generate_user_content(prompt, skills, feedback=feedback),
             model_cls=GeneratedExerciseCandidate,
             temperature=GENERATE_TEMPERATURE,
         )
@@ -357,7 +385,7 @@ class GeminiExerciseAuthoringProvider:
             model_cls=BatchInterpretation,
             temperature=CLASSIFY_TEMPERATURE,
             response_schema=_refine_json_schema(BatchInterpretation.model_json_schema()),
-            max_output_tokens=4096,
+            max_output_tokens=REFINE_MAX_OUTPUT_TOKENS,
         )
 
     def classify_exercise(
@@ -366,16 +394,9 @@ class GeminiExerciseAuthoringProvider:
         statement: str | None,
         skills: Sequence[SkillSummary],
     ) -> ClassifiedExerciseCandidate:
-        skills_text = _format_skills_context(skills)
-        statement_block = statement.strip() if statement and statement.strip() else "(Không có đề bài bằng lời)"
-        user_content = (
-            f"Công thức/biểu thức giảng viên nhập:\n{equation_text.strip()}\n\n"
-            f"Đề bài bằng lời:\n{statement_block}\n\n"
-            f"Danh sách kỹ năng hợp lệ trong hệ thống:\n{skills_text}"
-        )
         return self._call_structured(
             system_instruction=_CLASSIFY_SYSTEM_INSTRUCTION,
-            user_content=user_content,
+            user_content=_build_classify_user_content(equation_text, statement, skills),
             model_cls=ClassifiedExerciseCandidate,
             temperature=CLASSIFY_TEMPERATURE,
         )

@@ -23,6 +23,7 @@ from server.src.modules.mathematics import (
 )
 
 from .authoring_ai import ExerciseAuthoringProvider, GeminiExerciseAuthoringProvider, GeneratedExerciseCandidate
+from .authoring_openai_compat import OpenAICompatAuthoringProvider
 from .model import (
     AttemptState,
     Exercise,
@@ -194,6 +195,12 @@ def _sanitize_ai_metadata(
     return clean_assume_pos, clean_skill, clean_difficulty
 
 
+def _default_authoring_provider() -> ExerciseAuthoringProvider:
+    if os.environ.get("AUTHORING_PROVIDER", "").strip() == "openai_compat":
+        return OpenAICompatAuthoringProvider()
+    return GeminiExerciseAuthoringProvider()
+
+
 class PracticeService:
     def __init__(
         self,
@@ -201,7 +208,7 @@ class PracticeService:
         authoring_provider: ExerciseAuthoringProvider | None = None,
     ):
         self.repository = repository
-        self.authoring_provider = authoring_provider or GeminiExerciseAuthoringProvider()
+        self.authoring_provider = authoring_provider or _default_authoring_provider()
 
     def create_attempt(
         self,
