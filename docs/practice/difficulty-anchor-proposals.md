@@ -2,7 +2,7 @@
 
 Mục đích: để luồng "Giao bài AI" xác nhận được mức khó cho các ô mà planner chọn trong kịch bản demo. Hiện kho chỉ có mốc mức 1 ở `linear-equation-balance` và mức 3 ở `linear-equation-distribution`, `linear-equation-fractions`. Danh sách thiếu mốc lấy từ `evaluation/batch_authoring/fake_results.json` (`demo_planner`).
 
-**Trạng thái: bản nháp do AI soạn, chưa nạp vào seed hay DB.** Biểu thức đã qua kiểm tra cú pháp và giải thật bằng STACK/Maxima (cột "Đáp án STACK"). Mức khó là đề xuất của người soạn và cần giáo viên xác nhận hoặc sửa trước khi dùng làm mốc.
+**Trạng thái: đã được duyệt và nạp vào `server/seeds/dev_exercises.sql` và `server/seeds/adaptation_catalog.json` (khóa `anchor-<skill>-<n>`).** Chưa áp dụng vào `mathcdt_dev` và chưa tạo embedding cho bài mới. Biểu thức đã qua kiểm tra cú pháp và giải thật bằng STACK/Maxima (cột "Đáp án STACK").
 
 Cách đọc mức: 1 = một bước trực tiếp, số nhỏ. 3 = nhiều bước hoặc phải phối hợp quy tắc (theo thang trong `authoring_ai.py`). Mọi bài mức 2 hiện có trong kho giữ nguyên.
 
@@ -36,12 +36,11 @@ Cách đọc mức: 1 = một bước trực tiếp, số nhỏ. 3 = nhiều bư
 3. **Giới hạn kiểm tra:** phép giao tập hợp chỉ nhận tối đa 2 đối số (`intersection(a, b)`), nên bài mức 3 dùng `union`/`setdifference` lồng thay vì giao ba tập.
 4. **Mức 3 của đạo hàm tích:** `x^2*ln(x)` dùng `ln`, Maxima in ra `log`; chỉ ảnh hưởng cách hiển thị đáp án.
 
-## Khi được duyệt, nạp vào kho thế nào
+## Áp dụng vào DB dev
 
-Mỗi bài cần đủ ba chỗ, rồi chạy lại seed:
+Seed đã sửa; để bài mốc có trong `mathcdt_dev`:
 
-1. `server/seeds/dev_exercises.sql`: thêm dòng `(exercise_key, equation_text, problem_kind, assume_pos, statement, reviewed_at)`, key ví dụ `anchor-<skill>-<n>`.
-2. `server/seeds/adaptation_catalog.json`: thêm mục `primary_skill_key`, `difficulty_rank` (1 hoặc 3, thang catalog cho phép 1–3), `review_reference`.
-3. `uv run --locked python -m server.seed_adaptation_catalog --apply` (xem trước không có `--apply`), sau đó `server.backfill_exercise_embeddings` để bài mới có vector.
+1. `uv run --locked python -m server.seed_adaptation_catalog` (xem trước), rồi thêm `--apply`. Cần nạp lại `dev_exercises.sql` trước để bài tồn tại.
+2. `server.backfill_exercise_embeddings` để bài mới có vector.
 
-Cần chạy lại các test phụ thuộc kho bài (`practice/tests/test_exercise_bank.py`, `recommendations/tests/*`, `tests/integration/test_adaptation_evidence.py`, `tests/integration/test_learner_digest.py`) vì thêm bài có thể đổi số đếm hoặc kết quả gợi ý. Chưa chạy bước này.
+Test tích hợp tự nạp seed vào `mathcdt_test` nên đã chạy với bài mốc mới.

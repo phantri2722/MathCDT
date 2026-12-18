@@ -122,6 +122,11 @@ class FixtureProvider:
 
 
 def evaluate(case, catalog, exemplar):
+    if case.get("unanchored"):
+        # Keep the no-anchor path covered now that the demo anchors exist in the catalog.
+        catalog = BatchCatalog(tuple(catalog.skills.values()), tuple(
+            item.exercise for item in catalog.public if not item.exercise.exercise_key.startswith("anchor-")
+        ))
     kind = case["kind"]
     script = case["script"]
     history = EvidenceSnapshot(AS_OF, (replace(exemplar, original_equation=case["history"]),) if "history" in case else ())

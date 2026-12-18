@@ -66,14 +66,14 @@ def test_demo_deterministic_for_all_seven_segments(demo):
     assert students[1].skill_key == "linear-equation-balance"
     assert students[2].skill_key == "linear-equation-distribution"
     assert students[2].target_difficulty == 1
-    assert students[2].rows[0].has_difficulty_anchor is False
+    assert students[2].rows[0].has_difficulty_anchor is True
     assert students[1].rows[0].has_difficulty_anchor is True
     assert students[5].problem_kind == "prime_factor"
     assert students[6].skill_key == digests[6].support.reference.skill_key
     assert "tự làm" in students[6].rationale
     assert students[10].skill_key == "absolute-value-equation"
     assert students[15].problem_kind == "integral"
-    assert students[20].target_difficulty == 2
+    assert students[20].target_difficulty == 3
     assert "Chưa có bước kế tiếp" in students[20].rationale
     assert [row.spec.skill_key for row in students[24].rows] == [
         "linear-equation-balance", "fraction-arithmetic", "linear-equation-distribution",
@@ -263,7 +263,13 @@ def test_anchors_model_rank_ignored_and_between_batches(generate):
     assert count == 2 and len(calls) == 3
 
 
-def test_generation_without_anchor_and_reject_mismatched_estimate(generate):
+def test_generation_without_anchor_and_reject_mismatched_estimate(generate, demo, monkeypatch):
+    _, _, catalog = demo
+    # Drop the reviewed demo anchors so this skill/rank has no anchor to match.
+    unanchored = BatchCatalog(tuple(catalog.skills.values()), tuple(
+        item.exercise for item in catalog.public if not item.exercise.exercise_key.startswith("anchor-")
+    ))
+    monkeypatch.setattr("server.src.modules.practice.batch_authoring.load_batch_catalog", lambda *a, **k: unanchored)
     rows, _, _ = generate(
         [_row(24, skill_key="prime-factorization", problem_kind="prime_factor"), _row(25, target_difficulty=4)],
         {"HS-001": [{"equation_text": "36", "problem_kind": "prime_factor"}], "HS-002": ["x+16=52", "x+18=52"]},

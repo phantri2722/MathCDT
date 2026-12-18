@@ -217,4 +217,27 @@ values
     ('set-intersection-subset', 'intersection({0, 1, 2, 3}, {1, 3})', 'set', false, 'Tìm tập hợp kết quả của phép toán đã cho.', now())
 on conflict (exercise_key) do nothing;
 
+-- Difficulty anchors for the AI batch assignment demo (docs/practice/difficulty-anchor-proposals.md)
+insert into exercises (exercise_key, equation_text, problem_kind, assume_pos, statement, reviewed_at)
+values
+    ('anchor-linear-equation-both-sides-1', '2*x=x+5', 'equation', false, null, now()),
+    ('anchor-linear-equation-both-sides-2', '3*x=x+8', 'equation', false, null, now()),
+    ('anchor-linear-equation-distribution-1', '3*(x+1)=9', 'equation', false, null, now()),
+    ('anchor-linear-equation-distribution-2', '2*(x-1)=6', 'equation', false, null, now()),
+    ('anchor-linear-equation-solution-cases-1', 'x+1=x+3', 'equation', false, null, now()),
+    ('anchor-linear-equation-solution-cases-2', 'x+5=x+2', 'equation', false, null, now()),
+    ('anchor-prime-factorization-1', '12', 'prime_factor', false, null, now()),
+    ('anchor-prime-factorization-2', '30', 'prime_factor', false, null, now()),
+    ('anchor-fraction-arithmetic-1', '2/7 + 3/7', 'evaluate', false, null, now()),
+    ('anchor-fraction-arithmetic-2', '5/9 - 2/9', 'evaluate', false, null, now()),
+    ('anchor-polynomial-antiderivative-1', '6*x^5-4*x^3+3*x^2-7', 'integral', false, null, now()),
+    ('anchor-polynomial-antiderivative-2', '2*x^3-x^2/3+5*x-4', 'integral', false, null, now()),
+    ('anchor-product-rule-derivative-1', '(x^2+3*x)*cos(x)', 'derivative', false, null, now()),
+    ('anchor-product-rule-derivative-2', 'x^2*ln(x)', 'derivative', false, null, now()),
+    ('anchor-set-intersection-1', 'intersection(union({1,2,3},{4,5}),{2,4,6,8})', 'set', false, null, now()),
+    ('anchor-set-intersection-2', 'intersection(setdifference({1,2,3,4,5,6},{1,3}),union({4,6},{7,8}))', 'set', false, null, now()),
+    ('anchor-vector-dot-product-1', '[2, -1, 3] . [4, 5, -2]', 'vector', false, null, now()),
+    ('anchor-vector-dot-product-2', '[1, 2, 3] . [4, -5, 6]', 'vector', false, null, now())
+on conflict (exercise_key) do nothing;
+
 commit;

@@ -1,14 +1,14 @@
 {
   "mode": "fake_gemini_fake_stack",
   "summary": {
-    "cases": 22,
-    "passed": 22,
-    "fake_stack_accepted": 30,
-    "fake_stack_checks": 32,
-    "ready_rows": 16,
-    "independent_skill_kind_matches": 16,
-    "anchored_targets_matched": 9,
-    "anchored_ready_rows": 9,
+    "cases": 24,
+    "passed": 24,
+    "fake_stack_accepted": 32,
+    "fake_stack_checks": 34,
+    "ready_rows": 18,
+    "independent_skill_kind_matches": 18,
+    "anchored_targets_matched": 11,
+    "anchored_ready_rows": 11,
     "duplicates_by_scope": {
       "public": {
         "true_negative": 1,
@@ -34,7 +34,7 @@
       "expected": "ready",
       "actual": "ready",
       "passed": true,
-      "elapsed_ms": 0.76,
+      "elapsed_ms": 1.37,
       "provider_calls": 1,
       "fake_stack_checks": [
         "ok"
@@ -66,11 +66,83 @@
       "duplicate_expected": null
     },
     {
+      "id": "anchored-prime-factorization",
+      "expected": "ready",
+      "actual": "ready",
+      "passed": true,
+      "elapsed_ms": 0.75,
+      "provider_calls": 1,
+      "fake_stack_checks": [
+        "ok"
+      ],
+      "ready": [
+        {
+          "equation_text": "36",
+          "problem_kind": "prime_factor",
+          "assume_pos": false,
+          "statement": null,
+          "primary_skill_key": "prime-factorization",
+          "target_difficulty": 1,
+          "difficulty_rank": 1,
+          "estimated_difficulty": 1,
+          "anchored_difficulty": 1,
+          "has_difficulty_anchor": true,
+          "preview": {
+            "status": "ok",
+            "reason": null,
+            "message": null,
+            "params": {},
+            "solution": "fixture"
+          }
+        }
+      ],
+      "skill_kind_rubric_matches": 1,
+      "anchor_matches": 1,
+      "comparison": null,
+      "duplicate_expected": null
+    },
+    {
+      "id": "anchored-product-rule",
+      "expected": "ready",
+      "actual": "ready",
+      "passed": true,
+      "elapsed_ms": 0.77,
+      "provider_calls": 1,
+      "fake_stack_checks": [
+        "ok"
+      ],
+      "ready": [
+        {
+          "equation_text": "x^4*sin(2*x)",
+          "problem_kind": "derivative",
+          "assume_pos": false,
+          "statement": null,
+          "primary_skill_key": "product-rule-derivative",
+          "target_difficulty": 3,
+          "difficulty_rank": 3,
+          "estimated_difficulty": 3,
+          "anchored_difficulty": 3,
+          "has_difficulty_anchor": true,
+          "preview": {
+            "status": "ok",
+            "reason": null,
+            "message": null,
+            "params": {},
+            "solution": "fixture"
+          }
+        }
+      ],
+      "skill_kind_rubric_matches": 1,
+      "anchor_matches": 1,
+      "comparison": null,
+      "duplicate_expected": null
+    },
+    {
       "id": "unanchored-fraction",
       "expected": "ready",
       "actual": "ready",
       "passed": true,
-      "elapsed_ms": 0.42,
+      "elapsed_ms": 0.73,
       "provider_calls": 1,
       "fake_stack_checks": [
         "ok"
@@ -106,7 +178,7 @@
       "expected": "ready",
       "actual": "ready",
       "passed": true,
-      "elapsed_ms": 0.38,
+      "elapsed_ms": 0.61,
       "provider_calls": 1,
       "fake_stack_checks": [
         "ok"
@@ -142,7 +214,7 @@
       "expected": "ready",
       "actual": "ready",
       "passed": true,
-      "elapsed_ms": 0.41,
+      "elapsed_ms": 0.64,
       "provider_calls": 1,
       "fake_stack_checks": [
         "ok"
@@ -178,7 +250,7 @@
       "expected": "ready",
       "actual": "ready",
       "passed": true,
-      "elapsed_ms": 0.31,
+      "elapsed_ms": 0.54,
       "provider_calls": 1,
       "fake_stack_checks": [
         "ok"
@@ -214,7 +286,7 @@
       "expected": "ready",
       "actual": "ready",
       "passed": true,
-      "elapsed_ms": 0.51,
+      "elapsed_ms": 0.65,
       "provider_calls": 2,
       "fake_stack_checks": [
         "ok",
@@ -251,7 +323,7 @@
       "expected": "ready",
       "actual": "ready",
       "passed": true,
-      "elapsed_ms": 0.33,
+      "elapsed_ms": 0.69,
       "provider_calls": 2,
       "fake_stack_checks": [
         "ok",
@@ -288,7 +360,7 @@
       "expected": "ready",
       "actual": "ready",
       "passed": true,
-      "elapsed_ms": 0.31,
+      "elapsed_ms": 0.56,
       "provider_calls": 1,
       "fake_stack_checks": [
         "ok"
@@ -324,7 +396,7 @@
       "expected": "ready",
       "actual": "ready",
       "passed": true,
-      "elapsed_ms": 0.33,
+      "elapsed_ms": 0.63,
       "provider_calls": 1,
       "fake_stack_checks": [
         "ok"
@@ -360,7 +432,7 @@
       "expected": "ready",
       "actual": "ready",
       "passed": true,
-      "elapsed_ms": 0.32,
+      "elapsed_ms": 0.65,
       "provider_calls": 1,
       "fake_stack_checks": [
         "ok"
@@ -396,7 +468,7 @@
       "expected": "ready",
       "actual": "ready",
       "passed": true,
-      "elapsed_ms": 0.28,
+      "elapsed_ms": 0.5,
       "provider_calls": 1,
       "fake_stack_checks": [
         "ok"
@@ -432,7 +504,7 @@
       "expected": "ready",
       "actual": "ready",
       "passed": true,
-      "elapsed_ms": 0.27,
+      "elapsed_ms": 0.66,
       "provider_calls": 1,
       "fake_stack_checks": [
         "ok"
@@ -468,7 +540,7 @@
       "expected": "ready",
       "actual": "ready",
       "passed": true,
-      "elapsed_ms": 0.27,
+      "elapsed_ms": 0.54,
       "provider_calls": 1,
       "fake_stack_checks": [
         "ok"
@@ -504,7 +576,7 @@
       "expected": "ready",
       "actual": "ready",
       "passed": true,
-      "elapsed_ms": 0.53,
+      "elapsed_ms": 0.63,
       "provider_calls": 1,
       "fake_stack_checks": [
         "ok"
@@ -540,7 +612,7 @@
       "expected": "ready",
       "actual": "ready",
       "passed": true,
-      "elapsed_ms": 0.26,
+      "elapsed_ms": 0.63,
       "provider_calls": 1,
       "fake_stack_checks": [
         "ok"
@@ -576,7 +648,7 @@
       "expected": "duplicate_public",
       "actual": "duplicate_public",
       "passed": true,
-      "elapsed_ms": 0.33,
+      "elapsed_ms": 0.7,
       "provider_calls": 2,
       "fake_stack_checks": [
         "ok",
@@ -593,7 +665,7 @@
       "expected": "duplicate_history",
       "actual": "duplicate_history",
       "passed": true,
-      "elapsed_ms": 0.36,
+      "elapsed_ms": 1.15,
       "provider_calls": 2,
       "fake_stack_checks": [
         "ok",
@@ -610,7 +682,7 @@
       "expected": "duplicate_history",
       "actual": "duplicate_history",
       "passed": true,
-      "elapsed_ms": 0.36,
+      "elapsed_ms": 0.57,
       "provider_calls": 2,
       "fake_stack_checks": [
         "ok",
@@ -627,7 +699,7 @@
       "expected": "duplicate_draft",
       "actual": "duplicate_draft",
       "passed": true,
-      "elapsed_ms": 0.31,
+      "elapsed_ms": 0.58,
       "provider_calls": 2,
       "fake_stack_checks": [
         "ok",
@@ -644,7 +716,7 @@
       "expected": "duplicate_batch",
       "actual": "duplicate_batch",
       "passed": true,
-      "elapsed_ms": 0.49,
+      "elapsed_ms": 16.65,
       "provider_calls": 3,
       "fake_stack_checks": [
         "ok",
@@ -682,7 +754,7 @@
       "expected": "stack_invalid",
       "actual": "stack_invalid",
       "passed": true,
-      "elapsed_ms": 0.26,
+      "elapsed_ms": 0.43,
       "provider_calls": 2,
       "fake_stack_checks": [
         "invalid",
@@ -699,7 +771,7 @@
       "expected": "skill_mismatch",
       "actual": "skill_mismatch",
       "passed": true,
-      "elapsed_ms": 0.26,
+      "elapsed_ms": 0.64,
       "provider_calls": 2,
       "fake_stack_checks": [
         "ok",
@@ -727,32 +799,8 @@
       "rows": 29,
       "missing": [
         {
-          "skill": "linear-equation-both-sides",
-          "kind": "equation",
-          "rank": 1,
-          "rows": 2
-        },
-        {
-          "skill": "linear-equation-distribution",
-          "kind": "equation",
-          "rank": 1,
-          "rows": 1
-        },
-        {
-          "skill": "linear-equation-solution-cases",
-          "kind": "equation",
-          "rank": 1,
-          "rows": 1
-        },
-        {
           "skill": "polynomial-expansion",
           "kind": "expand",
-          "rank": 1,
-          "rows": 1
-        },
-        {
-          "skill": "prime-factorization",
-          "kind": "prime_factor",
           "rank": 1,
           "rows": 1
         }
@@ -765,32 +813,7 @@
         "weak": 5
       },
       "rows": 5,
-      "missing": [
-        {
-          "skill": "linear-equation-both-sides",
-          "kind": "equation",
-          "rank": 1,
-          "rows": 1
-        },
-        {
-          "skill": "linear-equation-distribution",
-          "kind": "equation",
-          "rank": 1,
-          "rows": 1
-        },
-        {
-          "skill": "linear-equation-solution-cases",
-          "kind": "equation",
-          "rank": 1,
-          "rows": 1
-        },
-        {
-          "skill": "prime-factorization",
-          "kind": "prime_factor",
-          "rank": 1,
-          "rows": 1
-        }
-      ]
+      "missing": []
     },
     "E_three_level_3": {
       "selected": 4,
@@ -799,32 +822,7 @@
         "advanced": 4
       },
       "rows": 12,
-      "missing": [
-        {
-          "skill": "polynomial-antiderivative",
-          "kind": "integral",
-          "rank": 3,
-          "rows": 3
-        },
-        {
-          "skill": "product-rule-derivative",
-          "kind": "derivative",
-          "rank": 3,
-          "rows": 3
-        },
-        {
-          "skill": "set-intersection",
-          "kind": "set",
-          "rank": 3,
-          "rows": 3
-        },
-        {
-          "skill": "vector-dot-product",
-          "kind": "vector",
-          "rank": 3,
-          "rows": 3
-        }
-      ]
+      "missing": []
     },
     "cold_start": {
       "selected": 3,
@@ -833,20 +831,7 @@
         "cold_start": 3
       },
       "rows": 9,
-      "missing": [
-        {
-          "skill": "fraction-arithmetic",
-          "kind": "evaluate",
-          "rank": 1,
-          "rows": 3
-        },
-        {
-          "skill": "linear-equation-distribution",
-          "kind": "equation",
-          "rank": 1,
-          "rows": 3
-        }
-      ]
+      "missing": []
     }
   },
   "refine_fake": {
